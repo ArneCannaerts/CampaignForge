@@ -50,7 +50,9 @@ public:
 
     //Health
     int GetHealth() const;  //returns health
+    void SetHealth(int h);
     int GetMaxHealth() const;  //returns health
+    void SetMaxHealth(int h);
     int Heal(int amount);   //returns health after healing
     int DamageCharacter(int amount);
     bool IsAlive() const;

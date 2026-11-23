@@ -65,9 +65,31 @@ int Character::GetHealth() const
     return characterinfo.health;
 }    //returns health
 
+void Character::SetHealth(int h)
+{
+    if (h<0)
+    {
+        throw std::invalid_argument("health cannot be negative");
+    }
+    characterinfo.health = h;
+}
+
 int Character::GetMaxHealth() const
 {
     return characterinfo.maxHealth;
+}
+
+void Character::SetMaxHealth(int h)
+{
+    if (h<0)
+    {
+        throw std::invalid_argument("max health cannot be negative");
+    }
+    characterinfo.maxHealth = h;
+    if (characterinfo.health > characterinfo.maxHealth)
+    {
+        characterinfo.health = characterinfo.maxHealth;
+    }
 }
 
 int Character::Heal(int amount)
@@ -91,7 +113,7 @@ int Character::DamageCharacter(int amount)
         throw std::invalid_argument("amount can't be 0 or below");
     }
     characterinfo.health -= amount;
-    if (characterinfo.health < 0)
+    if (characterinfo.health <= 0)
     {
         characterinfo.health = 0;
         characterinfo.isAlive = false;
