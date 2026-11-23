@@ -22,6 +22,7 @@ public:
 
     int getStat(CharacterStats stat) const;
     void setStat(CharacterStats stat, int value);
+    int CalculateStatModifier(CharacterStats stat) const;
 
 private:
     std::array<int, static_cast<std::size_t>(CharacterStats::Count)> stats{};
