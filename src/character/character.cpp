@@ -125,3 +125,34 @@ bool Character::IsAlive() const
 {
     return characterinfo.isAlive;
 }
+
+// Level and XP
+int Character::GetLevel() const
+{
+    return characterinfo.level;
+}
+
+void Character::SetLevel(int l)
+{
+    if (l < 1)
+    {
+        throw std::invalid_argument("Level can't be below 1");
+    }
+
+    characterinfo.level = l;
+}
+
+int Character::GetXP() const
+{
+    return characterinfo.xp;
+}
+
+void Character::SetXP(int xp)
+{
+    if (xp < 0)
+    {
+        throw std::invalid_argument("XP can't be negative");
+    }
+
+    characterinfo.xp = xp;
+}

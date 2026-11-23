@@ -57,6 +57,12 @@ public:
     int DamageCharacter(int amount);
     bool IsAlive() const;
 
+    // Level and XP
+    int GetLevel() const;
+    void SetLevel(int l);
+    int GetXP() const;
+    void SetXP(int xp);
+
 private:
     CharacterRace race;
     CharacterClass characterclass;
