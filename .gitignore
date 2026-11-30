@@ -89,3 +89,8 @@ build-*/
 CMakeLists.txt.user
 .vscode/
 .idea/
+
+# Claude Code
+.claude/
+CLAUDE.md
+CLAUDE.local.md
