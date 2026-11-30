@@ -9,6 +9,7 @@ class POI
 {
 public:
     POI();
+    virtual ~POI() = default;
 
 private:
     Biome* biome = nullptr;

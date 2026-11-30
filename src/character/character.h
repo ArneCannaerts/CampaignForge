@@ -3,6 +3,7 @@
 #define CHARACTER_H
 
 #include <QObject>
+#include <string>
 #include "character_enums.h"
 #include "characterstat.h"
 #include "inventory/inventory.h"
@@ -12,13 +13,11 @@ struct CharacterInfo
     std::string name = "";
     int age = 0;
 
-    int level = 0;
+    int level = 1;
     int xp = 0;
 
     int health = 0;
     int maxHealth = 0;
-
-    bool isAlive = true;
 };
 
 class Character : public QObject
@@ -45,17 +44,17 @@ public:
     const Inventory& GetInventory() const;
 
     // Info
-    CharacterInfo& GetInfo();
+    // Read-only: changes go through the validated setters below
     const CharacterInfo& GetInfo() const;
 
-    //Health
-    int GetHealth() const;  //returns health
-    void SetHealth(int h);
-    int GetMaxHealth() const;  //returns health
-    void SetMaxHealth(int h);
-    int Heal(int amount);   //returns health after healing
-    int DamageCharacter(int amount);
-    bool IsAlive() const;
+    // Health
+    int GetHealth() const;
+    void SetHealth(int h);          // clamped to max health
+    int GetMaxHealth() const;
+    void SetMaxHealth(int h);       // also clamps current health
+    int Heal(int amount);           // returns health after healing
+    int DamageCharacter(int amount); // returns health after damage
+    bool IsAlive() const;           // true while health > 0
 
     // Level and XP
     int GetLevel() const;
@@ -64,8 +63,8 @@ public:
     void SetXP(int xp);
 
 private:
-    CharacterRace race;
-    CharacterClass characterclass;
+    CharacterRace race = CharacterRace::HUMAN;
+    CharacterClass characterclass = CharacterClass::WIZARD;
     CharacterStat stats;
     Inventory inventory;
     CharacterInfo characterinfo;

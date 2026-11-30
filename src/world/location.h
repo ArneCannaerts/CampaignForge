@@ -2,8 +2,8 @@
 #define LOCATION_H
 
 struct coordinate {
-    int x;
-    int y;
+    int x = 0;
+    int y = 0;
 };
 
 class Location

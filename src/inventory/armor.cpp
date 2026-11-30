@@ -81,7 +81,7 @@ bool Armor::MeetsRequirements(const CharacterStat& stats) const
 {
     for (const auto& requirement : requirements)
     {
-        if (stats.getStat(requirement.first) < requirement.second)
+        if (stats.GetStat(requirement.first) < requirement.second)
             return false;
     }
 

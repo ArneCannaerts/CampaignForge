@@ -1,3 +1,6 @@
 #include "character/playercharacter.h"
 
-PlayerCharacter::PlayerCharacter() {}
+PlayerCharacter::PlayerCharacter(QObject *parent)
+    : Character(parent)
+{
+}

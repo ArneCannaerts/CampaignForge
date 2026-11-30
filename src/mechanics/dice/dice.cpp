@@ -7,7 +7,7 @@ namespace
 std::mt19937 generator(std::random_device{}());
 }
 
-int Dice::rollDice(DiceTypes type)
+int Dice::RollDice(DiceTypes type)
 {
     int sides = static_cast<int>(type);
 
@@ -19,7 +19,7 @@ int Dice::rollDice(DiceTypes type)
     return distribution(generator);
 }
 
-int Dice::rollDice(int amount, DiceTypes type)
+int Dice::RollDice(int amount, DiceTypes type)
 {
     if (amount <= 0)
         throw std::invalid_argument("Dice amount must be greater than zero.");
@@ -27,7 +27,7 @@ int Dice::rollDice(int amount, DiceTypes type)
     int result = 0;
 
     for (int i = 0; i < amount; ++i)
-        result += rollDice(type);
+        result += RollDice(type);
 
     return result;
 }

@@ -3,8 +3,8 @@
 
 enum class CharacterRace{
     HUMAN,
-    ELVE,
-    DWARVE,
+    ELF,
+    DWARF,
     ORC,
     DEMON
 };

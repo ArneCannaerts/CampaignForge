@@ -7,8 +7,9 @@
 class PlayerCharacter : public Character
 {
     Q_OBJECT
+
 public:
-    PlayerCharacter();
+    explicit PlayerCharacter(QObject *parent = nullptr);
 };
 
 #endif // PLAYERCHARACTER_H

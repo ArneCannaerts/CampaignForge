@@ -1,3 +1,6 @@
-#include "npc.h"
+#include "character/npc.h"
 
-NPC::NPC() {}
+NPC::NPC(QObject *parent)
+    : Character(parent)
+{
+}

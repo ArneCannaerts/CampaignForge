@@ -1,3 +1,6 @@
-#include "enemy.h"
+#include "character/enemy.h"
 
-Enemy::Enemy() {}
+Enemy::Enemy(QObject *parent)
+    : Character(parent)
+{
+}

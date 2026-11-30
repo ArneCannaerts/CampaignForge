@@ -19,6 +19,7 @@ class Item
 {
 public:
     Item();
+    virtual ~Item() = default;
     virtual void UseItem();
     void SetName(std::string n);
     std::string GetName() const;

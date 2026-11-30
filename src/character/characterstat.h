@@ -6,13 +6,13 @@
 
 enum class CharacterStats
 {
-    Strength,
-    Dexterity,
-    Constitution,
-    Intelligence,
-    Wisdom,
-    Charisma,
-    Count
+    STRENGTH,
+    DEXTERITY,
+    CONSTITUTION,
+    INTELLIGENCE,
+    WISDOM,
+    CHARISMA,
+    COUNT
 };
 
 class CharacterStat
@@ -20,12 +20,14 @@ class CharacterStat
 public:
     CharacterStat();
 
-    int getStat(CharacterStats stat) const;
-    void setStat(CharacterStats stat, int value);
+    int GetStat(CharacterStats stat) const;
+    void SetStat(CharacterStats stat, int value);
     int CalculateStatModifier(CharacterStats stat) const;
 
 private:
-    std::array<int, static_cast<std::size_t>(CharacterStats::Count)> stats{};
+    std::array<int, static_cast<std::size_t>(CharacterStats::COUNT)> stats{};
+
+    static constexpr int DEFAULT_STAT = 10;
 };
 
 #endif // CHARACTERSTAT_H

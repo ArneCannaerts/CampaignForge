@@ -2,7 +2,7 @@
 
 Item::Item() = default;
 
-void Item::UseItem() const
+void Item::UseItem()
 {
 }
 

@@ -15,8 +15,8 @@ enum class DiceTypes
 class Dice
 {
 public:
-    static int rollDice(DiceTypes type);
-    static int rollDice(int amount, DiceTypes type);
+    static int RollDice(DiceTypes type);
+    static int RollDice(int amount, DiceTypes type);
 };
 
 #endif // DICE_H

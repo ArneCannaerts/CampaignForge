@@ -23,7 +23,7 @@ public:
     void SetUses(int uses);
 
     // Consumption
-    virtual void UseItem() override;
+    void UseItem() override;
     bool IsConsumed() const;
 
 private:

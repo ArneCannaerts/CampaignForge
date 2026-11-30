@@ -1,4 +1,5 @@
 #include "character.h"
+#include <algorithm>
 #include <stdexcept>
 
 
@@ -10,12 +11,12 @@ Character::Character(QObject *parent)
 // Stats
 int Character::GetStat(CharacterStats stat) const
 {
-    return stats.getStat(stat);
+    return stats.GetStat(stat);
 }
 
 void Character::SetStat(CharacterStats stat, int value)
 {
-    stats.setStat(stat, value);
+    stats.SetStat(stat, value);
 }
 
 // Race
@@ -51,19 +52,17 @@ const Inventory& Character::GetInventory() const
     return inventory;
 }
 
-CharacterInfo& Character::GetInfo()
-{
-    return characterinfo;
-}
+// Info
 const CharacterInfo& Character::GetInfo() const
 {
     return characterinfo;
 }
 
+// Health
 int Character::GetHealth() const
 {
     return characterinfo.health;
-}    //returns health
+}
 
 void Character::SetHealth(int h)
 {
@@ -71,7 +70,7 @@ void Character::SetHealth(int h)
     {
         throw std::invalid_argument("health cannot be negative");
     }
-    characterinfo.health = h;
+    characterinfo.health = std::min(h, characterinfo.maxHealth);
 }
 
 int Character::GetMaxHealth() const
@@ -112,18 +111,13 @@ int Character::DamageCharacter(int amount)
     {
         throw std::invalid_argument("amount can't be 0 or below");
     }
-    characterinfo.health -= amount;
-    if (characterinfo.health <= 0)
-    {
-        characterinfo.health = 0;
-        characterinfo.isAlive = false;
-    }
+    characterinfo.health = std::max(characterinfo.health - amount, 0);
     return characterinfo.health;
 }
 
 bool Character::IsAlive() const
 {
-    return characterinfo.isAlive;
+    return characterinfo.health > 0;
 }
 
 // Level and XP
