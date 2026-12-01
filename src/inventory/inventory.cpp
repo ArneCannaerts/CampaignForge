@@ -48,7 +48,12 @@ void Inventory::RemoveItem(ItemID id)
     items.erase(id);
 }
 
-Item* Inventory::GetItem(ItemID id) const
+Item* Inventory::GetItem(ItemID id)
+{
+    return const_cast<Item*>(std::as_const(*this).GetItem(id));
+}
+
+const Item* Inventory::GetItem(ItemID id) const
 {
     auto it = items.find(id);
 

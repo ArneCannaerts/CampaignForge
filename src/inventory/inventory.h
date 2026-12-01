@@ -18,7 +18,8 @@ public:
 
     bool AddItem(std::unique_ptr<Item> item);
     void RemoveItem(ItemID id);
-    Item* GetItem(ItemID id) const;
+    Item* GetItem(ItemID id);
+    const Item* GetItem(ItemID id) const;
 
 private:
     std::unordered_map<ItemID, std::unique_ptr<Item>> items;
