@@ -62,8 +62,8 @@ public:
     // Level and XP
     int GetLevel() const;
     void SetLevel(int l);
-    bool CanLevelUp(const Ruleset& rules) const;
-    void LevelUp(const Ruleset& rules);
+    bool CanLevelUp(const Ruleset& rules) const;   // enough XP and below the max level
+    bool LevelUp(const Ruleset& rules);            // one level per call; false if not allowed
 
     int GetXP() const;
     void SetXP(int xp);

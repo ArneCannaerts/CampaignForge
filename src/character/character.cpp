@@ -156,6 +156,33 @@ void Character::SetLevel(int l)
     characterinfo.level = l;
 }
 
+bool Character::CanLevelUp(const Ruleset& rules) const
+{
+    // Already at the cap: never ask the ruleset for a level that doesn't exist
+    if (characterinfo.level >= rules.MaxLevel())
+    {
+        return false;
+    }
+    // XP is a running total, compare it with the threshold of the NEXT level
+    return characterinfo.xp >= rules.XpForLevel(characterinfo.level + 1);
+}
+
+bool Character::LevelUp(const Ruleset& rules)
+{
+    if (!CanLevelUp(rules))
+    {
+        return false;
+    }
+
+    const int healthGain = rules.LevelUpHealth(*this);
+
+    characterinfo.level += 1;                 // XP stays: it's a running total
+    characterinfo.maxHealth += healthGain;
+    characterinfo.health += healthGain;       // the new HP comes with the level
+
+    return true;
+}
+
 int Character::GetXP() const
 {
     return characterinfo.xp;
