@@ -1,7 +1,16 @@
 #include "character.h"
 #include <algorithm>
 #include <stdexcept>
+#include "mechanics/ruleset/ruleset.h"
 
+// Private helpers: the anonymous namespace makes them visible in this file only
+namespace
+{
+bool IsValidValue(int v)
+{
+    return v >= 0;
+}
+}
 
 Character::Character(QObject *parent)
     : QObject(parent)
@@ -17,6 +26,17 @@ int Character::GetStat(CharacterStats stat) const
 void Character::SetStat(CharacterStats stat, int value)
 {
     stats.SetStat(stat, value);
+}
+
+void Character::ChangeStat(CharacterStats stat, int amount, const Ruleset& rules)
+{
+    const int newValue = stats.GetStat(stat) + amount;
+
+    if (!rules.IsValidStat(newValue))   // the ruleset decides what's allowed...
+    {
+        throw std::invalid_argument("Stat would go outside the ruleset's range");
+    }
+    stats.SetStat(stat, newValue);      // ...the character does the change
 }
 
 // Race
@@ -66,7 +86,7 @@ int Character::GetHealth() const
 
 void Character::SetHealth(int h)
 {
-    if (h<0)
+    if (!IsValidValue(h))
     {
         throw std::invalid_argument("health cannot be negative");
     }
@@ -80,7 +100,7 @@ int Character::GetMaxHealth() const
 
 void Character::SetMaxHealth(int h)
 {
-    if (h<0)
+    if (!IsValidValue(h))
     {
         throw std::invalid_argument("max health cannot be negative");
     }
@@ -143,10 +163,20 @@ int Character::GetXP() const
 
 void Character::SetXP(int xp)
 {
-    if (xp < 0)
+    if (!IsValidValue(xp))
     {
         throw std::invalid_argument("XP can't be negative");
     }
 
     characterinfo.xp = xp;
+}
+
+void Character::GainXP(int xp)
+{
+    if (!IsValidValue(xp))
+    {
+        throw std::invalid_argument("XP gained can't be negative");
+    }
+
+    characterinfo.xp += xp;
 }

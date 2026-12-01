@@ -3,6 +3,8 @@
 
 #include <string>
 
+#include "character/characterstat.h"
+
 class Character;   // forward declaration: we only use references
 
 // Abstract interface: "the rules of the game".

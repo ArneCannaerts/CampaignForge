@@ -8,6 +8,8 @@
 #include "characterstat.h"
 #include "inventory/inventory.h"
 
+class Ruleset;   // forward declaration: only used by reference
+
 struct CharacterInfo
 {
     std::string name = "";
@@ -30,6 +32,7 @@ public:
     // Stats
     int GetStat(CharacterStats stat) const;
     void SetStat(CharacterStats stat, int value);
+    void ChangeStat(CharacterStats stat, int amount, const Ruleset& rules);   // amount may be negative
 
     // Race
     CharacterRace GetRace() const;
@@ -59,8 +62,12 @@ public:
     // Level and XP
     int GetLevel() const;
     void SetLevel(int l);
+    bool CanLevelUp(const Ruleset& rules) const;
+    void LevelUp(const Ruleset& rules);
+
     int GetXP() const;
     void SetXP(int xp);
+    void GainXP(int xp);
 
 private:
     CharacterRace race = CharacterRace::HUMAN;
