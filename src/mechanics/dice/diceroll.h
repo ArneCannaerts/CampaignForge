@@ -1,0 +1,30 @@
+#ifndef DICEROLL_H
+#define DICEROLL_H
+
+#include <string>
+#include "mechanics/dice/dice.h"
+
+// A dice expression like "2d6+1": roll `count` dice of type `die`, add `bonus`.
+// Value class: small, copyable, never changes after construction.
+class DiceRoll
+{
+public:
+    DiceRoll(int count, DiceTypes die, int bonus = 0);
+
+    int Roll() const;   // random result, e.g. 2d6+1 -> 3..13
+    int Min() const;    // every die shows 1
+    int Max() const;    // every die shows its highest face
+
+    int GetCount() const;
+    DiceTypes GetDie() const;
+    int GetBonus() const;
+
+    std::string ToString() const;   // "2d6+1", "1d20", "1d4-1"
+
+private:
+    int count;
+    DiceTypes die;
+    int bonus;
+};
+
+#endif // DICEROLL_H

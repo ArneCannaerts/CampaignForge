@@ -24,6 +24,9 @@ public:
     int MaxHealth(const Character& c) const override;
     int LevelUpHealth(const Character& c) const override;
 
+    //Armor
+    int ArmorClass(const Character& c) const override;
+
 private:
     // Size of the die rolled for HP, per class (e.g. wizard 6, barbarian 12)
     int HitDie(CharacterClass cls) const;

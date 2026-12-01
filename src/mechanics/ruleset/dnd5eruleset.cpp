@@ -4,17 +4,13 @@
 #include <stdexcept>
 #include "character/character.h"   // full Character definition (header only forward-declares it)
 
-// ---------------------------------------------------------------------
-// General
-// ---------------------------------------------------------------------
+//General
 std::string DnD5eRuleset::GetName() const
 {
     return "D&D 5e";
 }
 
-// ---------------------------------------------------------------------
-// Stats
-// ---------------------------------------------------------------------
+//stats
 int DnD5eRuleset::StatModifier(int score) const
 {
     // 5e: floor((score - 10) / 2). For scores >= 0 this equals score / 2 - 5,
@@ -27,9 +23,7 @@ bool DnD5eRuleset::IsValidStat(int score) const
     return score >= 1 && score <= 30;
 }
 
-// ---------------------------------------------------------------------
-// Levelling
-// ---------------------------------------------------------------------
+//Leveling
 int DnD5eRuleset::MaxLevel() const
 {
     return static_cast<int>(XP_TABLE.size());   // 20
@@ -54,9 +48,7 @@ int DnD5eRuleset::ProficiencyBonus(int level) const
     return 2 + (level - 1) / 4;
 }
 
-// ---------------------------------------------------------------------
-// Health
-// ---------------------------------------------------------------------
+//Health
 int DnD5eRuleset::MaxHealth(const Character& c) const
 {
     const int conMod = StatModifier(c.GetStat(CharacterStats::CONSTITUTION));
@@ -77,9 +69,15 @@ int DnD5eRuleset::LevelUpHealth(const Character& c) const
     return std::max(1, HitDie(c.GetCharacterClass()) / 2 + 1 + conMod);
 }
 
-// ---------------------------------------------------------------------
-// Private helpers
-// ---------------------------------------------------------------------
+//armor
+int DnD5eRuleset::ArmorClass(const Character& c) const
+{
+    // Unarmored AC: 10 + DEX modifier
+    // TODO: add worn armor and shields once the Loadout exists
+    return 10 + StatModifier(c.GetStat(CharacterStats::DEXTERITY));
+}
+
+//Private helpers
 int DnD5eRuleset::HitDie(CharacterClass cls) const
 {
     switch (cls)

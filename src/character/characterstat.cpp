@@ -1,6 +1,4 @@
 #include "characterstat.h"
-#include <cmath>
-
 
 CharacterStat::CharacterStat()
 {
@@ -15,9 +13,4 @@ int CharacterStat::GetStat(CharacterStats stat) const
 void CharacterStat::SetStat(CharacterStats stat, int value)
 {
     stats.at(static_cast<std::size_t>(stat)) = value;
-}
-
-int CharacterStat::CalculateStatModifier(CharacterStats stat) const
-{
-    return static_cast<int>(std::floor((stats.at(static_cast<std::size_t>(stat)) - 10) / 2.0));
 }

@@ -26,6 +26,12 @@ public:
     // Health
     virtual int MaxHealth(const Character& c) const = 0;
     virtual int LevelUpHealth(const Character& c) const = 0;
+
+    //Armor
+    virtual int ArmorClass(const Character& c) const = 0;
+
+    //Rolling
+    virtual int RollInitiative(const Character& c) const;
 };
 
 #endif // RULESET_H
