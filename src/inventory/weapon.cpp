@@ -1,7 +1,10 @@
 
 #include "weapon.h"
 
-Weapon::Weapon() = default;
+Weapon::Weapon(ItemID id)
+    : Item{id}   // the Item part is built with the ID straight away
+{
+}
 
 // Damage
 int Weapon::GetDamage() const
@@ -56,4 +59,9 @@ bool Weapon::CanDualWield() const
 void Weapon::SetCanDualWield(bool canDualWield)
 {
     this->canDualWield = canDualWield;
+}
+
+ItemType Weapon::GetType() const
+{
+    return ItemType::WEAPON;
 }

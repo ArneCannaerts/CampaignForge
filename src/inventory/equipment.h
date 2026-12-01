@@ -8,7 +8,10 @@
 class Equipment : public Item
 {
 public:
-    Equipment();
+    explicit Equipment(ItemID id);
+
+    // Type
+    ItemType GetType() const override;
 
     // Category
     EquipmentCategory GetCategory() const;

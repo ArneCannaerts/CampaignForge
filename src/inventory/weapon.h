@@ -16,7 +16,7 @@ enum class WeaponCategory
 class Weapon : public Item
 {
 public:
-    Weapon();
+    explicit Weapon(ItemID id);
 
     // Damage
     int GetDamage() const;
@@ -37,6 +37,9 @@ public:
     // Dual wielding
     bool CanDualWield() const;
     void SetCanDualWield(bool canDualWield);
+
+    //type
+    ItemType GetType() const override;
 
 private:
     int damage = 0;

@@ -8,7 +8,10 @@
 class Consumable : public Item
 {
 public:
-    Consumable();
+    explicit Consumable(ItemID id);
+
+    // Type
+    ItemType GetType() const override;
 
     // Effect
     std::string GetEffect() const;

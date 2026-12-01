@@ -30,7 +30,10 @@ enum class MaterialRarity
 class Material : public Item
 {
 public:
-    Material();
+    explicit Material(ItemID id);
+
+    // Type
+    ItemType GetType() const override;
 
     // Category
     MaterialCategory GetCategory() const;

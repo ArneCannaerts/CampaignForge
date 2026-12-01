@@ -1,7 +1,10 @@
 
 #include "equipment.h"
 
-Equipment::Equipment() = default;
+Equipment::Equipment(ItemID id)
+    : Item{id}
+{
+}
 
 // Category
 EquipmentCategory Equipment::GetCategory() const
@@ -55,4 +58,10 @@ int Equipment::GetRequiredHands() const
 void Equipment::SetRequiredHands(int amount)
 {
     requiredHands = amount;
+}
+
+// Type
+ItemType Equipment::GetType() const
+{
+    return ItemType::EQUIPMENT;
 }

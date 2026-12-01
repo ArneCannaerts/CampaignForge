@@ -1,7 +1,10 @@
 
 #include "material.h"
 
-Material::Material() = default;
+Material::Material(ItemID id)
+    : Item{id}
+{
+}
 
 // Category
 MaterialCategory Material::GetCategory() const
@@ -34,4 +37,10 @@ int Material::GetCraftingValue() const
 void Material::SetCraftingValue(int value)
 {
     craftingValue = value;
+}
+
+// Type
+ItemType Material::GetType() const
+{
+    return ItemType::MATERIAL;
 }

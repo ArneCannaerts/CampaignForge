@@ -1,7 +1,10 @@
 
 #include "armor.h"
 
-Armor::Armor() = default;
+Armor::Armor(ItemID id)
+    : Item{id}
+{
+}
 
 // Resistance
 void Armor::SetResistance(DamageTypes type, float amount)
@@ -86,4 +89,10 @@ bool Armor::MeetsRequirements(const CharacterStat& stats) const
     }
 
     return true;
+}
+
+// Type
+ItemType Armor::GetType() const
+{
+    return ItemType::ARMOR;
 }

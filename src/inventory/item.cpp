@@ -1,6 +1,9 @@
 #include "item.h"
 
-Item::Item() = default;
+Item::Item(ItemID id)
+    : id{id}
+{
+}
 
 void Item::UseItem()
 {
@@ -44,21 +47,6 @@ void Item::SetValue(float v)
 float Item::GetValue() const
 {
     return value;
-}
-
-void Item::SetType(ItemType t)
-{
-    type = t;
-}
-
-ItemType Item::GetType() const
-{
-    return type;
-}
-
-void Item::SetID(ItemID ID)
-{
-    id = ID;
 }
 
 ItemID Item::GetID() const

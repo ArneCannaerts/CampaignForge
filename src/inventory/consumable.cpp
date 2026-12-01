@@ -1,7 +1,10 @@
 
 #include "consumable.h"
 
-Consumable::Consumable() = default;
+Consumable::Consumable(ItemID id)
+    : Item{id}
+{
+}
 
 // Effect
 std::string Consumable::GetEffect() const
@@ -46,4 +49,10 @@ void Consumable::UseItem()
 bool Consumable::IsConsumed() const
 {
     return uses <= 0;
+}
+
+// Type
+ItemType Consumable::GetType() const
+{
+    return ItemType::CONSUMABLE;
 }

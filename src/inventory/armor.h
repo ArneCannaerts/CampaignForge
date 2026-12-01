@@ -11,7 +11,10 @@
 class Armor : public Item
 {
 public:
-    Armor();
+    explicit Armor(ItemID id);
+
+    // Type
+    ItemType GetType() const override;
 
     // Resistance
     void SetResistance(DamageTypes type, float amount);

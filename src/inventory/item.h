@@ -18,20 +18,25 @@ enum class ItemType
 class Item
 {
 public:
-    Item();
+    explicit Item(ItemID id);
     virtual ~Item() = default;
+
     virtual void UseItem();
+
     void SetName(std::string n);
     std::string GetName() const;
+
     void SetDesc(std::string d);
     std::string GetDesc() const;
+
     void SetWeight(float w);
     float GetWeight() const;
+
     void SetValue(float v);
     float GetValue() const;
-    void SetType(ItemType t);
-    ItemType GetType() const;
-    void SetID(ItemID ID);
+
+    virtual ItemType GetType() const = 0;
+
     ItemID GetID() const;
 
 private:
@@ -39,8 +44,7 @@ private:
     std::string description;
     float weight = 0.0f;
     float value = 0.0f;
-    ItemType type = ItemType::MISC;
-    ItemID id = 0;
+    ItemID id;   // set once by the constructor, never changes
 };
 
 #endif // ITEM_H
