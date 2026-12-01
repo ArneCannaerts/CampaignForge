@@ -60,13 +60,13 @@ public:
     bool IsAlive() const;           // true while health > 0
 
     // Level and XP
+    // No setters on purpose: level and XP only change through GainXP and LevelUp.
+    // Loading a character = GainXP(savedXp), then LevelUp until it returns false.
     int GetLevel() const;
-    void SetLevel(int l);
     bool CanLevelUp(const Ruleset& rules) const;   // enough XP and below the max level
     bool LevelUp(const Ruleset& rules);            // one level per call; false if not allowed
 
     int GetXP() const;
-    void SetXP(int xp);
     void GainXP(int xp);
 
 private:

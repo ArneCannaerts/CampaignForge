@@ -144,16 +144,6 @@ int Character::GetLevel() const
     return characterinfo.level;
 }
 
-void Character::SetLevel(int l)
-{
-    if (l < 1)
-    {
-        throw std::invalid_argument("Level can't be below 1");
-    }
-
-    characterinfo.level = l;
-}
-
 bool Character::CanLevelUp(const Ruleset& rules) const
 {
     // Already at the cap: never ask the ruleset for a level that doesn't exist
@@ -184,16 +174,6 @@ bool Character::LevelUp(const Ruleset& rules)
 int Character::GetXP() const
 {
     return characterinfo.xp;
-}
-
-void Character::SetXP(int xp)
-{
-    if (!IsValidValue(xp))
-    {
-        throw std::invalid_argument("XP can't be negative");
-    }
-
-    characterinfo.xp = xp;
 }
 
 void Character::GainXP(int xp)
