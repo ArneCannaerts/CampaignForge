@@ -1,7 +1,7 @@
 
 # CampaignForge Roadmap
 
-This roadmap tracks the development of CampaignForge. The project is being built incrementally: establish the core data model first, then add ruleset-driven progression and gameplay systems, and finally connect these systems to the campaign editor UI.
+This roadmap tracks the development of CampaignForge. The project is being built incrementally: establish the core data model first, then design the full class structure, introduce ruleset-driven behaviour, tighten the class hierarchies and ownership, and finally connect these systems to combat and the campaign editor UI.
 
 ## 1. Core project structure
 
@@ -24,37 +24,61 @@ This roadmap tracks the development of CampaignForge. The project is being built
 - [x] Add the `Material` class
 - [x] Add the `Equipment` class
 - [x] Organize shared inventory enums
-- [ ] Add validation for item properties and IDs
 - [ ] Add automated tests for inventory ownership, insertion, lookup and removal
 
-## 3. Character progression — next milestone
+## 3. Class design — next milestone
+
+- [ ] Draw a UML class diagram of the entire planned project, including classes that do not exist yet (`Ruleset`, `Loadout`, `Effect`, `DiceRoll`, `Encounter`, `Dungeon`, `Area`).
+- [ ] Mark abstract classes and pure virtual functions.
+- [ ] Show visibility (`-` private, `#` protected, `+` public) on attributes and operations.
+- [ ] Distinguish inheritance, composition (owns), aggregation (refers to) and dependency (uses), with multiplicities.
+- [ ] Include the shared enums.
+- [ ] Keep the diagram up to date whenever the design changes.
+
+## 4. Ruleset system
 
 ### Requirements
 
-The progression foundation must let a character retain their progression state without embedding D&D-specific progression rules directly into the `Character` class.
+Core classes must be able to ask for rule results (modifiers, XP thresholds, armor class) without knowing which ruleset is active or how it calculates them.
+
+- [ ] Define an abstract `Ruleset` interface.
+- [ ] Implement D&D 5e as the default ruleset (`DnD5eRuleset`).
+- [ ] Move the stat modifier calculation out of `CharacterStat` into the ruleset.
+- [ ] Add XP thresholds, maximum level and level-up rewards to the ruleset.
+- [ ] Add armor class and initiative calculations to the ruleset.
+- [ ] Allow a campaign to own and switch its active ruleset.
+- [ ] Add a `DiceRoll` value class (count, die, bonus; e.g. `2d6+1`) built on `Dice`.
+- [ ] Investigate a data-driven `CustomRuleset` without changing the core campaign data model.
+
+## 5. Character progression and data validation
+
+### Requirements
+
+The progression foundation must let a character retain their progression state without embedding D&D-specific progression rules directly into the `Character` class. Every class protects its own data so it can never be in an invalid state.
 
 #### Character data
 
-- [ ] Store a character's name.
-- [ ] Store the current character level.
-- [ ] Store accumulated experience points (XP).
-- [ ] Define safe default values for level and XP.
-- [ ] Prevent invalid values, such as a level below the minimum or negative XP.
+- [x] Store a character's name.
+- [x] Store the current character level.
+- [x] Store accumulated experience points (XP).
+- [x] Define safe default values for level and XP.
+- [x] Prevent invalid values, such as a level below the minimum or negative XP.
 
 #### Health
 
-- [ ] Store current health and maximum health.
-- [ ] Provide getters and setters for current and maximum health.
-- [ ] Add a damage method that reduces current health.
-- [ ] Add a healing method that restores health without exceeding maximum health.
-- [ ] Prevent health from dropping below zero or exceeding maximum health.
-- [ ] Provide an alive-state check.
+- [x] Store current health and maximum health.
+- [x] Provide getters and setters for current and maximum health.
+- [x] Add a damage method that reduces current health.
+- [x] Add a healing method that restores health without exceeding maximum health.
+- [x] Prevent health from dropping below zero or exceeding maximum health.
+- [x] Provide an alive-state check.
 
 #### Stats and modifiers
 
-- [ ] Keep the six ability scores in the existing `CharacterStat` class.
-- [ ] Provide a way to request a stat modifier.
-- [ ] Keep modifier calculation rules outside the core `Character` data class so different rulesets can calculate them differently.
+- [x] Keep the six ability scores in the existing `CharacterStat` class.
+- [x] Provide a way to request a stat modifier.
+- [ ] Request modifiers through the active ruleset instead of `CharacterStat`.
+- [ ] Validate stat values (range given by the ruleset).
 
 #### Experience and level-ups
 
@@ -64,41 +88,111 @@ The progression foundation must let a character retain their progression state w
 - [ ] Keep XP thresholds and level-up rewards configurable by the active ruleset.
 - [ ] Avoid hardcoding the D&D 5e XP table into `Character`.
 
+#### Items and inventory
+
+- [ ] Set the item ID once through the constructor and remove `SetID` (an ID is the inventory's map key and must not change after insertion).
+- [ ] Remove `SetType`; the item type follows from the item's class.
+- [ ] Add a `const` overload of `Inventory::GetItem` that returns `const Item*`.
+- [ ] Add `Inventory::TakeItem` to move an item out of an inventory without copying.
+- [ ] Validate item properties: no negative weight, value, damage, range, uses, duration or required hands.
+- [ ] Validate `Inventory::SetMaxWeight`.
+- [ ] Remove the duplicate equip API (`SetEquipped` next to `Equip`/`Unequip`) from `Equipment`.
+
 #### Completion criteria
 
 - [ ] A character can be created with valid default progression values.
-- [ ] Damage, healing and death-state behaviour work and respect health limits.
+- [x] Damage, healing and death-state behaviour work and respect health limits.
 - [ ] XP can be added and level-up eligibility can be checked.
 - [ ] The progression code does not require the core `Character` class to know D&D-specific rules.
+- [ ] No setter accepts a value that breaks the object's rules.
 - [ ] The project builds successfully after the progression changes.
 
-## 4. Character equipment management
+## 6. Character and world hierarchies
 
-- [ ] Add character-side equipment slot management.
+- [ ] Give `PlayerCharacter` its own data (backstory, inspiration).
+- [ ] Give `NPC` its own data (role, `Attitude`: friendly, neutral, hostile).
+- [ ] Give `Enemy` its own data (challenge rating, XP reward, damage immunities).
+- [ ] Stop `Biome` from inheriting `POI`: a biome is a region that POIs lie in, not a point of interest.
+- [ ] Make `Biome` its own base class with an `Area` (replaces `Location`; rename `coordinate` to `Coordinate`).
+- [ ] Give `Forest` and `Mountains` their own values (travel cost, encounter chance).
+- [ ] Add `Dungeon` next to `City` and `Castle`, and give each POI type its own data (residents, ruler, enemies).
+- [ ] Remove any subclass that ends up with no distinct data or behaviour.
+
+## 7. Item, character and world behaviour
+
+- [ ] Give items a shared summary (`GetSummary()`) that each item type extends with its own details.
+- [ ] Let weapons, armor and equipment report that they can be equipped.
+- [ ] Replace `UseItem()` with `Use(Character& target)`.
+- [ ] Add an `Effect` hierarchy (`HealEffect`, `DamageEffect`, `StatModifierEffect`) that applies itself to a character.
+- [ ] Let characters describe themselves and decide who they are hostile to (player characters vs enemies, NPCs by attitude).
+- [ ] Add `TakeDamage(const DamageInstance&)` with enemy-specific immunities.
+- [ ] Let biomes report travel cost and encounter chance, and POIs a description and whether it is safe to rest.
+- [ ] Avoid `ItemType` switches and `dynamic_cast` where a virtual function can do the job.
+
+## 8. Ownership and character equipment management
+
+#### Ownership
+
+- [ ] Replace the raw owning pointers in `Map` (`QList<POI*>`) with `std::unique_ptr`, and let the map own its biomes too.
+- [ ] Replace the raw owning pointers in `Campaign` (`QList<Player*>`) with `std::unique_ptr`.
+- [ ] Let the campaign own a roster of all characters; `Player` refers to its player characters instead of containing one by value.
+- [ ] Let a `Consumable` own its effects and a `Weapon` own its damage `DiceRoll`.
+
+#### Equipment slots
+
+- [ ] Add a character-side `Loadout` for equipment slot management.
 - [ ] Keep armor slots separate from general equipment slots.
 - [ ] Allow armor and equipment to be worn simultaneously when their slot systems do not conflict (for example, a chestplate and a backpack).
 - [ ] Ensure equipped-item references point to items owned by the character's inventory rather than storing duplicate item objects.
+- [ ] Move the equipped state from `Equipment` to the `Loadout`.
 - [ ] Prevent two items from occupying the same slot within the same slot system.
+- [ ] Respect armor requirements and two-handed weapons.
 - [ ] Handle unequipping and removing an equipped item from the inventory safely.
 
-## 5. Combat system
+## 9. Shared base classes
+
+- [ ] Keep shared data and validation in `Item` and `Character`; do not duplicate it in subclasses.
+- [ ] Keep data members `private`; use `protected` only for helpers subclasses really need.
+- [ ] Decide which classes need to be a `QObject`: keep it on `Campaign` and `Character` only if they emit signals for the UI (e.g. `HealthChanged`), and make `Map` a plain class.
+
+## 10. Abstract base classes
+
+- [ ] Make `Ruleset` a pure interface.
+- [ ] Make `Item` abstract (`GetType()` pure virtual).
+- [ ] Make `Character` abstract (`GetSummary()` and `IsHostileTo()` pure virtual).
+- [ ] Make `Effect` abstract (`Apply()` and `Describe()` pure virtual).
+- [ ] Make `Biome` abstract (`TravelCostMultiplier()` and `EncounterChance()` pure virtual).
+- [ ] Make `POI` abstract (`Describe()` and `IsSafeToRest()` pure virtual).
+
+## 11. Virtual functions
+
+- [ ] Give `Item::GetSummary()`, `IsEquippable()` and `Use()` a sensible default that subclasses override.
+- [ ] Give `Character::TakeDamage()` a default (armor resistance from the loadout) that `Enemy` extends.
+- [ ] Give `Ruleset::RollInitiative()` a default (d20 + DEX modifier) that rulesets may override.
+- [ ] Give every class deleted through a base pointer a virtual destructor (`Item`, `Effect`, `Ruleset`, `Biome`, `POI`).
+- [ ] Mark every override with `override`.
+- [ ] Never call virtual functions from constructors or destructors.
+
+## 12. Code quality review
+
+- [ ] Check the code against the UML diagram and update whichever is out of date.
+- [ ] Check every class follows the rule of 0 (prefer `unique_ptr` and the defaults) or the rule of 5.
+- [ ] Check const-correctness of all getters.
+- [ ] Take strings by `const std::string&` or move them in setters.
+- [ ] Rename confusing types (`CharacterStats` enum vs `CharacterStat` class).
+- [ ] Make sure no pointer to an equipped or removed item can dangle.
+
+## 13. Combat system
 
 - [ ] Define the basic attack flow.
+- [ ] Add an `Encounter` that refers to the participating characters without owning them.
 - [ ] Connect weapons to dice-based damage.
-- [ ] Apply damage types and armor resistances.
+- [ ] Apply damage types, armor resistances and enemy immunities.
 - [ ] Add armor and defensive calculations through the active ruleset.
 - [ ] Add initiative and turn order.
 - [ ] Add saving throws and other combat checks.
 
-## 6. Ruleset system
-
-- [ ] Define a ruleset interface or configuration model.
-- [ ] Implement D&D 5e as the default ruleset.
-- [ ] Move stat modifiers, XP thresholds, level-up rewards and combat calculations into ruleset logic.
-- [ ] Allow campaigns to select a ruleset.
-- [ ] Investigate support for custom rulesets without changing the core campaign data model.
-
-## 7. Campaign editor and persistence
+## 14. Campaign editor and persistence
 
 - [ ] Build the main campaign-management workflow.
 - [ ] Connect the world model to the UI.
@@ -107,7 +201,7 @@ The progression foundation must let a character retain their progression state w
 - [ ] Add campaign save/load functionality.
 - [ ] Decide on a persistent data format and versioning strategy.
 
-## 8. Later features
+## 15. Later features
 
 - [ ] Quest and objective management
 - [ ] Dialogue and encounter management
@@ -124,4 +218,5 @@ The progression foundation must let a character retain their progression state w
 - Keep restructuring commits separate from functionality changes.
 - Keep core data separate from ruleset-specific behaviour.
 - Add specialized subclasses only when they need distinct data or behaviour.
-- Update this roadmap as milestones are completed or priorities change.
+- Make ownership explicit: a value member or `unique_ptr` owns, a raw pointer or reference only observes.
+- Update this roadmap and the UML diagram as milestones are completed or priorities change.
