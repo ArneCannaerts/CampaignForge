@@ -23,20 +23,18 @@ int Character::GetStat(CharacterStats stat) const
     return stats.GetStat(stat);
 }
 
-void Character::SetStat(CharacterStats stat, int value)
+void Character::SetStat(CharacterStats stat, int value, const Ruleset& rules)
 {
-    stats.SetStat(stat, value);
+    if (!rules.IsValidStat(value))      // the ruleset decides what's allowed...
+    {
+        throw std::invalid_argument("Stat value is outside the ruleset's range");
+    }
+    stats.SetStat(stat, value);         // ...the character does the change
 }
 
 void Character::ChangeStat(CharacterStats stat, int amount, const Ruleset& rules)
 {
-    const int newValue = stats.GetStat(stat) + amount;
-
-    if (!rules.IsValidStat(newValue))   // the ruleset decides what's allowed...
-    {
-        throw std::invalid_argument("Stat would go outside the ruleset's range");
-    }
-    stats.SetStat(stat, newValue);      // ...the character does the change
+    SetStat(stat, stats.GetStat(stat) + amount, rules);   // same check as SetStat
 }
 
 // Race

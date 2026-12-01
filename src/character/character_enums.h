@@ -1,12 +1,17 @@
 #ifndef CHARACTER_ENUMS_H
 #define CHARACTER_ENUMS_H
 
+// The 9 races from the D&D 5e Player's Handbook
 enum class CharacterRace{
-    HUMAN,
-    ELF,
+    DRAGONBORN,
     DWARF,
-    ORC,
-    DEMON
+    ELF,
+    GNOME,
+    HALF_ELF,
+    HALFLING,
+    HALF_ORC,
+    HUMAN,
+    TIEFLING
 };
 
 // The 12 classes from the D&D 5e Player's Handbook
