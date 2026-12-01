@@ -1,5 +1,6 @@
 
 #include "consumable.h"
+#include <stdexcept>
 
 Consumable::Consumable(ItemID id)
     : Item{id}
@@ -25,6 +26,9 @@ int Consumable::GetDuration() const
 
 void Consumable::SetDuration(int d)
 {
+    if (d < 0)   // 0 = instant effect
+        throw std::invalid_argument("Duration can't be negative");
+
     duration = d;
 }
 
@@ -36,6 +40,9 @@ int Consumable::GetUses() const
 
 void Consumable::SetUses(int u)
 {
+    if (u < 0)   // 0 = used up
+        throw std::invalid_argument("Uses can't be negative");
+
     uses = u;
 }
 

@@ -1,5 +1,6 @@
 
 #include "equipment.h"
+#include <stdexcept>
 
 Equipment::Equipment(ItemID id)
     : Item{id}
@@ -34,11 +35,6 @@ bool Equipment::IsEquipped() const
     return isEquipped;
 }
 
-void Equipment::SetEquipped(bool equipped)
-{
-    isEquipped = equipped;
-}
-
 void Equipment::Equip()
 {
     isEquipped = true;
@@ -57,6 +53,9 @@ int Equipment::GetRequiredHands() const
 
 void Equipment::SetRequiredHands(int amount)
 {
+    if (amount < 0 || amount > 2)
+        throw std::invalid_argument("Required hands must be 0, 1 or 2");
+
     requiredHands = amount;
 }
 

@@ -1,5 +1,6 @@
 
 #include "inventory.h"
+#include <stdexcept>
 #include <utility>
 
 Inventory::Inventory() = default;
@@ -23,6 +24,9 @@ float Inventory::GetMaxWeight() const
 
 void Inventory::SetMaxWeight(float w)
 {
+    if (w < 0.0f)
+        throw std::invalid_argument("Max weight can't be negative");
+
     maxWeight = w;
 }
 
@@ -46,6 +50,18 @@ bool Inventory::AddItem(std::unique_ptr<Item> item)
 void Inventory::RemoveItem(ItemID id)
 {
     items.erase(id);
+}
+
+std::unique_ptr<Item> Inventory::TakeItem(ItemID id)
+{
+    auto it = items.find(id);
+
+    if (it == items.end())
+        return nullptr;
+
+    auto item = std::move(it->second);   // take ownership first...
+    items.erase(it);                     // ...then remove the now-empty entry
+    return item;
 }
 
 Item* Inventory::GetItem(ItemID id)

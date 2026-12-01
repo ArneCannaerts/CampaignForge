@@ -23,7 +23,6 @@ public:
 
     // Equipped state
     bool IsEquipped() const;
-    void SetEquipped(bool equipped);
     void Equip();
     void Unequip();
 

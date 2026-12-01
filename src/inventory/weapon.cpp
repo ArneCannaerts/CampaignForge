@@ -1,5 +1,6 @@
 
 #include "weapon.h"
+#include <stdexcept>
 
 Weapon::Weapon(ItemID id)
     : Item{id}   // the Item part is built with the ID straight away
@@ -14,6 +15,9 @@ int Weapon::GetDamage() const
 
 void Weapon::SetDamage(int d)
 {
+    if (d < 0)
+        throw std::invalid_argument("Damage can't be negative");
+
     damage = d;
 }
 
@@ -36,6 +40,9 @@ int Weapon::GetRange() const
 
 void Weapon::SetRange(int r)
 {
+    if (r < 0)
+        throw std::invalid_argument("Range can't be negative");
+
     range = r;
 }
 

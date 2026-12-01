@@ -1,4 +1,5 @@
 #include "item.h"
+#include <stdexcept>
 
 Item::Item(ItemID id)
     : id{id}
@@ -31,6 +32,9 @@ std::string Item::GetDesc() const
 
 void Item::SetWeight(float w)
 {
+    if (w < 0.0f)
+        throw std::invalid_argument("Weight can't be negative");
+
     weight = w;
 }
 
@@ -41,6 +45,9 @@ float Item::GetWeight() const
 
 void Item::SetValue(float v)
 {
+    if (v < 0.0f)
+        throw std::invalid_argument("Value can't be negative");
+
     value = v;
 }
 

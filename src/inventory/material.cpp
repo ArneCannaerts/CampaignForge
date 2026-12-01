@@ -1,5 +1,6 @@
 
 #include "material.h"
+#include <stdexcept>
 
 Material::Material(ItemID id)
     : Item{id}
@@ -36,6 +37,9 @@ int Material::GetCraftingValue() const
 
 void Material::SetCraftingValue(int value)
 {
+    if (value < 0)
+        throw std::invalid_argument("Crafting value can't be negative");
+
     craftingValue = value;
 }
 

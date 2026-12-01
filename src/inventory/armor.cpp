@@ -1,5 +1,6 @@
 
 #include "armor.h"
+#include <stdexcept>
 
 Armor::Armor(ItemID id)
     : Item{id}
@@ -9,6 +10,10 @@ Armor::Armor(ItemID id)
 // Resistance
 void Armor::SetResistance(DamageTypes type, float amount)
 {
+    // Fraction of the damage that is blocked: 0.0 = none, 0.5 = half (5e resistance), 1.0 = all
+    if (amount < 0.0f || amount > 1.0f)
+        throw std::invalid_argument("Resistance must be between 0 and 1");
+
     resistance[type] = amount;
 }
 
@@ -57,6 +62,10 @@ void Armor::SetCategory(ArmorCategory c)
 // Requirements
 void Armor::SetRequirement(CharacterStats stat, int amount)
 {
+    // 0 would mean "no requirement": use RemoveRequirement for that
+    if (amount < 1)
+        throw std::invalid_argument("A stat requirement must be at least 1");
+
     requirements[stat] = amount;
 }
 
