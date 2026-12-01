@@ -9,14 +9,20 @@ enum class CharacterRace{
     DEMON
 };
 
+// The 12 classes from the D&D 5e Player's Handbook
 enum class CharacterClass{
-    WIZARD,
-    DRUID,
-    THIEF,
-    PRIEST,
     BARBARIAN,
-    VIKING,
-    HERBALIST
+    BARD,
+    CLERIC,
+    DRUID,
+    FIGHTER,
+    MONK,
+    PALADIN,
+    RANGER,
+    ROGUE,
+    SORCERER,
+    WARLOCK,
+    WIZARD
 };
 
 #endif // CHARACTER_ENUMS_H

@@ -25,7 +25,7 @@ public:
 
     // Health
     virtual int MaxHealth(const Character& c) const = 0;
-    virtual int LevelUpHealth(const Character& c) const;
+    virtual int LevelUpHealth(const Character& c) const = 0;
 };
 
 #endif // RULESET_H
