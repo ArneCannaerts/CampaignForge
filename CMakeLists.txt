@@ -67,6 +67,10 @@ qt_add_executable(dnd
     src/inventory/equipment.h src/inventory/equipment.cpp
     src/inventory/inventory_enums.h
     ROADMAP.md
+    src/mechanics/ruleset/ruleset.h src/mechanics/ruleset/ruleset.cpp
+    src/mechanics/ruleset/dnd5eruleset.h src/mechanics/ruleset/dnd5eruleset.cpp
+
+
 
 
 
