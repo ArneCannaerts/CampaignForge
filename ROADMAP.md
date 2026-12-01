@@ -26,13 +26,13 @@ This roadmap tracks the development of CampaignForge. The project is being built
 - [x] Organize shared inventory enums
 - [ ] Add automated tests for inventory ownership, insertion, lookup and removal
 
-## 3. Class design — next milestone
+## 3. Class design
 
-- [ ] Draw a UML class diagram of the entire planned project, including classes that do not exist yet (`Ruleset`, `Loadout`, `Effect`, `DiceRoll`, `Encounter`, `Dungeon`, `Area`).
-- [ ] Mark abstract classes and pure virtual functions.
-- [ ] Show visibility (`-` private, `#` protected, `+` public) on attributes and operations.
-- [ ] Distinguish inheritance, composition (owns), aggregation (refers to) and dependency (uses), with multiplicities.
-- [ ] Include the shared enums.
+- [x] Draw a UML class diagram of the entire planned project, including classes that do not exist yet (`Ruleset`, `Loadout`, `Effect`, `DiceRoll`, `Encounter`, `Dungeon`, `Area`).
+- [x] Mark abstract classes and pure virtual functions.
+- [x] Show visibility (`-` private, `#` protected, `+` public) on attributes and operations.
+- [x] Distinguish inheritance, composition (owns), aggregation (refers to) and dependency (uses), with multiplicities.
+- [x] Include the shared enums.
 - [ ] Keep the diagram up to date whenever the design changes.
 
 ## 4. Ruleset system
@@ -41,13 +41,13 @@ This roadmap tracks the development of CampaignForge. The project is being built
 
 Core classes must be able to ask for rule results (modifiers, XP thresholds, armor class) without knowing which ruleset is active or how it calculates them.
 
-- [ ] Define an abstract `Ruleset` interface.
-- [ ] Implement D&D 5e as the default ruleset (`DnD5eRuleset`).
-- [ ] Move the stat modifier calculation out of `CharacterStat` into the ruleset.
-- [ ] Add XP thresholds, maximum level and level-up rewards to the ruleset.
-- [ ] Add armor class and initiative calculations to the ruleset.
-- [ ] Allow a campaign to own and switch its active ruleset.
-- [ ] Add a `DiceRoll` value class (count, die, bonus; e.g. `2d6+1`) built on `Dice`.
+- [x] Define an abstract `Ruleset` interface.
+- [x] Implement D&D 5e as the default ruleset (`DnD5eRuleset`).
+- [x] Move the stat modifier calculation out of `CharacterStat` into the ruleset.
+- [x] Add XP thresholds, maximum level and level-up rewards to the ruleset.
+- [x] Add armor class and initiative calculations to the ruleset.
+- [x] Allow a campaign to own and switch its active ruleset.
+- [x] Add a `DiceRoll` value class (count, die, bonus; e.g. `2d6+1`) built on `Dice`.
 - [ ] Investigate a data-driven `CustomRuleset` without changing the core campaign data model.
 
 ## 5. Character progression and data validation
@@ -63,6 +63,8 @@ The progression foundation must let a character retain their progression state w
 - [x] Store accumulated experience points (XP).
 - [x] Define safe default values for level and XP.
 - [x] Prevent invalid values, such as a level below the minimum or negative XP.
+- [x] Use the standard D&D 5e classes and races.
+- [x] Let level and XP change only through `GainXP` and `LevelUp` (no `SetLevel`/`SetXP`).
 
 #### Health
 
@@ -77,38 +79,39 @@ The progression foundation must let a character retain their progression state w
 
 - [x] Keep the six ability scores in the existing `CharacterStat` class.
 - [x] Provide a way to request a stat modifier.
-- [ ] Request modifiers through the active ruleset instead of `CharacterStat`.
-- [ ] Validate stat values (range given by the ruleset).
+- [x] Request modifiers through the active ruleset instead of `CharacterStat`.
+- [x] Validate stat values (range given by the ruleset).
 
 #### Experience and level-ups
 
-- [ ] Add experience to a character.
-- [ ] Provide a way to check whether the character qualifies for a level-up.
-- [ ] Add a level-up operation.
-- [ ] Keep XP thresholds and level-up rewards configurable by the active ruleset.
-- [ ] Avoid hardcoding the D&D 5e XP table into `Character`.
+- [x] Add experience to a character.
+- [x] Provide a way to check whether the character qualifies for a level-up.
+- [x] Add a level-up operation.
+- [x] Keep XP thresholds and level-up rewards configurable by the active ruleset.
+- [x] Avoid hardcoding the D&D 5e XP table into `Character`.
 
 #### Items and inventory
 
-- [ ] Set the item ID once through the constructor and remove `SetID` (an ID is the inventory's map key and must not change after insertion).
-- [ ] Remove `SetType`; the item type follows from the item's class.
-- [ ] Add a `const` overload of `Inventory::GetItem` that returns `const Item*`.
-- [ ] Add `Inventory::TakeItem` to move an item out of an inventory without copying.
-- [ ] Validate item properties: no negative weight, value, damage, range, uses, duration or required hands.
-- [ ] Validate `Inventory::SetMaxWeight`.
-- [ ] Remove the duplicate equip API (`SetEquipped` next to `Equip`/`Unequip`) from `Equipment`.
+- [x] Set the item ID once through the constructor and remove `SetID` (an ID is the inventory's map key and must not change after insertion).
+- [x] Remove `SetType`; the item type follows from the item's class.
+- [x] Add a `const` overload of `Inventory::GetItem` that returns `const Item*`.
+- [x] Add `Inventory::TakeItem` to move an item out of an inventory without copying.
+- [x] Validate item properties: no negative weight, value, damage, range, uses, duration or required hands.
+- [x] Validate `Inventory::SetMaxWeight`.
+- [x] Remove the duplicate equip API (`SetEquipped` next to `Equip`/`Unequip`) from `Equipment`.
 
 #### Completion criteria
 
-- [ ] A character can be created with valid default progression values.
+- [x] A character can be created with valid default progression values.
 - [x] Damage, healing and death-state behaviour work and respect health limits.
-- [ ] XP can be added and level-up eligibility can be checked.
-- [ ] The progression code does not require the core `Character` class to know D&D-specific rules.
-- [ ] No setter accepts a value that breaks the object's rules.
-- [ ] The project builds successfully after the progression changes.
+- [x] XP can be added and level-up eligibility can be checked.
+- [x] The progression code does not require the core `Character` class to know D&D-specific rules.
+- [x] No setter accepts a value that breaks the object's rules.
+- [x] The project builds successfully after the progression changes.
 
-## 6. Character and world hierarchies
+## 6. Character and world hierarchies — next milestone
 
+- [ ] Give a new character valid starting health from the active ruleset (it currently starts at 0 HP, so `IsAlive()` is false).
 - [ ] Give `PlayerCharacter` its own data (backstory, inspiration).
 - [ ] Give `NPC` its own data (role, `Attitude`: friendly, neutral, hostile).
 - [ ] Give `Enemy` its own data (challenge rating, XP reward, damage immunities).
@@ -157,8 +160,8 @@ The progression foundation must let a character retain their progression state w
 
 ## 10. Abstract base classes
 
-- [ ] Make `Ruleset` a pure interface.
-- [ ] Make `Item` abstract (`GetType()` pure virtual).
+- [x] Make `Ruleset` a pure interface.
+- [x] Make `Item` abstract (`GetType()` pure virtual).
 - [ ] Make `Character` abstract (`GetSummary()` and `IsHostileTo()` pure virtual).
 - [ ] Make `Effect` abstract (`Apply()` and `Describe()` pure virtual).
 - [ ] Make `Biome` abstract (`TravelCostMultiplier()` and `EncounterChance()` pure virtual).
@@ -168,7 +171,7 @@ The progression foundation must let a character retain their progression state w
 
 - [ ] Give `Item::GetSummary()`, `IsEquippable()` and `Use()` a sensible default that subclasses override.
 - [ ] Give `Character::TakeDamage()` a default (armor resistance from the loadout) that `Enemy` extends.
-- [ ] Give `Ruleset::RollInitiative()` a default (d20 + DEX modifier) that rulesets may override.
+- [x] Give `Ruleset::RollInitiative()` a default (d20 + DEX modifier) that rulesets may override.
 - [ ] Give every class deleted through a base pointer a virtual destructor (`Item`, `Effect`, `Ruleset`, `Biome`, `POI`).
 - [ ] Mark every override with `override`.
 - [ ] Never call virtual functions from constructors or destructors.
