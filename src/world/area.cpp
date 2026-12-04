@@ -5,11 +5,11 @@ Area::Area(Coordinate topLeft, Coordinate bottomRight)
 {
     if (topLeft.x >= bottomRight.x)
     {
-        throw std::invalid_argument("left x coordinate can't be bigger than right x coordinate");
+        throw std::invalid_argument("left x coordinate can't be bigger than or equal to right x coordinate");
     }
     if (topLeft.y <= bottomRight.y)
     {
-        throw std::invalid_argument("left y coordinate can't be smaller than right y coordinate");
+        throw std::invalid_argument("left y coordinate can't be smaller than or equal to right y coordinate");
     }
 
     this->topLeft = topLeft;

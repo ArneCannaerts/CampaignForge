@@ -1,12 +1,26 @@
 #ifndef BIOME_H
 #define BIOME_H
 
-#include "poi.h"
+#include "area.h"
+#include <string>
 
-class Biome : public POI
+class Biome
 {
 public:
-    Biome();
+
+    virtual ~Biome() = default;
+
+protected:
+
+    Biome(const std::string& name, Coordinate topLeft, Coordinate bottomRight);
+
+    virtual float TravelCostMultiplier() const;
+    virtual float EncounterChance() const;
+
+private:
+    Area area;
+    std::string name;
+
 };
 
 #endif // BIOME_H
