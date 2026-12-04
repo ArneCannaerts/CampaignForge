@@ -1,0 +1,29 @@
+#ifndef DUNGEON_H
+#define DUNGEON_H
+
+#include "poi.h"
+#include <vector>
+
+class Enemy;
+
+class Dungeon : public POI
+{
+public:
+    Dungeon(const std::string& name, Coordinate position, const Biome* biome, int difficulty = 1);
+
+    int GetDifficulty() const;
+    void SetDifficulty(int difficulty);   // at least 1
+
+    // Enemies are owned elsewhere; the dungeon only refers to them.
+    void AddEnemy(Enemy& enemy);
+    const std::vector<Enemy*>& GetEnemies() const;
+
+    std::string Describe() const override;
+    bool IsSafeToRest() const override;
+
+private:
+    int difficulty = 1;
+    std::vector<Enemy*> enemies;
+};
+
+#endif // DUNGEON_H
