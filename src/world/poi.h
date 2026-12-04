@@ -26,7 +26,7 @@ protected:
 
 private:
     const Biome* biome = nullptr;
-    Coordinate Position;
+    Coordinate position;
     std::string name;
 };
 

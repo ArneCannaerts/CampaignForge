@@ -3,7 +3,7 @@
 
 POI::POI(const std::string& name, Coordinate position, const Biome* biome)
     : biome{biome}
-    , Position{position}
+    , position{position}
     , name{name}
 {
     if (name.empty())
@@ -17,7 +17,7 @@ const std::string& POI::GetName() const
 
 Coordinate POI::GetCoordinates() const
 {
-    return Position;
+    return position;
 }
 
 const Biome* POI::GetBiome() const
