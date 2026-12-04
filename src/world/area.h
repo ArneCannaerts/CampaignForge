@@ -1,7 +1,7 @@
 #ifndef AREA_H
 #define AREA_H
 
-struct coordinate {
+struct Coordinate {
     int x = 0;
     int y = 0;
 };
@@ -9,11 +9,16 @@ struct coordinate {
 class Area
 {
 public:
-    Area();
+    Area(Coordinate topLeft, Coordinate topRight);
+
+    bool Contains(Coordinate c) const;
+
+    int GetWidth() const;
+    int GetHeight() const;
 
 private:
-    coordinate start;
-    coordinate end;
+    Coordinate topLeft;
+    Coordinate bottomRight;
 };
 
 #endif // AREA_H
