@@ -46,8 +46,8 @@ qt_add_executable(dnd
     src/world/biome.h
     src/world/forest.cpp
     src/world/forest.h
-    src/world/mountains.cpp
-    src/world/mountains.h
+    src/world/mountain.cpp
+    src/world/mountain.h
     src/world/city.cpp
     src/world/city.h
     src/world/castle.cpp
@@ -70,6 +70,7 @@ qt_add_executable(dnd
     src/mechanics/ruleset/ruleset.h src/mechanics/ruleset/ruleset.cpp
     src/mechanics/ruleset/dnd5eruleset.h src/mechanics/ruleset/dnd5eruleset.cpp
     src/mechanics/dice/diceroll.h src/mechanics/dice/diceroll.cpp
+    src/world/area.cpp src/world/area.h src/world/biome.cpp src/world/biome.h src/world/castle.cpp src/world/castle.h src/world/caves.cpp src/world/caves.h src/world/city.cpp src/world/city.h src/world/coast.cpp src/world/coast.h src/world/desert.cpp src/world/desert.h src/world/forest.cpp src/world/forest.h src/world/jungle.cpp src/world/jungle.h src/world/map.cpp src/world/map.h src/world/mountain.cpp src/world/mountain.h src/world/plains.cpp src/world/plains.h src/world/poi.cpp src/world/poi.h src/world/snow.cpp src/world/snow.h src/world/swamp.cpp src/world/swamp.h src/world/volcanic.cpp src/world/volcanic.h
 
 
 

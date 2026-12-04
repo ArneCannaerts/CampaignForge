@@ -7,20 +7,20 @@
 class Biome
 {
 public:
-
     virtual ~Biome() = default;
 
+    const std::string& GetName() const;
+    const Area& GetArea() const;
+
+    virtual float TravelCostMultiplier() const = 0;
+    virtual float EncounterChance() const = 0;
+
 protected:
-
-    Biome(const std::string& name, Coordinate topLeft, Coordinate bottomRight);
-
-    virtual float TravelCostMultiplier() const;
-    virtual float EncounterChance() const;
+    Biome(const std::string& name, Area area);
 
 private:
-    Area area;
     std::string name;
-
+    Area area;
 };
 
 #endif // BIOME_H

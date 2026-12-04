@@ -1,0 +1,21 @@
+#ifndef SNOW_H
+#define SNOW_H
+
+#include "biome.h"
+
+class Snow : public Biome
+{
+public:
+    Snow(const std::string& name, Area area, int snowDepth = 50);
+
+    int GetSnowDepth() const;
+    void SetSnowDepth(int snowDepth);   // centimetres, not negative
+
+    float TravelCostMultiplier() const override;
+    float EncounterChance() const override;
+
+private:
+    int snowDepth = 50;
+};
+
+#endif // SNOW_H
