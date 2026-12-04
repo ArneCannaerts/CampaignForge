@@ -3,10 +3,26 @@
 
 #include "poi.h"
 
+class NPC;
+
 class Castle : public POI
 {
 public:
-    Castle();
+    Castle(const std::string& name, Coordinate position, const Biome* biome, int guardCount = 0);
+
+    int GetGuardCount() const;
+    void SetGuardCount(int guardCount);   // not negative
+
+    // The ruler is owned elsewhere; the castle only refers to them.
+    void SetRuler(NPC& npc);
+    const NPC* GetRuler() const;
+
+    std::string Describe() const override;
+    bool IsSafeToRest() const override;
+
+private:
+    int guardCount = 0;
+    NPC* ruler = nullptr;
 };
 
 #endif // CASTLE_H
