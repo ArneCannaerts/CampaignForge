@@ -1,3 +1,3 @@
-#include "location.h"
+#include "area.h"
 
 Location::Location() {}

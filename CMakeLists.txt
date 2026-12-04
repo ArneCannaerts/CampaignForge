@@ -38,8 +38,8 @@ qt_add_executable(dnd
     # World
     src/world/map.cpp
     src/world/map.h
-    src/world/location.cpp
-    src/world/location.h
+    src/world/area.cpp
+    src/world/area.h
     src/world/poi.cpp
     src/world/poi.h
     src/world/biome.cpp

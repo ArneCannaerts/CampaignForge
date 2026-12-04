@@ -1,7 +1,7 @@
 #ifndef POI_H
 #define POI_H
 
-#include "location.h"
+#include "area.h"
 
 class Biome;
 
@@ -13,7 +13,7 @@ public:
 
 private:
     Biome* biome = nullptr;
-    Location location;
+    Area area;
 };
 
 #endif // POI_H
