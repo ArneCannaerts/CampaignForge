@@ -2,7 +2,12 @@
 #define NPC_H
 
 #include <QObject>
+#include <string>
+#include <vector>
 #include "character/character.h"
+#include "character/character_enums.h"
+
+class Quest;
 
 class NPC : public Character
 {
@@ -10,6 +15,33 @@ class NPC : public Character
 
 public:
     explicit NPC(QObject *parent = nullptr);
+
+    //quests (the Campaign owns the quests, the NPC only refers to them)
+    bool IsQuestGiver() const;
+    void SetQuestGiver(bool q);
+    bool HasQuest() const;
+    const std::vector<Quest*>& GetQuests() const;
+    void AddQuest(Quest& q);
+
+    //role
+    const std::string& GetRole() const;
+    void SetRole(const std::string& r);
+
+    //attitude
+    CharacterAttitude GetAttitude() const;
+    void SetAttitude(CharacterAttitude a);
+
+    bool IsLocked() const;
+    void Lock();
+
+    bool IsComplete() const override;
+
+private:
+    std::vector<Quest*> quests;   // non-owning, the Campaign owns every Quest
+    std::string role = "";
+    CharacterAttitude attitude = CharacterAttitude::UNSET;
+    bool questGiver = false;
+    bool locked = false;
 };
 
 #endif // NPC_H

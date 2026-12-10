@@ -1,5 +1,6 @@
 #include "campaign/campaign.h"
 #include <stdexcept>
+#include "campaign/quest.h"
 #include "mechanics/ruleset/dnd5eruleset.h"
 
 Campaign::Campaign(QObject *parent)
@@ -7,6 +8,8 @@ Campaign::Campaign(QObject *parent)
     ruleset{std::make_unique<DnD5eRuleset>()}   // every campaign starts as standard 5e
 {
 }
+
+Campaign::~Campaign() = default;
 
 //ruleset
 const Ruleset& Campaign::GetRuleset() const
@@ -26,4 +29,20 @@ void Campaign::SetRuleset(std::unique_ptr<Ruleset> newRuleset)
     // Ruleset-interface gebruikt.
     ruleset = std::move(newRuleset);   // unique_ptr can't be copied, only moved
     emit RulesetChanged();
+}
+
+//quests
+Quest& Campaign::AddQuest(std::unique_ptr<Quest> q)
+{
+    if (!q)
+    {
+        throw std::invalid_argument("Quest cannot be null");
+    }
+    quests.push_back(std::move(q));
+    return *quests.back();
+}
+
+const std::vector<std::unique_ptr<Quest>>& Campaign::GetQuests() const
+{
+    return quests;
 }

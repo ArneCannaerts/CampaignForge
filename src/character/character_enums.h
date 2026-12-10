@@ -32,4 +32,11 @@ enum class CharacterClass{
     UNSET
 };
 
+enum class CharacterAttitude{
+    FRIENDLY,
+    NEUTRAL,
+    HOSTILE,
+    UNSET
+};
+
 #endif // CHARACTER_ENUMS_H

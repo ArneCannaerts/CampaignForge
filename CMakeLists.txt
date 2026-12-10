@@ -32,6 +32,8 @@ qt_add_executable(dnd
     # Campaign
     src/campaign/campaign.cpp
     src/campaign/campaign.h
+    src/campaign/quest.cpp
+    src/campaign/quest.h
     src/campaign/player.cpp
     src/campaign/player.h
 
