@@ -24,6 +24,13 @@ public:
     const Item* GetItem(ItemID id) const;
 
 private:
+    // Vereiste 5: useful and correct polymorphism (explain why)
+    // Polymorfisme: een en dezelfde map bewaart Weapons, Armors, Consumables enzovoort als Item-
+    // pointers. Code zoals CalcWeight() kan zo over alle items lopen zonder het exacte type te
+    // kennen.
+    // Vereiste 6: useful and correct object composition (explain why)
+    // Object composition (owns): de Inventory is eigenaar van zijn items via unique_ptr. Wordt de
+    // Inventory verwijderd, dan worden alle items automatisch mee verwijderd.
     std::unordered_map<ItemID, std::unique_ptr<Item>> items;
     float maxWeight = 0.0f;
 };

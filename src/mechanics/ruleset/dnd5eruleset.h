@@ -6,6 +6,9 @@
 #include "character/character_enums.h"   // CharacterClass
 
 // The standard D&D 5th edition rules.
+// Vereiste 4: useful and correct inheritance (explain why)
+// DnD5eRuleset erft van Ruleset en vult alle pure virtuele functies in met de D&D 5e regels.
+// 'final' voorkomt dat iemand hier nog verder van erft.
 class DnD5eRuleset final : public Ruleset
 {
 public:

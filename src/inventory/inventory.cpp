@@ -52,6 +52,10 @@ void Inventory::RemoveItem(ItemID id)
     items.erase(id);
 }
 
+// Vereiste 10: no mistake in object-oriented programming
+// Eigenaarschap is duidelijk: TakeItem verplaatst (std::move) het item uit de inventory naar de
+// aanroeper in plaats van te kopieren of een raw pointer terug te geven. Zo zijn er geen dubbele
+// eigenaars of dangling pointers.
 std::unique_ptr<Item> Inventory::TakeItem(ItemID id)
 {
     auto it = items.find(id);

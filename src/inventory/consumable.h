@@ -26,6 +26,10 @@ public:
     void SetUses(int uses);
 
     // Consumption
+    // Vereiste 9: useful and correct virtual function
+    // Consumable overschrijft de virtuele Item::UseItem(). Bij een aanroep via een Item-pointer
+    // wordt zo automatisch het consumable-gedrag uitgevoerd (uses verminderen). 'override' laat
+    // de compiler controleren dat de signatuur klopt.
     void UseItem() override;
     bool IsConsumed() const;
 

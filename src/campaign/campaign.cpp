@@ -20,6 +20,10 @@ void Campaign::SetRuleset(std::unique_ptr<Ruleset> newRuleset)
     {
         throw std::invalid_argument("A campaign must always have a ruleset");
     }
+    // Vereiste 5: useful and correct polymorphism (explain why)
+    // Polymorfisme: de Campaign kan eender welke Ruleset-subklasse bewaren (DnD5eRuleset nu,
+    // later een CustomRuleset). De rest van de code blijft ongewijzigd werken omdat het enkel de
+    // Ruleset-interface gebruikt.
     ruleset = std::move(newRuleset);   // unique_ptr can't be copied, only moved
     emit RulesetChanged();
 }

@@ -25,6 +25,10 @@ int Character::GetStat(CharacterStats stat) const
 
 void Character::SetStat(CharacterStats stat, int value, const Ruleset& rules)
 {
+    // Vereiste 2: useful and correct abstraction (explain why)
+    // Abstractie: Character vraagt gewoon aan de ruleset of de waarde geldig is, zonder te weten
+    // wat het geldige bereik is (bij D&D 5e 1 tot 30). Een andere ruleset kan een ander bereik
+    // hebben zonder dat deze code wijzigt.
     if (!rules.IsValidStat(value))      // the ruleset decides what's allowed...
     {
         throw std::invalid_argument("Stat value is outside the ruleset's range");
@@ -82,6 +86,9 @@ int Character::GetHealth() const
     return characterinfo.health;
 }
 
+// Vereiste 3: useful and correct encapsulation (explain why)
+// Encapsulatie: health wordt enkel via deze setter gewijzigd. Negatieve waarden geven een
+// exception en de waarde wordt begrensd op maxHealth, zodat health nooit ongeldig kan zijn.
 void Character::SetHealth(int h)
 {
     if (!IsValidValue(h))
@@ -147,6 +154,10 @@ int Character::GetLevel() const
 bool Character::CanLevelUp(const Ruleset& rules) const
 {
     // Already at the cap: never ask the ruleset for a level that doesn't exist
+    // Vereiste 5: useful and correct polymorphism (explain why)
+    // Polymorfisme: 'rules' is een Ruleset-referentie, maar tijdens het uitvoeren wordt
+    // MaxLevel()/XpForLevel() van de echte ruleset (bv. DnD5eRuleset) aangeroepen. Character
+    // werkt zo met eender welke ruleset zonder aanpassing.
     if (characterinfo.level >= rules.MaxLevel())
     {
         return false;

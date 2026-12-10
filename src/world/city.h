@@ -6,6 +6,9 @@
 
 class NPC;
 
+// Vereiste 4: useful and correct inheritance (explain why)
+// City erft van POI (naam, positie, biome) en voegt enkel stadspecifieke data toe: population en
+// residents. Daarnaast implementeert City de abstracte functies van POI.
 class City : public POI
 {
 public:

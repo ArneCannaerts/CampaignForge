@@ -6,10 +6,20 @@
 
 class PlayerCharacter : public Character
 {
-    Q_OBJECT
+
 
 public:
-    explicit PlayerCharacter(QObject *parent = nullptr);
+
+    ~PlayerCharacter() = default;
+
+    //backstory
+    std::string& GetBackstory() const;
+
+    bool HasInspiration() const;
+
+private:
+    std::string backstory;
+    bool inspiration;
 };
 
 #endif // PLAYERCHARACTER_H

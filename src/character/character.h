@@ -22,6 +22,10 @@ struct CharacterInfo
     int maxHealth = 0;
 };
 
+// Vereiste 7: useful and correct base class
+// Character is de basisklasse voor PlayerCharacter, NPC en Enemy. Gedeelde data (stats,
+// inventory, health, level, XP) en de bijhorende validatie staan hier eenmalig, zodat de
+// subklassen ze niet moeten herhalen.
 class Character : public QObject
 {
     Q_OBJECT
@@ -70,8 +74,16 @@ public:
     void GainXP(int xp);
 
 private:
+    // Vereiste 3: useful and correct encapsulation (explain why)
+    // Alle data is private. Van buitenaf kan je enkel via getters/setters aan een Character, en
+    // die controleren eerst of de waarde geldig is. Zo kan een Character nooit in een ongeldige
+    // toestand komen.
     CharacterRace race = CharacterRace::HUMAN;
     CharacterClass characterclass = CharacterClass::WIZARD;
+    // Vereiste 6: useful and correct object composition (explain why)
+    // Object composition: een Character heeft een CharacterStat, een Inventory en een
+    // CharacterInfo als lidvariabelen (by value). Ze zijn deel van het Character en bestaan niet
+    // zonder: wordt het Character verwijderd, dan verdwijnen ze mee.
     CharacterStat stats;
     Inventory inventory;
     CharacterInfo characterinfo;

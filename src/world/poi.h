@@ -6,6 +6,10 @@
 
 class Biome;
 
+// Vereiste 8: useful and correct abstract base class
+// POI is abstract door Describe() en IsSafeToRest(). Elk soort plek (City, Castle, Dungeon)
+// beschrijft zichzelf en bepaalt zelf of je er veilig kan rusten, dus een algemene POI bestaat
+// niet.
 class POI
 {
 public:

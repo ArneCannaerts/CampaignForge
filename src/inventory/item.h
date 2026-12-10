@@ -15,12 +15,23 @@ enum class ItemType
     MISC
 };
 
+// Vereiste 7: useful and correct base class
+// Item is de basisklasse van Weapon, Armor, Consumable, Material en Equipment. Naam,
+// beschrijving, gewicht, waarde en ID zitten hier eenmalig, zodat elk itemtype ze erft en
+// Inventory alle items op dezelfde manier kan behandelen.
 class Item
 {
 public:
     explicit Item(ItemID id);
+    // Vereiste 10: no mistake in object-oriented programming
+    // Virtuele destructor: Inventory bewaart items als unique_ptr<Item>. Bij het verwijderen moet
+    // de destructor van de echte afgeleide klasse (bv. Weapon) uitgevoerd worden, anders is er
+    // een lek of ongedefinieerd gedrag.
     virtual ~Item() = default;
 
+    // Vereiste 9: useful and correct virtual function
+    // Virtuele functie met een lege standaardimplementatie: een Material of Weapon doet bij
+    // gebruik niets, maar Consumable overschrijft ze (verlaagt het aantal uses).
     virtual void UseItem();
 
     void SetName(std::string n);
@@ -35,10 +46,18 @@ public:
     void SetValue(float v);
     float GetValue() const;
 
+    // Vereiste 8: useful and correct abstract base class
+    // Pure virtuele functie: hierdoor is Item abstract en kan je geen 'zomaar een Item' maken.
+    // Elk concreet itemtype moet zelf zeggen wat voor type het is, en Item zelf heeft geen
+    // betekenisvolle standaardwaarde.
     virtual ItemType GetType() const = 0;
 
     ItemID GetID() const;
 
+// Vereiste 3: useful and correct encapsulation (explain why)
+// Encapsulatie: naam, gewicht, waarde en ID zijn private. Het ID wordt enkel in de constructor
+// gezet (het is de sleutel in de Inventory-map en mag niet veranderen) en gewicht/waarde gaan
+// enkel via setters die ongeldige waarden weigeren.
 private:
     std::string name;
     std::string description;

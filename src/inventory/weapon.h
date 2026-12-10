@@ -13,6 +13,10 @@ enum class WeaponCategory
     MAGIC
 };
 
+// Vereiste 4: useful and correct inheritance (explain why)
+// Weapon erft van Item en hergebruikt alles wat items gemeen hebben (naam, gewicht, waarde, ID).
+// Weapon voegt enkel toe wat uniek is voor wapens: damage, damage type, range, categorie en dual
+// wield.
 class Weapon : public Item
 {
 public:

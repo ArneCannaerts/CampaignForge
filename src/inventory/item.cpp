@@ -30,6 +30,9 @@ std::string Item::GetDesc() const
     return description;
 }
 
+// Vereiste 3: useful and correct encapsulation (explain why)
+// Encapsulatie: de setter beschermt de invariant 'gewicht is nooit negatief'. Niemand kan het
+// private gewicht rechtstreeks aanpassen en zo de regel omzeilen.
 void Item::SetWeight(float w)
 {
     if (w < 0.0f)

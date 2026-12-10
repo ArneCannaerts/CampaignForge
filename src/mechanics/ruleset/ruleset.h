@@ -7,11 +7,22 @@
 
 class Character;   // forward declaration: we only use references
 
+// Vereiste 2: useful and correct abstraction (explain why)
+// Ruleset verbergt HOE een regel berekend wordt (modifier, XP-tabel, armor class) en toont enkel
+// WAT je kan vragen. Character en Campaign werken met deze interface en hoeven niets te weten
+// over D&D-formules.
+// Vereiste 8: useful and correct abstract base class
+// Ruleset heeft pure virtuele functies (= 0) en kan dus nooit zelf aangemaakt worden. Het is
+// enkel een contract waaraan elke concrete ruleset (DnD5eRuleset, later CustomRuleset) moet
+// voldoen.
 // Abstract interface: "the rules of the game".
 // Concrete rulesets (DnD5eRuleset, CustomRuleset) implement it.
 class Ruleset
 {
 public:
+    // Vereiste 10: no mistake in object-oriented programming
+    // Virtuele destructor: Campaign verwijdert de ruleset via een Ruleset-pointer (unique_ptr).
+    // Zonder virtual zou enkel de basis opgeruimd worden en niet de afgeleide klasse.
     virtual ~Ruleset() = default;
 
     virtual std::string GetName() const = 0;
@@ -33,6 +44,9 @@ public:
     virtual int ArmorClass(const Character& c) const = 0;
 
     //Rolling
+    // Vereiste 9: useful and correct virtual function
+    // Deze virtuele functie is niet puur: ze heeft een standaardimplementatie (d20 + DEX-
+    // modifier) die een ruleset mag overschrijven als de regels anders zijn.
     virtual int RollInitiative(const Character& c) const;
 };
 

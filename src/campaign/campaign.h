@@ -24,6 +24,10 @@ private:
     QList<Player*> players;
     std::string name;
     std::string description;
+    // Vereiste 6: useful and correct object composition (explain why)
+    // Object composition (owns): de Campaign is eigenaar van zijn actieve ruleset via unique_ptr.
+    // Er is altijd precies een eigenaar en de ruleset wordt automatisch verwijderd met de
+    // Campaign.
     std::unique_ptr<Ruleset> ruleset;
 
 signals:
