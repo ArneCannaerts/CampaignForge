@@ -1,6 +1,51 @@
 #include "character/playercharacter.h"
+#include <stdexcept>
 
 PlayerCharacter::PlayerCharacter(QObject *parent)
     : Character(parent)
 {
+}
+
+const std::string& PlayerCharacter::GetBackstory() const
+{
+    return backstory;
+}
+
+void PlayerCharacter::SetBackstory(const std::string& b)
+{
+    if (locked)
+    {
+        throw std::logic_error("backstory is locked");
+    }
+    backstory = b;
+}
+
+bool PlayerCharacter::HasInspiration() const
+{
+    return inspiration;
+}
+
+void PlayerCharacter::SetInspiration(bool i)
+{
+    inspiration = i;
+}
+
+bool PlayerCharacter::IsLocked() const
+{
+    return locked;
+}
+
+void PlayerCharacter::Lock()
+{
+    if (this->IsComplete())
+    {
+        locked = true;
+        return;
+    }
+    throw std::logic_error("character is incomplete");
+}
+
+bool PlayerCharacter::IsComplete() const
+{
+    return Character::IsComplete() && backstory != "";
 }

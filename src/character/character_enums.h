@@ -11,7 +11,8 @@ enum class CharacterRace{
     HALFLING,
     HALF_ORC,
     HUMAN,
-    TIEFLING
+    TIEFLING,
+    UNSET
 };
 
 // The 12 classes from the D&D 5e Player's Handbook
@@ -27,7 +28,8 @@ enum class CharacterClass{
     ROGUE,
     SORCERER,
     WARLOCK,
-    WIZARD
+    WIZARD,
+    UNSET
 };
 
 #endif // CHARACTER_ENUMS_H

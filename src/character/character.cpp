@@ -196,3 +196,8 @@ void Character::GainXP(int xp)
 
     characterinfo.xp += xp;
 }
+
+bool Character::IsComplete() const
+{
+    return characterinfo.name != "" && characterinfo.maxHealth > 0 && race != CharacterRace::UNSET && characterclass != CharacterClass::UNSET;
+}

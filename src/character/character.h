@@ -73,13 +73,15 @@ public:
     int GetXP() const;
     void GainXP(int xp);
 
+    virtual bool IsComplete() const;
+
 private:
     // Vereiste 3: useful and correct encapsulation (explain why)
     // Alle data is private. Van buitenaf kan je enkel via getters/setters aan een Character, en
     // die controleren eerst of de waarde geldig is. Zo kan een Character nooit in een ongeldige
     // toestand komen.
-    CharacterRace race = CharacterRace::HUMAN;
-    CharacterClass characterclass = CharacterClass::WIZARD;
+    CharacterRace race = CharacterRace::UNSET;
+    CharacterClass characterclass = CharacterClass::UNSET;
     // Vereiste 6: useful and correct object composition (explain why)
     // Object composition: een Character heeft een CharacterStat, een Inventory en een
     // CharacterInfo als lidvariabelen (by value). Ze zijn deel van het Character en bestaan niet
