@@ -9,7 +9,7 @@ struct Coordinate {
 class Area
 {
 public:
-    Area(Coordinate topLeft, Coordinate topRight);
+    Area(Coordinate topLeft, Coordinate bottomRight);
 
     bool Contains(Coordinate c) const;
 
