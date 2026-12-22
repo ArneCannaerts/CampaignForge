@@ -8,6 +8,7 @@
 #include "world/map.h"
 #include "campaign/player.h"
 #include "mechanics/ruleset/ruleset.h"
+#include "character/characterfactory.h"
 
 class Quest;
 
@@ -26,6 +27,13 @@ public:
     Quest& AddQuest(std::unique_ptr<Quest> q);
     const std::vector<std::unique_ptr<Quest>>& GetQuests() const;
 
+    //characters (the campaign owns every character, created through the CharacterFactory
+    //with this campaign's ruleset so they start with valid health)
+    PlayerCharacter& CreatePlayerCharacter(CharacterRace race, CharacterClass characterClass);
+    NPC& CreateNPC(CharacterRace race, CharacterClass characterClass);
+    Enemy& CreateEnemy(CharacterRace race, CharacterClass characterClass);
+    const std::vector<std::unique_ptr<Character>>& GetCharacters() const;
+
 private:
     Map map;
     QList<Player*> players;
@@ -37,6 +45,7 @@ private:
     // Campaign.
     std::unique_ptr<Ruleset> ruleset;
     std::vector<std::unique_ptr<Quest>> quests;
+    std::vector<std::unique_ptr<Character>> characters;
 
 signals:
 

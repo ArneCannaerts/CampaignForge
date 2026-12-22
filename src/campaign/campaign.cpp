@@ -46,3 +46,33 @@ const std::vector<std::unique_ptr<Quest>>& Campaign::GetQuests() const
 {
     return quests;
 }
+
+//characters
+PlayerCharacter& Campaign::CreatePlayerCharacter(CharacterRace race, CharacterClass characterClass)
+{
+    auto c = CharacterFactory::CreatePlayerCharacter(race, characterClass, *ruleset);
+    PlayerCharacter& ref = *c;   // keep a typed reference before ownership moves into the list
+    characters.push_back(std::move(c));
+    return ref;
+}
+
+NPC& Campaign::CreateNPC(CharacterRace race, CharacterClass characterClass)
+{
+    auto c = CharacterFactory::CreateNPC(race, characterClass, *ruleset);
+    NPC& ref = *c;
+    characters.push_back(std::move(c));
+    return ref;
+}
+
+Enemy& Campaign::CreateEnemy(CharacterRace race, CharacterClass characterClass)
+{
+    auto c = CharacterFactory::CreateEnemy(race, characterClass, *ruleset);
+    Enemy& ref = *c;
+    characters.push_back(std::move(c));
+    return ref;
+}
+
+const std::vector<std::unique_ptr<Character>>& Campaign::GetCharacters() const
+{
+    return characters;
+}
