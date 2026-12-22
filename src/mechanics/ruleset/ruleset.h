@@ -36,6 +36,9 @@ public:
     virtual int XpForLevel(int level) const = 0;
     virtual int ProficiencyBonus(int level) const = 0;
 
+    // Challenge: XP an enemy with this challenge rating is worth
+    virtual int XpForChallenge(float cr) const = 0;
+
     // Health
     virtual int MaxHealth(const Character& c) const = 0;
     virtual int LevelUpHealth(const Character& c) const = 0;

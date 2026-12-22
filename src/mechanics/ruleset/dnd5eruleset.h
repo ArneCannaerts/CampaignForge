@@ -23,6 +23,9 @@ public:
     int XpForLevel(int level) const override;
     int ProficiencyBonus(int level) const override;
 
+    // Challenge
+    int XpForChallenge(float cr) const override;
+
     // Health
     int MaxHealth(const Character& c) const override;
     int LevelUpHealth(const Character& c) const override;

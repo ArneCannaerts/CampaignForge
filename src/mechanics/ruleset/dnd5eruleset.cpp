@@ -1,6 +1,7 @@
 #include "dnd5eruleset.h"
 
 #include <algorithm>
+#include <map>
 #include <stdexcept>
 #include "character/character.h"   // full Character definition (header only forward-declares it)
 
@@ -46,6 +47,28 @@ int DnD5eRuleset::ProficiencyBonus(int level) const
     }
     // +2 at levels 1-4, +3 at 5-8, +4 at 9-12, +5 at 13-16, +6 at 17-20
     return 2 + (level - 1) / 4;
+}
+
+//Challenge
+int DnD5eRuleset::XpForChallenge(float cr) const
+{
+    // XP per challenge rating, from the 5e monster tables
+    static const std::map<float, int> XP_BY_CR = {
+        {0.0f, 10}, {0.125f, 25}, {0.25f, 50}, {0.5f, 100},
+        {1.0f, 200}, {2.0f, 450}, {3.0f, 700}, {4.0f, 1100}, {5.0f, 1800},
+        {6.0f, 2300}, {7.0f, 2900}, {8.0f, 3900}, {9.0f, 5000}, {10.0f, 5900},
+        {11.0f, 7200}, {12.0f, 8400}, {13.0f, 10000}, {14.0f, 11500}, {15.0f, 13000},
+        {16.0f, 15000}, {17.0f, 18000}, {18.0f, 20000}, {19.0f, 22000}, {20.0f, 25000},
+        {21.0f, 33000}, {22.0f, 41000}, {23.0f, 50000}, {24.0f, 62000}, {25.0f, 75000},
+        {26.0f, 90000}, {27.0f, 105000}, {28.0f, 120000}, {29.0f, 135000}, {30.0f, 155000}
+    };
+
+    const auto it = XP_BY_CR.find(cr);
+    if (it == XP_BY_CR.end())
+    {
+        throw std::out_of_range("Not a valid 5e challenge rating");
+    }
+    return it->second;
 }
 
 //Health
