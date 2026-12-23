@@ -7,17 +7,6 @@ Consumable::Consumable(ItemID id)
 {
 }
 
-// Effect
-std::string Consumable::GetEffect() const
-{
-    return effect;
-}
-
-void Consumable::SetEffect(const std::string& e)
-{
-    effect = e;
-}
-
 // Duration
 int Consumable::GetDuration() const
 {
@@ -47,8 +36,9 @@ void Consumable::SetUses(int u)
 }
 
 // Consumption
-void Consumable::UseItem()
+void Consumable::Use(Character& /*target*/)
 {
+    // The effects are applied to the target here once the Effect classes exist.
     if (uses > 0)
         --uses;
 }
@@ -62,4 +52,10 @@ bool Consumable::IsConsumed() const
 ItemType Consumable::GetType() const
 {
     return ItemType::CONSUMABLE;
+}
+
+std::string Consumable::GetSummary() const
+{
+    return Item::GetSummary() + "\nConsumable, " + std::to_string(uses) + " use(s), duration "
+           + std::to_string(duration);
 }

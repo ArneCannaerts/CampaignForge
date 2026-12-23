@@ -27,6 +27,37 @@ enum class MaterialRarity
     LEGENDARY
 };
 
+
+inline std::string ToString(MaterialCategory value)
+{
+    switch (value)
+    {
+    case MaterialCategory::METAL: return "Metal";
+    case MaterialCategory::WOOD: return "Wood";
+    case MaterialCategory::STONE: return "Stone";
+    case MaterialCategory::LEATHER: return "Leather";
+    case MaterialCategory::CLOTH: return "Cloth";
+    case MaterialCategory::HERB: return "Herb";
+    case MaterialCategory::MONSTER_PART: return "Monster part";
+    case MaterialCategory::GEMSTONE: return "Gemstone";
+    case MaterialCategory::OTHER: return "Other";
+    }
+    return "Unknown";
+}
+
+inline std::string ToString(MaterialRarity value)
+{
+    switch (value)
+    {
+    case MaterialRarity::COMMON: return "Common";
+    case MaterialRarity::UNCOMMON: return "Uncommon";
+    case MaterialRarity::RARE: return "Rare";
+    case MaterialRarity::EPIC: return "Epic";
+    case MaterialRarity::LEGENDARY: return "Legendary";
+    }
+    return "Unknown";
+}
+
 class Material : public Item
 {
 public:
@@ -34,6 +65,9 @@ public:
 
     // Type
     ItemType GetType() const override;
+
+    // Summary
+    std::string GetSummary() const override;
 
     // Category
     MaterialCategory GetCategory() const;

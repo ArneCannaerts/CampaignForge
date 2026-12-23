@@ -72,3 +72,14 @@ ItemType Weapon::GetType() const
 {
     return ItemType::WEAPON;
 }
+std::string Weapon::GetSummary() const
+{
+    return Item::GetSummary() + "\n" + ToString(category) + " weapon, " + std::to_string(damage) + " "
+           + ToString(damageType) + " damage, range " + std::to_string(range)
+           + (canDualWield ? ", can dual wield" : "");
+}
+
+bool Weapon::IsEquippable() const
+{
+    return true;
+}

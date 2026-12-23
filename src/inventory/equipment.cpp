@@ -64,3 +64,14 @@ ItemType Equipment::GetType() const
 {
     return ItemType::EQUIPMENT;
 }
+
+std::string Equipment::GetSummary() const
+{
+    return Item::GetSummary() + "\n" + ToString(category) + " equipment, slot " + ToString(slot)
+           + ", needs " + std::to_string(requiredHands) + " hand(s)";
+}
+
+bool Equipment::IsEquippable() const
+{
+    return true;
+}

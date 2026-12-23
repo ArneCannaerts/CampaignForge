@@ -6,8 +6,19 @@ Item::Item(ItemID id)
 {
 }
 
-void Item::UseItem()
+void Item::Use(Character& /*target*/)
 {
+}
+
+bool Item::IsEquippable() const
+{
+    return false;
+}
+
+std::string Item::GetSummary() const
+{
+    return name + " (weight " + std::to_string(weight) + ", value " + std::to_string(value) + "): "
+           + description;
 }
 
 void Item::SetName(std::string n)

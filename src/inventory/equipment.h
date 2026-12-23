@@ -13,6 +13,10 @@ public:
     // Type
     ItemType GetType() const override;
 
+    // Summary and equipping
+    std::string GetSummary() const override;
+    bool IsEquippable() const override;
+
     // Category
     EquipmentCategory GetCategory() const;
     void SetCategory(EquipmentCategory category);

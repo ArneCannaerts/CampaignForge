@@ -16,6 +16,10 @@ public:
     // Type
     ItemType GetType() const override;
 
+    // Summary and equipping
+    std::string GetSummary() const override;
+    bool IsEquippable() const override;
+
     // Resistance
     void SetResistance(DamageTypes type, float amount);
     void RemoveResistance(DamageTypes type);

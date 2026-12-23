@@ -48,3 +48,9 @@ ItemType Material::GetType() const
 {
     return ItemType::MATERIAL;
 }
+
+std::string Material::GetSummary() const
+{
+    return Item::GetSummary() + "\n" + ToString(rarity) + " " + ToString(category)
+           + " material, crafting value " + std::to_string(craftingValue);
+}

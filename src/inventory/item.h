@@ -15,6 +15,24 @@ enum class ItemType
     MISC
 };
 
+class Character;   // forward declaration: Use() only takes a reference
+
+
+inline std::string ToString(ItemType value)
+{
+    switch (value)
+    {
+    case ItemType::WEAPON: return "Weapon";
+    case ItemType::ARMOR: return "Armor";
+    case ItemType::CONSUMABLE: return "Consumable";
+    case ItemType::EQUIPMENT: return "Equipment";
+    case ItemType::MATERIAL: return "Material";
+    case ItemType::QUEST_ITEM: return "Quest item";
+    case ItemType::MISC: return "Misc";
+    }
+    return "Unknown";
+}
+
 // Vereiste 7: useful and correct base class
 // Item is de basisklasse van Weapon, Armor, Consumable, Material en Equipment. Naam,
 // beschrijving, gewicht, waarde en ID zitten hier eenmalig, zodat elk itemtype ze erft en
@@ -32,7 +50,7 @@ public:
     // Vereiste 9: useful and correct virtual function
     // Virtuele functie met een lege standaardimplementatie: een Material of Weapon doet bij
     // gebruik niets, maar Consumable overschrijft ze (verlaagt het aantal uses).
-    virtual void UseItem();
+    virtual void Use(Character& target);
 
     void SetName(std::string n);
     std::string GetName() const;
@@ -46,6 +64,9 @@ public:
     void SetValue(float v);
     float GetValue() const;
 
+    // Default false: Weapon, Armor and Equipment override it to return true.
+    virtual bool IsEquippable() const;
+
     // Vereiste 8: useful and correct abstract base class
     // Pure virtuele functie: hierdoor is Item abstract en kan je geen 'zomaar een Item' maken.
     // Elk concreet itemtype moet zelf zeggen wat voor type het is, en Item zelf heeft geen
@@ -53,6 +74,8 @@ public:
     virtual ItemType GetType() const = 0;
 
     ItemID GetID() const;
+
+    virtual std::string GetSummary() const;
 
 // Vereiste 3: useful and correct encapsulation (explain why)
 // Encapsulatie: naam, gewicht, waarde en ID zijn private. Het ID wordt enkel in de constructor

@@ -13,6 +13,18 @@ enum class WeaponCategory
     MAGIC
 };
 
+
+inline std::string ToString(WeaponCategory value)
+{
+    switch (value)
+    {
+    case WeaponCategory::MELEE: return "Melee";
+    case WeaponCategory::RANGED: return "Ranged";
+    case WeaponCategory::MAGIC: return "Magic";
+    }
+    return "Unknown";
+}
+
 // Vereiste 4: useful and correct inheritance (explain why)
 // Weapon erft van Item en hergebruikt alles wat items gemeen hebben (naam, gewicht, waarde, ID).
 // Weapon voegt enkel toe wat uniek is voor wapens: damage, damage type, range, categorie en dual
@@ -44,6 +56,10 @@ public:
 
     //type
     ItemType GetType() const override;
+
+    // Summary and equipping
+    std::string GetSummary() const override;
+    bool IsEquippable() const override;
 
 private:
     int damage = 0;

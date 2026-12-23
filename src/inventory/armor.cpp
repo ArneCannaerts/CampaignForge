@@ -105,3 +105,22 @@ ItemType Armor::GetType() const
 {
     return ItemType::ARMOR;
 }
+
+std::string Armor::GetSummary() const
+{
+    std::string summary = Item::GetSummary() + "\n" + ToString(category) + " armor for the "
+                          + ToString(slot) + " slot";
+
+    for (const auto& [type, amount] : resistance)
+        summary += ", " + ToString(type) + " resistance " + std::to_string(static_cast<int>(amount * 100)) + "%";
+
+    if (!requirements.empty())
+        summary += ", " + std::to_string(requirements.size()) + " stat requirement(s)";
+
+    return summary;
+}
+
+bool Armor::IsEquippable() const
+{
+    return true;
+}
