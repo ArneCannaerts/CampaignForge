@@ -92,6 +92,9 @@ qt_add_executable(dnd
     src/mechanics/dice/diceroll.h src/mechanics/dice/diceroll.cpp
     src/character/characterfactory.h src/character/characterfactory.cpp
     src/effect/effect.h
+    src/effect/healeffect.h src/effect/healeffect.cpp
+    src/effect/damageeffect.h src/effect/damageeffect.cpp
+    src/effect/statmodifiereffect.h src/effect/statmodifiereffect.cpp
 
 
 

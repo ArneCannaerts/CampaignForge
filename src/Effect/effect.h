@@ -12,7 +12,7 @@ class Effect
 
 protected:
 
-    Effect();
+    Effect() = default;
 
 public:
 
