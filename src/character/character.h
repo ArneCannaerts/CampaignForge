@@ -7,6 +7,7 @@
 #include "character_enums.h"
 #include "characterstat.h"
 #include "inventory/inventory.h"
+#include "combat/damage.h"
 
 class Ruleset;   // forward declaration: only used by reference
 
@@ -60,7 +61,7 @@ public:
     int GetMaxHealth() const;
     void SetMaxHealth(int h);       // also clamps current health
     int Heal(int amount);           // returns health after healing
-    int DamageCharacter(int amount); // returns health after damage
+    virtual int TakeDamage(const DamageInstance& damage);   // returns health after damage
     bool IsAlive() const;           // true while health > 0
 
     // Level and XP

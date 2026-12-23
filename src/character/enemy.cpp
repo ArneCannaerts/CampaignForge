@@ -53,3 +53,11 @@ bool Enemy::IsComplete() const
 {
     return Character::IsComplete() && challangeRating > 0.0f;
 }
+
+int Enemy::TakeDamage(const DamageInstance& damage)
+{
+    if (IsImmuneTo(damage.type))
+        return GetHealth();
+
+    return Character::TakeDamage(damage);
+}

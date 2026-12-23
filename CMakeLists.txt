@@ -95,6 +95,8 @@ qt_add_executable(dnd
     src/effect/healeffect.h src/effect/healeffect.cpp
     src/effect/damageeffect.h src/effect/damageeffect.cpp
     src/effect/statmodifiereffect.h src/effect/statmodifiereffect.cpp
+    src/combat/damage.h
+
 
 
 

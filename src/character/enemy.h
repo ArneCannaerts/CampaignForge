@@ -4,7 +4,7 @@
 #include <QObject>
 #include <set>
 #include "character/character.h"
-#include "combat/damage_enums.h"
+#include "combat/damage.h"
 
 class Ruleset;
 
@@ -27,6 +27,9 @@ public:
     void RemoveImmunity(DamageTypes type);
     bool IsImmuneTo(DamageTypes type) const;
     const std::set<DamageTypes>& GetImmunities() const;
+
+    // Immune to the damage type: no damage. Otherwise the same as Character::TakeDamage.
+    int TakeDamage(const DamageInstance& damage) override;
 
     bool IsComplete() const override;   // Character checks + challenge rating > 0
 

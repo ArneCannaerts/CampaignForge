@@ -130,13 +130,13 @@ int Character::Heal(int amount)
     return characterinfo.health;
 }    //returns health after healing
 
-int Character::DamageCharacter(int amount)
+int Character::TakeDamage(const DamageInstance& damage)
 {
-    if (amount<1)
+    if (damage.amount<1)
     {
         throw std::invalid_argument("amount can't be 0 or below");
     }
-    characterinfo.health = std::max(characterinfo.health - amount, 0);
+    characterinfo.health = std::max(characterinfo.health - damage.amount, 0);
     return characterinfo.health;
 }
 
