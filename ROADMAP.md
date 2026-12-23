@@ -109,28 +109,28 @@ The progression foundation must let a character retain their progression state w
 - [x] No setter accepts a value that breaks the object's rules.
 - [x] The project builds successfully after the progression changes.
 
-## 6. Character and world hierarchies — next milestone
+## 6. Character and world hierarchies
 
-- [ ] Give a new character valid starting health from the active ruleset (it currently starts at 0 HP, so `IsAlive()` is false).
-- [ ] Give `PlayerCharacter` its own data (backstory, inspiration).
-- [ ] Give `NPC` its own data (role, `Attitude`: friendly, neutral, hostile).
-- [ ] Give `Enemy` its own data (challenge rating, XP reward, damage immunities).
-- [ ] Stop `Biome` from inheriting `POI`: a biome is a region that POIs lie in, not a point of interest.
-- [ ] Make `Biome` its own base class with an `Area` (replaces `Location`; rename `coordinate` to `Coordinate`).
-- [ ] Give `Forest` and `Mountains` their own values (travel cost, encounter chance).
-- [ ] Add `Dungeon` next to `City` and `Castle`, and give each POI type its own data (residents, ruler, enemies).
-- [ ] Remove any subclass that ends up with no distinct data or behaviour.
+- [x] Give a new character valid starting health from the active ruleset (it currently starts at 0 HP, so `IsAlive()` is false).
+- [x] Give `PlayerCharacter` its own data (backstory, inspiration).
+- [x] Give `NPC` its own data (role, `Attitude`: friendly, neutral, hostile).
+- [x] Give `Enemy` its own data (challenge rating, XP reward, damage immunities).
+- [x] Stop `Biome` from inheriting `POI`: a biome is a region that POIs lie in, not a point of interest.
+- [x] Make `Biome` its own base class with an `Area` (replaces `Location`; rename `coordinate` to `Coordinate`).
+- [x] Give `Forest` and `Mountains` their own values (travel cost, encounter chance).
+- [x] Add `Dungeon` next to `City` and `Castle`, and give each POI type its own data (residents, ruler, enemies).
+- [x] Remove any subclass that ends up with no distinct data or behaviour.
 
-## 7. Item, character and world behaviour
+## 7. Item, character and world behaviour — next milestone
 
-- [ ] Give items a shared summary (`GetSummary()`) that each item type extends with its own details.
-- [ ] Let weapons, armor and equipment report that they can be equipped.
-- [ ] Replace `UseItem()` with `Use(Character& target)`.
-- [ ] Add an `Effect` hierarchy (`HealEffect`, `DamageEffect`, `StatModifierEffect`) that applies itself to a character.
-- [ ] Let characters describe themselves and decide who they are hostile to (player characters vs enemies, NPCs by attitude).
-- [ ] Add `TakeDamage(const DamageInstance&)` with enemy-specific immunities.
-- [ ] Let biomes report travel cost and encounter chance, and POIs a description and whether it is safe to rest.
-- [ ] Avoid `ItemType` switches and `dynamic_cast` where a virtual function can do the job.
+- [x] Give items a shared summary (`GetSummary()`) that each item type extends with its own details.
+- [x] Let weapons, armor and equipment report that they can be equipped.
+- [x] Replace `UseItem()` with `Use(Character& target, const Ruleset& rules)`.
+- [x] Add an `Effect` hierarchy (`HealEffect`, `DamageEffect`, `StatModifierEffect`) that applies itself to a character.
+- [x] Let characters describe themselves and decide who they are hostile to (player characters vs enemies, NPCs by attitude).
+- [x] Add `TakeDamage(const DamageInstance&)` with enemy-specific immunities.
+- [x] Let biomes report travel cost and encounter chance, and POIs a description and whether it is safe to rest.
+- [x] Avoid `ItemType` switches and `dynamic_cast` where a virtual function can do the job.
 
 ## 8. Ownership and character equipment management
 
@@ -162,14 +162,14 @@ The progression foundation must let a character retain their progression state w
 
 - [x] Make `Ruleset` a pure interface.
 - [x] Make `Item` abstract (`GetType()` pure virtual).
-- [ ] Make `Character` abstract (`GetSummary()` and `IsHostileTo()` pure virtual).
-- [ ] Make `Effect` abstract (`Apply()` and `Describe()` pure virtual).
-- [ ] Make `Biome` abstract (`TravelCostMultiplier()` and `EncounterChance()` pure virtual).
-- [ ] Make `POI` abstract (`Describe()` and `IsSafeToRest()` pure virtual).
+- [x] Make `Character` abstract (`GetSummary()` and `IsHostileTo()` pure virtual).
+- [x] Make `Effect` abstract (`Apply()` and `Describe()` pure virtual).
+- [x] Make `Biome` abstract (`TravelCostMultiplier()` and `EncounterChance()` pure virtual).
+- [x] Make `POI` abstract (`Describe()` and `IsSafeToRest()` pure virtual).
 
 ## 11. Virtual functions
 
-- [ ] Give `Item::GetSummary()`, `IsEquippable()` and `Use()` a sensible default that subclasses override.
+- [x] Give `Item::GetSummary()`, `IsEquippable()` and `Use()` a sensible default that subclasses override.
 - [ ] Give `Character::TakeDamage()` a default (armor resistance from the loadout) that `Enemy` extends.
 - [x] Give `Ruleset::RollInitiative()` a default (d20 + DEX modifier) that rulesets may override.
 - [ ] Give every class deleted through a base pointer a virtual destructor (`Item`, `Effect`, `Ruleset`, `Biome`, `POI`).
