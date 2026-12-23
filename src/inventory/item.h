@@ -15,7 +15,8 @@ enum class ItemType
     MISC
 };
 
-class Character;   // forward declaration: Use() only takes a reference
+class Character;   // forward declarations: Use() only takes references
+class Ruleset;
 
 
 inline std::string ToString(ItemType value)
@@ -50,7 +51,7 @@ public:
     // Vereiste 9: useful and correct virtual function
     // Virtuele functie met een lege standaardimplementatie: een Material of Weapon doet bij
     // gebruik niets, maar Consumable overschrijft ze (verlaagt het aantal uses).
-    virtual void Use(Character& target);
+    virtual void Use(Character& target, const Ruleset& rules);
 
     void SetName(std::string n);
     std::string GetName() const;

@@ -3,7 +3,10 @@
 #define CONSUMABLE_H
 
 #include "item.h"
+#include <memory>
 #include <string>
+#include <vector>
+#include "effect/effect.h"
 
 class Consumable : public Item
 {
@@ -21,12 +24,15 @@ public:
     int GetUses() const;
     void SetUses(int uses);
 
+    // Effects (the consumable owns them)
+    void AddEffect(std::unique_ptr<Effect> effect);
+
     // Consumption
     // Vereiste 9: useful and correct virtual function
     // Consumable overschrijft de virtuele Item::Use(). Bij een aanroep via een Item-pointer
     // wordt zo automatisch het consumable-gedrag uitgevoerd (uses verminderen). 'override' laat
     // de compiler controleren dat de signatuur klopt.
-    void Use(Character& target) override;
+    void Use(Character& target, const Ruleset& rules) override;
     bool IsConsumed() const;
 
     // Summary
@@ -35,6 +41,7 @@ public:
 private:
     int duration = 0;
     int uses = 1;
+    std::vector<std::unique_ptr<Effect>> effects;
 };
 
 #endif // CONSUMABLE_H

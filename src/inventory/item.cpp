@@ -6,7 +6,7 @@ Item::Item(ItemID id)
 {
 }
 
-void Item::Use(Character& /*target*/)
+void Item::Use(Character& /*target*/, const Ruleset& /*rules*/)
 {
 }
 

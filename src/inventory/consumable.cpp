@@ -35,12 +35,25 @@ void Consumable::SetUses(int u)
     uses = u;
 }
 
-// Consumption
-void Consumable::Use(Character& /*target*/)
+// Effects
+void Consumable::AddEffect(std::unique_ptr<Effect> effect)
 {
-    // The effects are applied to the target here once the Effect classes exist.
-    if (uses > 0)
-        --uses;
+    if (!effect)
+        throw std::invalid_argument("Effect can't be null");
+
+    effects.push_back(std::move(effect));
+}
+
+// Consumption
+void Consumable::Use(Character& target, const Ruleset& rules)
+{
+    if (uses <= 0)   // used up: nothing happens
+        return;
+
+    for (const auto& effect : effects)
+        effect->Apply(target, rules);
+
+    --uses;
 }
 
 bool Consumable::IsConsumed() const
@@ -56,6 +69,11 @@ ItemType Consumable::GetType() const
 
 std::string Consumable::GetSummary() const
 {
-    return Item::GetSummary() + "\nConsumable, " + std::to_string(uses) + " use(s), duration "
-           + std::to_string(duration);
+    std::string summary = Item::GetSummary() + "\nConsumable, " + std::to_string(uses)
+                          + " use(s), duration " + std::to_string(duration);
+
+    for (const auto& effect : effects)
+        summary += "\n- " + effect->Describe();
+
+    return summary;
 }
