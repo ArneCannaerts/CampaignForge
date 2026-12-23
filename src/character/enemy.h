@@ -28,8 +28,13 @@ public:
     bool IsImmuneTo(DamageTypes type) const;
     const std::set<DamageTypes>& GetImmunities() const;
 
+    //hostility
+    bool IsHostileTo(const Character& other) const override;
+
     // Immune to the damage type: no damage. Otherwise the same as Character::TakeDamage.
     int TakeDamage(const DamageInstance& damage) override;
+
+    std::string GetSummary() const override;
 
     bool IsComplete() const override;   // Character checks + challenge rating > 0
 

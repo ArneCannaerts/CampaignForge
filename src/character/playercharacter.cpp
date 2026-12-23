@@ -49,3 +49,13 @@ bool PlayerCharacter::IsComplete() const
 {
     return Character::IsComplete() && backstory != "";
 }
+std::string PlayerCharacter::GetSummary() const
+{
+    return Character::GetSummary() + "\nPlayer character" + (inspiration ? ", has inspiration" : "");
+}
+
+bool PlayerCharacter::IsHostileTo(const Character& /*other*/) const
+{
+    // A human decides who the player character fights, so the code never treats it as hostile.
+    return false;
+}

@@ -22,6 +22,10 @@ public:
     bool IsLocked() const;
     void Lock();
 
+    std::string GetSummary() const override;
+
+    bool IsHostileTo(const Character& other) const override;   // always false, see the .cpp
+
     bool IsComplete() const override;
 
 private:

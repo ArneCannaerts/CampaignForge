@@ -201,3 +201,10 @@ bool Character::IsComplete() const
 {
     return characterinfo.name != "" && characterinfo.maxHealth > 0 && race != CharacterRace::UNSET && characterclass != CharacterClass::UNSET;
 }
+// Pure virtual, but with a body: the subclasses call Character::GetSummary() for the shared part
+// and add their own details.
+std::string Character::GetSummary() const
+{
+    return characterinfo.name + " (level " + std::to_string(characterinfo.level) + "), health "
+           + std::to_string(characterinfo.health) + "/" + std::to_string(characterinfo.maxHealth);
+}

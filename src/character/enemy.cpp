@@ -1,5 +1,6 @@
 #include "character/enemy.h"
 #include <stdexcept>
+#include "combat/damage_enums.h"
 #include "mechanics/ruleset/ruleset.h"
 
 Enemy::Enemy(QObject *parent)
@@ -60,4 +61,21 @@ int Enemy::TakeDamage(const DamageInstance& damage)
         return GetHealth();
 
     return Character::TakeDamage(damage);
+}
+
+std::string Enemy::GetSummary() const
+{
+    std::string summary = Character::GetSummary() + "\nEnemy, challenge rating "
+                          + std::to_string(challangeRating);
+
+    for (DamageTypes type : immunities)
+        summary += ", immune to " + ToString(type);
+
+    return summary;
+}
+
+bool Enemy::IsHostileTo(const Character& other) const
+{
+    // An enemy is hostile to every character except other enemies.
+    return dynamic_cast<const Enemy*>(&other) == nullptr;
 }

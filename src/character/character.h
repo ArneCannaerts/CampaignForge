@@ -54,6 +54,7 @@ public:
     // Info
     // Read-only: changes go through the validated setters below
     const CharacterInfo& GetInfo() const;
+    virtual std::string GetSummary() const = 0;
 
     // Health
     int GetHealth() const;
@@ -73,6 +74,9 @@ public:
 
     int GetXP() const;
     void GainXP(int xp);
+
+    // Hostility
+    virtual bool IsHostileTo(const Character& other) const = 0;
 
     virtual bool IsComplete() const;
 

@@ -30,9 +30,12 @@ public:
     //attitude
     CharacterAttitude GetAttitude() const;
     void SetAttitude(CharacterAttitude a);
+    bool IsHostileTo(const Character& other) const override;
 
     bool IsLocked() const;
     void Lock();
+
+    std::string GetSummary() const override;
 
     bool IsComplete() const override;
 

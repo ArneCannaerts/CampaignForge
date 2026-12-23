@@ -87,3 +87,19 @@ bool NPC::IsComplete() const
            && attitude != CharacterAttitude::UNSET
            && (!questGiver || !quests.empty());
 }
+
+std::string NPC::GetSummary() const
+{
+    std::string summary = Character::GetSummary() + "\nNPC, role: " + role;
+
+    if (questGiver)
+        summary += ", quest giver (" + std::to_string(quests.size()) + " quest(s))";
+
+    return summary;
+}
+
+bool NPC::IsHostileTo(const Character& /*other*/) const
+{
+    // The attitude decides: a hostile NPC is hostile to everyone.
+    return attitude == CharacterAttitude::HOSTILE;
+}
