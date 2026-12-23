@@ -91,6 +91,8 @@ qt_add_executable(dnd
     src/mechanics/ruleset/dnd5eruleset.h src/mechanics/ruleset/dnd5eruleset.cpp
     src/mechanics/dice/diceroll.h src/mechanics/dice/diceroll.cpp
     src/character/characterfactory.h src/character/characterfactory.cpp
+    src/effect/effect.h
+
 
 
 
