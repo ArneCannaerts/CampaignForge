@@ -2,11 +2,19 @@
 #define HEALEFFECT_H
 
 #include "effect.h"
+#include "mechanics/dice/diceroll.h"
 
 class HealEffect : public Effect
 {
 public:
-    HealEffect();
+    explicit HealEffect(const DiceRoll& roll);
+
+    void Apply(Character& target, const Ruleset& rules) const override;
+
+    std::string Describe() const override;
+
+private:
+    DiceRoll roll;
 };
 
 #endif // HEALEFFECT_H
