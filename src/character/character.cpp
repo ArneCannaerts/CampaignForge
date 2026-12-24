@@ -1,5 +1,6 @@
 #include "character.h"
 #include <algorithm>
+#include <set>
 #include <stdexcept>
 #include "mechanics/ruleset/ruleset.h"
 
@@ -64,14 +65,69 @@ void Character::SetCharacterClass(CharacterClass c)
 }
 
 // Inventory
-Inventory& Character::GetInventory()
+const Inventory& Character::GetInventory() const
 {
     return inventory;
 }
 
-const Inventory& Character::GetInventory() const
+const Loadout& Character::GetLoadout() const
 {
-    return inventory;
+    return loadout;
+}
+
+// The inventory is only reachable through these functions, so removing an item can never leave
+// the loadout pointing at an item that is gone.
+bool Character::AddItem(std::unique_ptr<Item> i)
+{
+    return inventory.AddItem(std::move(i));
+}
+
+bool Character::AddItem(std::vector<std::unique_ptr<Item>> items)
+{
+    // All or nothing: check everything first so a bad item doesn't leave half the list added
+    std::set<ItemID> newIds;
+    for (const auto& item : items)
+    {
+        if (!item)
+            return false;
+
+        const ItemID id = item->GetID();
+        if (inventory.GetItem(id) != nullptr || !newIds.insert(id).second)
+            return false;   // already in the inventory, or twice in the list
+    }
+
+    for (auto& item : items)
+        inventory.AddItem(std::move(item));
+
+    return true;
+}
+
+void Character::RemoveItem(ItemID id)
+{
+    loadout.Unequip(id);   // an item that is gone can't stay equipped
+    inventory.RemoveItem(id);
+}
+
+std::unique_ptr<Item> Character::TakeItem(ItemID id)
+{
+    loadout.Unequip(id);
+    return inventory.TakeItem(id);
+}
+
+// Equipment
+bool Character::Equip(ItemID id)
+{
+    const Item* item = inventory.GetItem(id);   // only items in the inventory can be equipped
+    if (item == nullptr)
+        return false;
+
+    // Polymorphism: the item itself knows which loadout slot system it belongs to
+    return item->EquipTo(loadout, stats);
+}
+
+bool Character::UnEquip(ItemID id)
+{
+    return loadout.Unequip(id);
 }
 
 // Info

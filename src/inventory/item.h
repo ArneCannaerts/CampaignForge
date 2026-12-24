@@ -4,6 +4,11 @@
 
 using ItemID = int;
 
+class Character;   // forward declarations: Use() only takes references
+class Ruleset;
+class Loadout;
+class CharacterStat;
+
 enum class ItemType
 {
     WEAPON,
@@ -14,10 +19,6 @@ enum class ItemType
     QUEST_ITEM,
     MISC
 };
-
-class Character;   // forward declarations: Use() only takes references
-class Ruleset;
-
 
 inline std::string ToString(ItemType value)
 {
@@ -67,6 +68,7 @@ public:
 
     // Default false: Weapon, Armor and Equipment override it to return true.
     virtual bool IsEquippable() const;
+    virtual bool EquipTo(Loadout& l, const CharacterStat& s) const;
 
     // Vereiste 8: useful and correct abstract base class
     // Pure virtuele functie: hierdoor is Item abstract en kan je geen 'zomaar een Item' maken.

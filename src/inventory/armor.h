@@ -39,8 +39,10 @@ public:
     void RemoveRequirement(CharacterStats stat);
     int GetRequirement(CharacterStats stat) const;
     const std::unordered_map<CharacterStats, int>& GetRequirements() const;
-
     bool MeetsRequirements(const CharacterStat& stats) const;
+
+    //equip
+    bool EquipTo(Loadout& l, const CharacterStat& s) const override;
 
 private:
     std::unordered_map<DamageTypes, float> resistance;

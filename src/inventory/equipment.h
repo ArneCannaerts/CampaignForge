@@ -25,10 +25,8 @@ public:
     EquipmentSlot GetSlot() const;
     void SetSlot(EquipmentSlot slot);
 
-    // Equipped state
-    bool IsEquipped() const;
-    void Equip();
-    void Unequip();
+    // Equip
+    bool EquipTo(Loadout& l, const CharacterStat& s) const override;
 
     // Hand requirements
     int GetRequiredHands() const;
@@ -37,7 +35,6 @@ public:
 private:
     EquipmentCategory category = EquipmentCategory::OTHER;
     EquipmentSlot slot = EquipmentSlot::NONE;
-    bool isEquipped = false;
     int requiredHands = 0;
 };
 

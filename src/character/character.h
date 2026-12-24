@@ -4,10 +4,12 @@
 
 #include <QObject>
 #include <string>
+
 #include "character_enums.h"
 #include "characterstat.h"
 #include "inventory/inventory.h"
 #include "combat/damage.h"
+#include "loadout.h"
 
 class Ruleset;   // forward declaration: only used by reference
 
@@ -48,8 +50,16 @@ public:
     void SetCharacterClass(CharacterClass characterClass);
 
     // Inventory
-    Inventory& GetInventory();
     const Inventory& GetInventory() const;
+    const Loadout& GetLoadout() const;
+
+    bool AddItem(std::unique_ptr<Item> i);
+    bool AddItem(std::vector<std::unique_ptr<Item>> i);
+    void RemoveItem(ItemID i);
+    std::unique_ptr<Item> TakeItem(ItemID id);
+
+    bool Equip(ItemID id);
+    bool UnEquip(ItemID id);
 
     // Info
     // Read-only: changes go through the validated setters below
@@ -94,6 +104,7 @@ private:
     CharacterStat stats;
     Inventory inventory;
     CharacterInfo characterinfo;
+    Loadout loadout;
 };
 
 #endif // CHARACTER_H

@@ -1,6 +1,7 @@
 
 #include "weapon.h"
 #include <stdexcept>
+#include "character/loadout.h"
 
 Weapon::Weapon(ItemID id)
     : Item{id}   // the Item part is built with the ID straight away
@@ -8,15 +9,15 @@ Weapon::Weapon(ItemID id)
 }
 
 // Damage
-int Weapon::GetDamage() const
+const DiceRoll& Weapon::GetDamage() const
 {
     return damage;
 }
 
-void Weapon::SetDamage(int d)
+void Weapon::SetDamage(const DiceRoll& d)
 {
-    if (d < 0)
-        throw std::invalid_argument("Damage can't be negative");
+    if (d.Max() < 1)   // a roll that can never do damage makes no sense for a weapon
+        throw std::invalid_argument("Damage must be able to do at least 1 damage");
 
     damage = d;
 }
@@ -68,18 +69,35 @@ void Weapon::SetCanDualWield(bool canDualWield)
     this->canDualWield = canDualWield;
 }
 
+// Hands
+void Weapon::SetHandRequirement(bool n)
+{
+    TwoHands = n;
+}
+
+bool Weapon::TwoHandsRequired() const
+{
+    return TwoHands;
+}
+
 ItemType Weapon::GetType() const
 {
     return ItemType::WEAPON;
 }
+
 std::string Weapon::GetSummary() const
 {
-    return Item::GetSummary() + "\n" + ToString(category) + " weapon, " + std::to_string(damage) + " "
+    return Item::GetSummary() + "\n" + ToString(category) + " weapon, " + damage.ToString() + " "
            + ToString(damageType) + " damage, range " + std::to_string(range)
-           + (canDualWield ? ", can dual wield" : "");
+           + (TwoHands ? ", two-handed" : "") + (canDualWield ? ", can dual wield" : "");
 }
 
 bool Weapon::IsEquippable() const
 {
     return true;
+}
+
+bool Weapon::EquipTo(Loadout& l, const CharacterStat& /*s*/) const
+{
+    return l.Equip(*this);
 }

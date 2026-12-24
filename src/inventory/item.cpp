@@ -74,3 +74,7 @@ ItemID Item::GetID() const
 {
     return id;
 }
+bool Item::EquipTo(Loadout& /*loadout*/, const CharacterStat& /*stats*/) const
+{
+    return false;   // most items (materials, consumables) can't be equipped
+}

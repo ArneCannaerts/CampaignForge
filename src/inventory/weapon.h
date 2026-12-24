@@ -2,9 +2,12 @@
 #ifndef WEAPON_H
 #define WEAPON_H
 
+
+#include <string>
+
 #include "item.h"
 #include "combat/damage_enums.h"
-#include <string>
+#include "mechanics/dice/diceroll.h"
 
 enum class WeaponCategory
 {
@@ -35,8 +38,8 @@ public:
     explicit Weapon(ItemID id);
 
     // Damage
-    int GetDamage() const;
-    void SetDamage(int damage);
+    const DiceRoll& GetDamage() const;
+    void SetDamage(const DiceRoll& damage);
 
     // Damage type
     DamageTypes GetDamageType() const;
@@ -53,6 +56,8 @@ public:
     // Dual wielding
     bool CanDualWield() const;
     void SetCanDualWield(bool canDualWield);
+    void SetHandRequirement(bool n);
+    bool TwoHandsRequired() const;
 
     //type
     ItemType GetType() const override;
@@ -60,13 +65,16 @@ public:
     // Summary and equipping
     std::string GetSummary() const override;
     bool IsEquippable() const override;
+    bool EquipTo(Loadout& l, const CharacterStat& s) const override;
 
 private:
-    int damage = 0;
+
     DamageTypes damageType = DamageTypes::BLUDGEONING;
-    int range = 0;
     WeaponCategory category = WeaponCategory::MELEE;
+    DiceRoll damage{1, DiceTypes::D4};   // DiceRoll has no default constructor
+    int range = 0;
     bool canDualWield = false;
+    bool TwoHands = false;
 };
 
 #endif // WEAPON_H

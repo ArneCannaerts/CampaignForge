@@ -1,6 +1,7 @@
 
 #include "equipment.h"
 #include <stdexcept>
+#include "character/loadout.h"
 
 Equipment::Equipment(ItemID id)
     : Item{id}
@@ -27,22 +28,6 @@ EquipmentSlot Equipment::GetSlot() const
 void Equipment::SetSlot(EquipmentSlot s)
 {
     slot = s;
-}
-
-// Equipped state
-bool Equipment::IsEquipped() const
-{
-    return isEquipped;
-}
-
-void Equipment::Equip()
-{
-    isEquipped = true;
-}
-
-void Equipment::Unequip()
-{
-    isEquipped = false;
 }
 
 // Hand requirements
@@ -74,4 +59,9 @@ std::string Equipment::GetSummary() const
 bool Equipment::IsEquippable() const
 {
     return true;
+}
+
+bool Equipment::EquipTo(Loadout& l, const CharacterStat& /*s*/) const
+{
+    return l.Equip(*this);
 }

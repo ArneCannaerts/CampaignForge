@@ -1,6 +1,7 @@
 
 #include "armor.h"
 #include <stdexcept>
+#include "character/loadout.h"
 
 Armor::Armor(ItemID id)
     : Item{id}
@@ -123,4 +124,9 @@ std::string Armor::GetSummary() const
 bool Armor::IsEquippable() const
 {
     return true;
+}
+
+bool Armor::EquipTo(Loadout& l, const CharacterStat& s) const
+{
+    return l.Equip(*this, s);   // the loadout checks the stat requirements
 }
