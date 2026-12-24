@@ -76,3 +76,35 @@ const std::vector<std::unique_ptr<Character>>& Campaign::GetCharacters() const
 {
     return characters;
 }
+
+//players
+Player& Campaign::AddPlayer(std::unique_ptr<Player> p)
+{
+    if (!p)
+    {
+        throw std::invalid_argument("Player cannot be null");
+    }
+    players.push_back(std::move(p));
+    return *players.back();
+}
+
+void Campaign::AddPlayer(std::vector<std::unique_ptr<Player>> p)
+{
+    if (!players.empty())
+    {
+        throw std::logic_error("players can only be added in bulk when the campaign has none yet");
+    }
+    for (const auto& player : p)
+    {
+        if (!player)
+        {
+            throw std::invalid_argument("Player cannot be null");
+        }
+    }
+    players = std::move(p);
+}
+
+const std::vector<std::unique_ptr<Player>>& Campaign::GetPlayers() const
+{
+    return players;
+}

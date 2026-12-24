@@ -34,9 +34,14 @@ public:
     Enemy& CreateEnemy(CharacterRace race, CharacterClass characterClass);
     const std::vector<std::unique_ptr<Character>>& GetCharacters() const;
 
+    //players
+    Player& AddPlayer(std::unique_ptr<Player> p);
+    void AddPlayer(std::vector<std::unique_ptr<Player>> p); //only works when players are empty
+    const std::vector<std::unique_ptr<Player>>& GetPlayers() const;
+
 private:
     Map map;
-    QList<Player*> players;
+    std::vector<std::unique_ptr<Player>> players;
     std::string name;
     std::string description;
     // Vereiste 6: useful and correct object composition (explain why)
