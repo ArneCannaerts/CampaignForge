@@ -121,7 +121,7 @@ The progression foundation must let a character retain their progression state w
 - [x] Add `Dungeon` next to `City` and `Castle`, and give each POI type its own data (residents, ruler, enemies).
 - [x] Remove any subclass that ends up with no distinct data or behaviour.
 
-## 7. Item, character and world behaviour — next milestone
+## 7. Item, character and world behaviour
 
 - [x] Give items a shared summary (`GetSummary()`) that each item type extends with its own details.
 - [x] Let weapons, armor and equipment report that they can be equipped.
@@ -136,23 +136,23 @@ The progression foundation must let a character retain their progression state w
 
 #### Ownership
 
-- [ ] Replace the raw owning pointers in `Map` (`QList<POI*>`) with `std::unique_ptr`, and let the map own its biomes too.
-- [ ] Replace the raw owning pointers in `Campaign` (`QList<Player*>`) with `std::unique_ptr`.
-- [ ] Let the campaign own a roster of all characters; `Player` refers to its player characters instead of containing one by value.
-- [ ] Let a `Consumable` own its effects and a `Weapon` own its damage `DiceRoll`.
+- [x] Replace the raw owning pointers in `Map` (`QList<POI*>`) with `std::unique_ptr`, and let the map own its biomes too.
+- [x] Replace the raw owning pointers in `Campaign` (`QList<Player*>`) with `std::unique_ptr`.
+- [x] Let the campaign own a roster of all characters; `Player` refers to its player character instead of containing one by value.
+- [x] Let a `Consumable` own its effects and a `Weapon` own its damage `DiceRoll`.
 
 #### Equipment slots
 
-- [ ] Add a character-side `Loadout` for equipment slot management.
-- [ ] Keep armor slots separate from general equipment slots.
-- [ ] Allow armor and equipment to be worn simultaneously when their slot systems do not conflict (for example, a chestplate and a backpack).
-- [ ] Ensure equipped-item references point to items owned by the character's inventory rather than storing duplicate item objects.
-- [ ] Move the equipped state from `Equipment` to the `Loadout`.
-- [ ] Prevent two items from occupying the same slot within the same slot system.
-- [ ] Respect armor requirements and two-handed weapons.
-- [ ] Handle unequipping and removing an equipped item from the inventory safely.
+- [x] Add a character-side `Loadout` for equipment slot management.
+- [x] Keep armor slots separate from general equipment slots.
+- [x] Allow armor and equipment to be worn simultaneously when their slot systems do not conflict (for example, a chestplate and a backpack).
+- [x] Ensure equipped-item references point to items owned by the character's inventory rather than storing duplicate item objects.
+- [x] Move the equipped state from `Equipment` to the `Loadout`.
+- [x] Prevent two items from occupying the same slot within the same slot system.
+- [x] Respect armor requirements and two-handed weapons.
+- [x] Handle unequipping and removing an equipped item from the inventory safely.
 
-## 9. Shared base classes
+## 9. Shared base classes — next milestone
 
 - [ ] Keep shared data and validation in `Item` and `Character`; do not duplicate it in subclasses.
 - [ ] Keep data members `private`; use `protected` only for helpers subclasses really need.
