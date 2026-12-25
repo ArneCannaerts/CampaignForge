@@ -170,13 +170,13 @@ The progression foundation must let a character retain their progression state w
 ## 11. Virtual functions
 
 - [x] Give `Item::GetSummary()`, `IsEquippable()` and `Use()` a sensible default that subclasses override.
-- [ ] Give `Character::TakeDamage()` a default (armor resistance from the loadout) that `Enemy` extends.
+- [x] Give `Character::TakeDamage()` a default (armor resistance from the loadout) that `Enemy` extends.
 - [x] Give `Ruleset::RollInitiative()` a default (d20 + DEX modifier) that rulesets may override.
 - [x] Give every class deleted through a base pointer a virtual destructor (`Item`, `Effect`, `Ruleset`, `Biome`, `POI`).
 - [x] Mark every override with `override`.
 - [x] Never call virtual functions from constructors or destructors.
 
-## 12. Code quality review
+## 12. Code quality review — next milestone
 
 - [ ] Check the code against the UML diagram and update whichever is out of date.
 - [ ] Check every class follows the rule of 0 (prefer `unique_ptr` and the defaults) or the rule of 5.
