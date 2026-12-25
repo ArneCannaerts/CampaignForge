@@ -79,7 +79,11 @@ const Loadout& Character::GetLoadout() const
 // the loadout pointing at an item that is gone.
 bool Character::AddItem(std::unique_ptr<Item> i)
 {
-    return inventory.AddItem(std::move(i));
+    const bool added = inventory.AddItem(std::move(i));
+    if (added)
+        emit InventoryChanged();
+
+    return added;
 }
 
 bool Character::AddItem(std::vector<std::unique_ptr<Item>> items)
@@ -99,19 +103,36 @@ bool Character::AddItem(std::vector<std::unique_ptr<Item>> items)
     for (auto& item : items)
         inventory.AddItem(std::move(item));
 
+    if (!items.empty())
+        emit InventoryChanged();
+
     return true;
 }
 
 void Character::RemoveItem(ItemID id)
 {
-    loadout.Unequip(id);   // an item that is gone can't stay equipped
+    if (inventory.GetItem(id) == nullptr)   // nothing to remove
+        return;
+
+    const bool wasEquipped = loadout.Unequip(id);   // an item that is gone can't stay equipped
     inventory.RemoveItem(id);
+
+    if (wasEquipped)
+        emit LoadoutChanged();
+    emit InventoryChanged();
 }
 
 std::unique_ptr<Item> Character::TakeItem(ItemID id)
 {
-    loadout.Unequip(id);
-    return inventory.TakeItem(id);
+    const bool wasEquipped = loadout.Unequip(id);
+    std::unique_ptr<Item> item = inventory.TakeItem(id);
+
+    if (wasEquipped)
+        emit LoadoutChanged();
+    if (item)
+        emit InventoryChanged();
+
+    return item;
 }
 
 // Equipment
@@ -122,12 +143,20 @@ bool Character::Equip(ItemID id)
         return false;
 
     // Polymorphism: the item itself knows which loadout slot system it belongs to
-    return item->EquipTo(loadout, stats);
+    const bool equipped = item->EquipTo(loadout, stats);
+    if (equipped)
+        emit LoadoutChanged();
+
+    return equipped;
 }
 
 bool Character::UnEquip(ItemID id)
 {
-    return loadout.Unequip(id);
+    const bool removed = loadout.Unequip(id);
+    if (removed)
+        emit LoadoutChanged();
+
+    return removed;
 }
 
 // Info
@@ -151,7 +180,11 @@ void Character::SetHealth(int h)
     {
         throw std::invalid_argument("health cannot be negative");
     }
+    const int oldHealth = characterinfo.health;
     characterinfo.health = std::min(h, characterinfo.maxHealth);
+
+    if (characterinfo.health != oldHealth)
+        emit HealthChanged(characterinfo.health, characterinfo.maxHealth);
 }
 
 int Character::GetMaxHealth() const
@@ -165,11 +198,17 @@ void Character::SetMaxHealth(int h)
     {
         throw std::invalid_argument("max health cannot be negative");
     }
+    const int oldMax = characterinfo.maxHealth;
+    const int oldHealth = characterinfo.health;
+
     characterinfo.maxHealth = h;
     if (characterinfo.health > characterinfo.maxHealth)
     {
         characterinfo.health = characterinfo.maxHealth;
     }
+
+    if (characterinfo.maxHealth != oldMax || characterinfo.health != oldHealth)
+        emit HealthChanged(characterinfo.health, characterinfo.maxHealth);
 }
 
 int Character::Heal(int amount)
@@ -178,11 +217,16 @@ int Character::Heal(int amount)
     {
         throw std::invalid_argument("amount can't be 0 or below");
     }
+    const int oldHealth = characterinfo.health;
     characterinfo.health += amount;
     if (characterinfo.health >= characterinfo.maxHealth)
     {
         characterinfo.health = characterinfo.maxHealth;
     }
+
+    if (characterinfo.health != oldHealth)
+        emit HealthChanged(characterinfo.health, characterinfo.maxHealth);
+
     return characterinfo.health;
 }    //returns health after healing
 
@@ -192,7 +236,12 @@ int Character::TakeDamage(const DamageInstance& damage)
     {
         throw std::invalid_argument("amount can't be 0 or below");
     }
+    const int oldHealth = characterinfo.health;
     characterinfo.health = std::max(characterinfo.health - damage.amount, 0);
+
+    if (characterinfo.health != oldHealth)
+        emit HealthChanged(characterinfo.health, characterinfo.maxHealth);
+
     return characterinfo.health;
 }
 
@@ -234,6 +283,9 @@ bool Character::LevelUp(const Ruleset& rules)
     characterinfo.level += 1;                 // XP stays: it's a running total
     characterinfo.maxHealth += healthGain;
     characterinfo.health += healthGain;       // the new HP comes with the level
+
+    if (healthGain != 0)
+        emit HealthChanged(characterinfo.health, characterinfo.maxHealth);
 
     return true;
 }

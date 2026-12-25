@@ -90,6 +90,12 @@ public:
 
     virtual bool IsComplete() const;
 
+signals:
+
+    void HealthChanged(int h, int mh);
+    void InventoryChanged();
+    void LoadoutChanged();
+
 private:
     // Vereiste 3: useful and correct encapsulation (explain why)
     // Alle data is private. Van buitenaf kan je enkel via getters/setters aan een Character, en
