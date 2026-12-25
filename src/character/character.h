@@ -96,6 +96,10 @@ signals:
     void InventoryChanged();
     void LoadoutChanged();
 
+protected:
+
+    int CalculateDamage(const DamageInstance& d) const;
+
 private:
     // Vereiste 3: useful and correct encapsulation (explain why)
     // Alle data is private. Van buitenaf kan je enkel via getters/setters aan een Character, en

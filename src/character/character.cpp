@@ -1,5 +1,6 @@
 #include "character.h"
 #include <algorithm>
+#include <cmath>
 #include <set>
 #include <stdexcept>
 #include "mechanics/ruleset/ruleset.h"
@@ -236,13 +237,40 @@ int Character::TakeDamage(const DamageInstance& damage)
     {
         throw std::invalid_argument("amount can't be 0 or below");
     }
+    const int amount = CalculateDamage(damage);
+    if (amount < 1)   // armor blocked everything
+        return characterinfo.health;
+
     const int oldHealth = characterinfo.health;
-    characterinfo.health = std::max(characterinfo.health - damage.amount, 0);
+    characterinfo.health = std::max(characterinfo.health - amount, 0);
 
     if (characterinfo.health != oldHealth)
         emit HealthChanged(characterinfo.health, characterinfo.maxHealth);
 
     return characterinfo.health;
+}
+
+// Damage that is left after the equipped armor has resisted the damage type.
+// Resistances are fractions (0.5 = half), added together and capped at 100%.
+int Character::CalculateDamage(const DamageInstance& d) const
+{
+    if (d.type == DamageTypes::TRUE_DAMAGE)   // ignores armor
+        return d.amount;
+
+    float resistance = 0.0f;
+    for (const std::optional<ItemID>& id : loadout.GetArmor())
+    {
+        if (!id)
+            continue;
+
+        const Item* piece = inventory.GetItem(*id);
+        if (piece != nullptr)
+            resistance += piece->GetResistance(d.type);
+    }
+    resistance = std::min(resistance, 1.0f);
+
+    const int blocked = static_cast<int>(std::floor(d.amount * resistance));
+    return d.amount - blocked;   // always at least 1 unless the resistance is 100%
 }
 
 bool Character::IsAlive() const

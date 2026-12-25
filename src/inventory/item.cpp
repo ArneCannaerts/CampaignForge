@@ -78,3 +78,8 @@ bool Item::EquipTo(Loadout& /*loadout*/, const CharacterStat& /*stats*/) const
 {
     return false;   // most items (materials, consumables) can't be equipped
 }
+
+float Item::GetResistance(DamageTypes /*type*/) const
+{
+    return 0.0f;   // only armor resists damage
+}

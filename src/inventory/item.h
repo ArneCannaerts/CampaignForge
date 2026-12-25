@@ -2,6 +2,8 @@
 #define ITEM_H
 #include <string>
 
+#include "combat/damage_enums.h"
+
 using ItemID = int;
 
 class Character;   // forward declarations: Use() only takes references
@@ -75,6 +77,8 @@ public:
     // Elk concreet itemtype moet zelf zeggen wat voor type het is, en Item zelf heeft geen
     // betekenisvolle standaardwaarde.
     virtual ItemType GetType() const = 0;
+
+    virtual float GetResistance(DamageTypes t) const;
 
     ItemID GetID() const;
 

@@ -36,6 +36,7 @@ public:
     bool IsEquipped(ItemID id) const;
 
     std::optional<ItemID> GetArmor(ArmorSlot slot) const;
+    std::vector<std::optional<ItemID>> GetArmor() const;
     std::optional<ItemID> GetEquipment(EquipmentSlot slot) const;
     int HandsUsed() const;
 

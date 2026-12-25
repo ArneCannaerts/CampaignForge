@@ -141,6 +141,19 @@ std::optional<ItemID> Loadout::GetEquipment(EquipmentSlot slot) const
     return it->second;
 }
 
+std::vector<std::optional<ItemID>> Loadout::GetArmor() const
+{
+    // One entry for every armor slot, in enum order; empty when nothing is worn there
+    const ArmorSlot allSlots[] = {ArmorSlot::HEAD, ArmorSlot::CHEST, ArmorSlot::LEGS,
+                                  ArmorSlot::HANDS, ArmorSlot::FEET, ArmorSlot::SHIELD};
+
+    std::vector<std::optional<ItemID>> worn;
+    for (ArmorSlot slot : allSlots)
+        worn.push_back(GetArmor(slot));
+
+    return worn;
+}
+
 int Loadout::HandsUsed() const
 {
     int total = 0;

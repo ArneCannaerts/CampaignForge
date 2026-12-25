@@ -23,7 +23,7 @@ public:
     // Resistance
     void SetResistance(DamageTypes type, float amount);
     void RemoveResistance(DamageTypes type);
-    float GetResistance(DamageTypes type) const;
+    float GetResistance(DamageTypes type) const override;
     const std::unordered_map<DamageTypes, float>& GetResistances() const;
 
     // Armor slot
