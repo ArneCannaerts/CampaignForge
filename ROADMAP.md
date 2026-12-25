@@ -152,11 +152,11 @@ The progression foundation must let a character retain their progression state w
 - [x] Respect armor requirements and two-handed weapons.
 - [x] Handle unequipping and removing an equipped item from the inventory safely.
 
-## 9. Shared base classes — next milestone
+## 9. Shared base classes
 
-- [ ] Keep shared data and validation in `Item` and `Character`; do not duplicate it in subclasses.
-- [ ] Keep data members `private`; use `protected` only for helpers subclasses really need.
-- [ ] Decide which classes need to be a `QObject`: keep it on `Campaign` and `Character` only if they emit signals for the UI (e.g. `HealthChanged`), and make `Map` a plain class.
+- [x] Keep shared data and validation in `Item` and `Character`; do not duplicate it in subclasses.
+- [x] Keep data members `private`; use `protected` only for helpers subclasses really need.
+- [x] Decide which classes need to be a `QObject`: anything that can affect the UI (`Campaign`, `Character`, `Map`) stays one and emits signals for it (e.g. `HealthChanged`); every other class is a plain class.
 
 ## 10. Abstract base classes
 
@@ -172,9 +172,9 @@ The progression foundation must let a character retain their progression state w
 - [x] Give `Item::GetSummary()`, `IsEquippable()` and `Use()` a sensible default that subclasses override.
 - [ ] Give `Character::TakeDamage()` a default (armor resistance from the loadout) that `Enemy` extends.
 - [x] Give `Ruleset::RollInitiative()` a default (d20 + DEX modifier) that rulesets may override.
-- [ ] Give every class deleted through a base pointer a virtual destructor (`Item`, `Effect`, `Ruleset`, `Biome`, `POI`).
-- [ ] Mark every override with `override`.
-- [ ] Never call virtual functions from constructors or destructors.
+- [x] Give every class deleted through a base pointer a virtual destructor (`Item`, `Effect`, `Ruleset`, `Biome`, `POI`).
+- [x] Mark every override with `override`.
+- [x] Never call virtual functions from constructors or destructors.
 
 ## 12. Code quality review
 
