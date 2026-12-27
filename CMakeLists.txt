@@ -101,6 +101,19 @@ qt_add_executable(dnd
     src/combat/attackresult.h
     src/persistence/campaignstorage.h src/persistence/campaignstorage.cpp
     src/persistence/cforgestorage.h src/persistence/cforgestorage.cpp
+
+    # Screens
+    src/ui/campaignlistpage.h src/ui/campaignlistpage.cpp
+    src/ui/campaignbuilderpage.h src/ui/campaignbuilderpage.cpp
+    src/ui/builderforms.h src/ui/builderforms.cpp
+    src/ui/listtab.h src/ui/listtab.cpp
+    src/ui/playerspage.h src/ui/playerspage.cpp
+    src/ui/characterform.h src/ui/characterform.cpp
+    src/ui/uihelpers.h
+
+    # Default options and drops
+    src/content/defaultoptions.h src/content/defaultoptions.cpp
+    src/inventory/droptable.h src/inventory/droptable.cpp
 )
 
 # Include directories
@@ -108,6 +121,9 @@ target_include_directories(dnd PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/src
     ${CMAKE_CURRENT_SOURCE_DIR}/third_party   # nlohmann/json (single header, MIT license)
 )
+
+# The program keeps its saves in <project folder>/saves
+target_compile_definitions(dnd PRIVATE PROJECT_FOLDER="${CMAKE_CURRENT_SOURCE_DIR}")
 
 # Qt libraries
 target_link_libraries(dnd

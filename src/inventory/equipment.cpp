@@ -65,3 +65,8 @@ bool Equipment::EquipTo(Loadout& l, const CharacterStat& /*s*/) const
 {
     return l.Equip(*this);
 }
+
+std::unique_ptr<Item> Equipment::Clone() const
+{
+    return std::make_unique<Equipment>(*this);
+}

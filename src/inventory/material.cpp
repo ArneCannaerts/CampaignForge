@@ -54,3 +54,8 @@ std::string Material::GetSummary() const
     return Item::GetSummary() + "\n" + ToString(rarity) + " " + ToString(category)
            + " material, crafting value " + std::to_string(craftingValue);
 }
+
+std::unique_ptr<Item> Material::Clone() const
+{
+    return std::make_unique<Material>(*this);
+}

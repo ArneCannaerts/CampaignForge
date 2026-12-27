@@ -84,3 +84,13 @@ bool Enemy::IsEnemy() const
 {
     return true;
 }
+
+void Enemy::AddDrop(ItemID item, int chance)
+{
+    drops.Add(item, chance);
+}
+
+const DropTable& Enemy::GetDrops() const
+{
+    return drops;
+}

@@ -1,0 +1,26 @@
+#ifndef DROPTABLE_H
+#define DROPTABLE_H
+
+#include <vector>
+#include "inventory/item.h"
+
+// One item that can drop, and how likely that is
+struct ItemDrop
+{
+    ItemID item = 0;    // an item in the campaign's item list
+    int chance = 100;   // percent, 1 to 100
+};
+
+// The items an enemy or a place can drop. It only knows the item IDs, the campaign owns the items.
+class DropTable
+{
+public:
+    void Add(ItemID item, int chance);   // chance from 1 to 100, and every item only once
+    bool Contains(ItemID item) const;
+    const std::vector<ItemDrop>& GetDrops() const;
+
+private:
+    std::vector<ItemDrop> drops;
+};
+
+#endif // DROPTABLE_H

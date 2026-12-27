@@ -144,3 +144,8 @@ bool Armor::EquipTo(Loadout& l, const CharacterStat& s) const
 {
     return l.Equip(*this, s);   // the loadout checks the stat requirements
 }
+
+std::unique_ptr<Item> Armor::Clone() const
+{
+    return std::make_unique<Armor>(*this);
+}

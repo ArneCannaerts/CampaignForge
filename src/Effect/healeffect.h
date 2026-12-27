@@ -13,6 +13,7 @@ public:
 
     std::string Describe() const override;
     EffectKind GetKind() const override;
+    std::unique_ptr<Effect> Clone() const override;
 
     const DiceRoll& GetRoll() const;
 

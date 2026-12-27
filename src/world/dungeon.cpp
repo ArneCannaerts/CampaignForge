@@ -1,6 +1,7 @@
 #include "dungeon.h"
 #include <algorithm>
 #include <stdexcept>
+#include "character/enemy.h"
 
 Dungeon::Dungeon(const std::string& name, Coordinate position, const Biome* biome, int difficulty)
     : POI{name, position, biome}
@@ -46,4 +47,9 @@ bool Dungeon::IsSafeToRest() const
 POIKind Dungeon::GetKind() const
 {
     return POIKind::DUNGEON;
+}
+
+bool Dungeon::RefersTo(const Character& character) const
+{
+    return std::find(enemies.begin(), enemies.end(), &character) != enemies.end();
 }

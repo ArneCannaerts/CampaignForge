@@ -38,6 +38,7 @@ public:
 
     // Summary
     std::string GetSummary() const override;
+    std::unique_ptr<Item> Clone() const override;
 
 private:
     int duration = 0;

@@ -15,6 +15,7 @@ public:
 
     // Summary and equipping
     std::string GetSummary() const override;
+    std::unique_ptr<Item> Clone() const override;
     bool IsEquippable() const override;
 
     // Category

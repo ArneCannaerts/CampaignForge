@@ -2,9 +2,11 @@
 #define POI_H
 
 #include "area.h"
+#include "inventory/droptable.h"
 #include <string>
 
 class Biome;
+class Character;
 
 // Vereiste 8: useful and correct abstract base class
 // POI is abstract door Describe() en IsSafeToRest(). Elk soort plek (City, Castle, Dungeon)
@@ -46,6 +48,14 @@ public:
     Coordinate GetCoordinates() const;
     const Biome* GetBiome() const;
 
+    // Items that can be found here
+    void AddDrop(ItemID item, int chance);   // chance in percent
+    const DropTable& GetDrops() const;
+
+    // True if this place refers to the character (a resident, ruler or enemy).
+    // The campaign asks this before it removes a character.
+    virtual bool RefersTo(const Character& character) const;
+
 protected:
     POI(const std::string& name, Coordinate position, const Biome* biome);
 
@@ -53,6 +63,7 @@ private:
     const Biome* biome = nullptr;
     Coordinate position;
     std::string name;
+    DropTable drops;
 };
 
 #endif // POI_H

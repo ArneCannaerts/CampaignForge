@@ -1,6 +1,7 @@
 #include "city.h"
 #include <algorithm>
 #include <stdexcept>
+#include "character/npc.h"
 
 City::City(const std::string& name, Coordinate position, const Biome* biome, int population)
     : POI{name, position, biome}
@@ -45,4 +46,9 @@ bool City::IsSafeToRest() const
 POIKind City::GetKind() const
 {
     return POIKind::CITY;
+}
+
+bool City::RefersTo(const Character& character) const
+{
+    return std::find(residents.begin(), residents.end(), &character) != residents.end();
 }

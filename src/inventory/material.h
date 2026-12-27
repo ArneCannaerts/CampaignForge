@@ -68,6 +68,7 @@ public:
 
     // Summary
     std::string GetSummary() const override;
+    std::unique_ptr<Item> Clone() const override;
 
     // Category
     MaterialCategory GetCategory() const;

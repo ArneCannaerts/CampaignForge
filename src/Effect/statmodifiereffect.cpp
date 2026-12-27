@@ -58,3 +58,8 @@ int StatModifierEffect::GetAmount() const
 {
     return amount;
 }
+
+std::unique_ptr<Effect> StatModifierEffect::Clone() const
+{
+    return std::make_unique<StatModifierEffect>(*this);
+}

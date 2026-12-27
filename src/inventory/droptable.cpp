@@ -1,0 +1,27 @@
+#include "inventory/droptable.h"
+#include <stdexcept>
+
+void DropTable::Add(ItemID item, int chance)
+{
+    if (chance < 1 || chance > 100)
+        throw std::invalid_argument("A drop chance must be between 1 and 100 percent");
+    if (Contains(item))
+        throw std::invalid_argument("This item is already in the drops");
+
+    drops.push_back({item, chance});
+}
+
+bool DropTable::Contains(ItemID item) const
+{
+    for (const ItemDrop& drop : drops)
+    {
+        if (drop.item == item)
+            return true;
+    }
+    return false;
+}
+
+const std::vector<ItemDrop>& DropTable::GetDrops() const
+{
+    return drops;
+}

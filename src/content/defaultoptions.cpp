@@ -1,0 +1,216 @@
+#include "content/defaultoptions.h"
+
+#include <stdexcept>
+
+#include "effect/healeffect.h"
+#include "inventory/armor.h"
+#include "inventory/consumable.h"
+#include "inventory/equipment.h"
+#include "inventory/material.h"
+#include "inventory/weapon.h"
+
+// The lists below hold the numbers of the 5e rules: weight in pounds, value in gold pieces.
+
+struct WeaponOption
+{
+    const char* name;
+    DiceRoll damage;
+    DamageTypes damageType;
+    WeaponCategory category;
+    int range;
+    bool twoHands;
+    bool dualWield;
+    float weight;
+    float value;
+};
+
+static const std::vector<WeaponOption> WEAPONS = {
+    {"Dagger",       {1, DiceTypes::D4},  DamageTypes::PIERCING,    WeaponCategory::MELEE,  5,   false, true,  1,  2},
+    {"Shortsword",   {1, DiceTypes::D6},  DamageTypes::PIERCING,    WeaponCategory::MELEE,  5,   false, true,  2,  10},
+    {"Longsword",    {1, DiceTypes::D8},  DamageTypes::SLASHING,    WeaponCategory::MELEE,  5,   false, false, 3,  15},
+    {"Greatsword",   {2, DiceTypes::D6},  DamageTypes::SLASHING,    WeaponCategory::MELEE,  5,   true,  false, 6,  50},
+    {"Greataxe",     {1, DiceTypes::D12}, DamageTypes::SLASHING,    WeaponCategory::MELEE,  5,   true,  false, 7,  30},
+    {"Mace",         {1, DiceTypes::D6},  DamageTypes::BLUDGEONING, WeaponCategory::MELEE,  5,   false, false, 4,  5},
+    {"Shortbow",     {1, DiceTypes::D6},  DamageTypes::PIERCING,    WeaponCategory::RANGED, 80,  true,  false, 2,  25},
+    {"Longbow",      {1, DiceTypes::D8},  DamageTypes::PIERCING,    WeaponCategory::RANGED, 150, true,  false, 2,  50},
+};
+
+struct ArmorOption
+{
+    const char* name;
+    int armorClassBonus;   // on top of the base armor class of 10
+    ArmorSlot slot;
+    ArmorCategory category;
+    int strength;          // needed to wear it, 0 = no requirement
+    float weight;
+    float value;
+};
+
+static const std::vector<ArmorOption> ARMORS = {
+    {"Leather armor", 1, ArmorSlot::CHEST,  ArmorCategory::LIGHT,  0,  10, 10},
+    {"Chain shirt",   3, ArmorSlot::CHEST,  ArmorCategory::MEDIUM, 0,  20, 50},
+    {"Chain mail",    6, ArmorSlot::CHEST,  ArmorCategory::HEAVY,  13, 55, 75},
+    {"Plate armor",   8, ArmorSlot::CHEST,  ArmorCategory::HEAVY,  15, 65, 1500},
+    {"Shield",        2, ArmorSlot::SHIELD, ArmorCategory::SHIELD, 0,  6,  10},
+};
+
+struct PotionOption
+{
+    const char* name;
+    DiceRoll healing;
+    float value;
+};
+
+static const std::vector<PotionOption> POTIONS = {
+    {"Potion of healing",         {2, DiceTypes::D4, 2}, 50},
+    {"Potion of greater healing", {4, DiceTypes::D4, 4}, 150},
+};
+
+struct EquipmentOption
+{
+    const char* name;
+    EquipmentCategory category;
+    EquipmentSlot slot;
+    int hands;
+    float weight;
+    float value;
+};
+
+static const std::vector<EquipmentOption> EQUIPMENT = {
+    {"Backpack",       EquipmentCategory::CONTAINER,    EquipmentSlot::BACK, 0, 5, 2},
+    {"Torch",          EquipmentCategory::LIGHT_SOURCE, EquipmentSlot::NONE, 1, 1, 0.01f},
+    {"Thieves' tools", EquipmentCategory::TOOLKIT,      EquipmentSlot::BELT, 0, 1, 25},
+};
+
+struct MaterialOption
+{
+    const char* name;
+    MaterialCategory category;
+    MaterialRarity rarity;
+    float weight;
+    float value;
+};
+
+static const std::vector<MaterialOption> MATERIALS = {
+    {"Iron ingot", MaterialCategory::METAL,    MaterialRarity::COMMON,   1, 0.1f},
+    {"Gold ingot", MaterialCategory::METAL,    MaterialRarity::RARE,     1, 50},
+    {"Ruby",       MaterialCategory::GEMSTONE, MaterialRarity::EPIC,     0, 500},
+};
+
+std::vector<std::string> DefaultItemNames()
+{
+    std::vector<std::string> names;
+    for (const WeaponOption& o : WEAPONS)
+        names.push_back(o.name);
+    for (const ArmorOption& o : ARMORS)
+        names.push_back(o.name);
+    for (const PotionOption& o : POTIONS)
+        names.push_back(o.name);
+    for (const EquipmentOption& o : EQUIPMENT)
+        names.push_back(o.name);
+    for (const MaterialOption& o : MATERIALS)
+        names.push_back(o.name);
+    return names;
+}
+
+// Looks the name up in one list after the other and makes the right kind of item
+static std::unique_ptr<Item> MakeItem(const std::string& name, ItemID id)
+{
+    for (const WeaponOption& o : WEAPONS)
+    {
+        if (name != o.name)
+            continue;
+        auto weapon = std::make_unique<Weapon>(id);
+        weapon->SetDamage(o.damage);
+        weapon->SetDamageType(o.damageType);
+        weapon->SetCategory(o.category);
+        weapon->SetRange(o.range);
+        weapon->SetHandRequirement(o.twoHands);
+        weapon->SetCanDualWield(o.dualWield);
+        weapon->SetWeight(o.weight);
+        weapon->SetValue(o.value);
+        return weapon;
+    }
+    for (const ArmorOption& o : ARMORS)
+    {
+        if (name != o.name)
+            continue;
+        auto armor = std::make_unique<Armor>(id);
+        armor->SetArmorClassBonus(o.armorClassBonus);
+        armor->SetSlot(o.slot);
+        armor->SetCategory(o.category);
+        if (o.strength > 0)
+            armor->SetRequirement(StatType::STRENGTH, o.strength);
+        armor->SetWeight(o.weight);
+        armor->SetValue(o.value);
+        return armor;
+    }
+    for (const PotionOption& o : POTIONS)
+    {
+        if (name != o.name)
+            continue;
+        auto potion = std::make_unique<Consumable>(id);
+        potion->AddEffect(std::make_unique<HealEffect>(o.healing));
+        potion->SetWeight(0.5f);
+        potion->SetValue(o.value);
+        return potion;
+    }
+    for (const EquipmentOption& o : EQUIPMENT)
+    {
+        if (name != o.name)
+            continue;
+        auto equipment = std::make_unique<Equipment>(id);
+        equipment->SetCategory(o.category);
+        equipment->SetSlot(o.slot);
+        equipment->SetRequiredHands(o.hands);
+        equipment->SetWeight(o.weight);
+        equipment->SetValue(o.value);
+        return equipment;
+    }
+    for (const MaterialOption& o : MATERIALS)
+    {
+        if (name != o.name)
+            continue;
+        auto material = std::make_unique<Material>(id);
+        material->SetCategory(o.category);
+        material->SetRarity(o.rarity);
+        material->SetWeight(o.weight);
+        material->SetValue(o.value);
+        return material;
+    }
+    throw std::invalid_argument("Unknown item: " + name);
+}
+
+std::unique_ptr<Item> CreateDefaultItem(const std::string& name, ItemID id)
+{
+    std::unique_ptr<Item> item = MakeItem(name, id);
+    item->SetName(name);
+    return item;
+}
+
+const std::vector<DefaultEnemy>& DefaultEnemies()
+{
+    // Challenge rating and health come from the 5e rules
+    static const std::vector<DefaultEnemy> enemies = {
+        {"Bandit",         CharacterRace::HUMAN,    CharacterClass::ROGUE,     0.125f, 11},
+        {"Cultist",        CharacterRace::HUMAN,    CharacterClass::CLERIC,    0.125f, 9},
+        {"Drow",           CharacterRace::ELF,      CharacterClass::RANGER,    0.25f,  13},
+        {"Orc",            CharacterRace::HALF_ORC, CharacterClass::BARBARIAN, 0.5f,   15},
+        {"Thug",           CharacterRace::HUMAN,    CharacterClass::FIGHTER,   0.5f,   32},
+        {"Duergar",        CharacterRace::DWARF,    CharacterClass::FIGHTER,   1.0f,   26},
+        {"Bandit captain", CharacterRace::HUMAN,    CharacterClass::ROGUE,     2.0f,   65},
+        {"Berserker",      CharacterRace::HUMAN,    CharacterClass::BARBARIAN, 2.0f,   67},
+        {"Gladiator",      CharacterRace::HUMAN,    CharacterClass::FIGHTER,   5.0f,   112},
+        {"Mage",           CharacterRace::HUMAN,    CharacterClass::WIZARD,    6.0f,   40},
+        {"Assassin",       CharacterRace::HUMAN,    CharacterClass::ROGUE,     8.0f,   78},
+        {"Archmage",       CharacterRace::HUMAN,    CharacterClass::WIZARD,    12.0f,  99},
+    };
+    return enemies;
+}
+
+const std::vector<std::string>& DefaultNpcRoles()
+{
+    static const std::vector<std::string> roles = {
+        "Innkeeper", "Blacksmith", "Merchant", "Healer", "Guard", "Noble", "Ruler", "Priest", "Farmer", "Scholar"};
+    return roles;
+}

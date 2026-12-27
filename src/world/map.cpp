@@ -1,4 +1,5 @@
 #include "world/map.h"
+#include <algorithm>
 #include <stdexcept>
 #include "world/biome.h"
 #include "world/poi.h"
@@ -35,4 +36,24 @@ const std::vector<std::unique_ptr<Biome>>& Map::GetBiomes() const
 const std::vector<std::unique_ptr<POI>>& Map::GetPois() const
 {
     return pois;
+}
+
+void Map::RemoveBiome(const Biome& b)
+{
+    // A POI points at its biome, so that pointer would dangle
+    for (const std::unique_ptr<POI>& p : pois)
+    {
+        if (p->GetBiome() == &b)
+            throw std::logic_error(p->GetName() + " lies in this biome, remove it first");
+    }
+    biomes.erase(std::remove_if(biomes.begin(), biomes.end(),
+                                [&b](const std::unique_ptr<Biome>& own) { return own.get() == &b; }),
+                 biomes.end());
+}
+
+void Map::RemovePoi(const POI& p)
+{
+    pois.erase(std::remove_if(pois.begin(), pois.end(),
+                              [&p](const std::unique_ptr<POI>& own) { return own.get() == &p; }),
+               pois.end());
 }

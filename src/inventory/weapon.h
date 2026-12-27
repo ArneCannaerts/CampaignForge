@@ -69,6 +69,7 @@ public:
 
     // Summary and equipping
     std::string GetSummary() const override;
+    std::unique_ptr<Item> Clone() const override;
     bool IsEquippable() const override;
     bool EquipTo(Loadout& l, const CharacterStat& s) const override;
 

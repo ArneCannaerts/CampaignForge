@@ -21,6 +21,7 @@ public:
     std::string Describe() const override;
     bool IsSafeToRest() const override;
     POIKind GetKind() const override;
+    bool RefersTo(const Character& character) const override;
 
 private:
     int difficulty = 1;

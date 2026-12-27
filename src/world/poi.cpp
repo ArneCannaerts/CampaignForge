@@ -24,3 +24,18 @@ const Biome* POI::GetBiome() const
 {
     return biome;
 }
+
+void POI::AddDrop(ItemID item, int chance)
+{
+    drops.Add(item, chance);
+}
+
+const DropTable& POI::GetDrops() const
+{
+    return drops;
+}
+
+bool POI::RefersTo(const Character& /*character*/) const
+{
+    return false;   // a place without characters refers to nobody
+}

@@ -1,0 +1,30 @@
+{
+    "age": 25,
+    "backstory": "some cool backstory",
+    "class": "Warlock",
+    "health": 9,
+    "inspiration": false,
+    "inventory": {
+        "items": [],
+        "maxWeight": 135.0
+    },
+    "level": 1,
+    "loadout": {
+        "armor": {},
+        "equipment": {},
+        "weapons": []
+    },
+    "locked": false,
+    "maxHealth": 9,
+    "name": "test_Character",
+    "race": "Dragonborn",
+    "stats": {
+        "Charisma": 11,
+        "Constitution": 13,
+        "Dexterity": 16,
+        "Intelligence": 11,
+        "Strength": 9,
+        "Wisdom": 8
+    },
+    "xp": 0
+}

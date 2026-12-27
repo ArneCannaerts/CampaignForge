@@ -1,5 +1,6 @@
 #ifndef EFFECT_H
 #define EFFECT_H
+#include <memory>
 #include <string>
 
 
@@ -42,6 +43,8 @@ public:
 
     // Tells which kind of effect this is (used when saving, so no dynamic_cast is needed)
     virtual EffectKind GetKind() const = 0;
+
+    virtual std::unique_ptr<Effect> Clone() const = 0;   // a copy of the real type
 };
 
 #endif // EFFECT_H

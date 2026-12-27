@@ -29,3 +29,8 @@ const DiceRoll& HealEffect::GetRoll() const
 {
     return roll;
 }
+
+std::unique_ptr<Effect> HealEffect::Clone() const
+{
+    return std::make_unique<HealEffect>(*this);
+}

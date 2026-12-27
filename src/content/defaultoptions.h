@@ -1,0 +1,29 @@
+#ifndef DEFAULTOPTIONS_H
+#define DEFAULTOPTIONS_H
+
+#include <memory>
+#include <string>
+#include <vector>
+
+#include "character/character_enums.h"
+#include "inventory/item.h"
+
+// The options you can pick from in the dropdowns of a standard campaign.
+// To add one, add it to the list in the .cpp.
+
+std::vector<std::string> DefaultItemNames();
+std::unique_ptr<Item> CreateDefaultItem(const std::string& name, ItemID id);   // throws if the name is unknown
+
+struct DefaultEnemy
+{
+    std::string name;
+    CharacterRace race;
+    CharacterClass characterClass;
+    float challengeRating;
+    int health;
+};
+const std::vector<DefaultEnemy>& DefaultEnemies();
+
+const std::vector<std::string>& DefaultNpcRoles();
+
+#endif // DEFAULTOPTIONS_H

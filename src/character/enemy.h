@@ -5,6 +5,7 @@
 #include <set>
 #include "character/character.h"
 #include "combat/damage.h"
+#include "inventory/droptable.h"
 
 class Ruleset;
 
@@ -28,6 +29,10 @@ public:
     bool IsImmuneTo(DamageTypes type) const;
     const std::set<DamageTypes>& GetImmunities() const;
 
+    //drops (items the enemy can leave behind when it is defeated)
+    void AddDrop(ItemID item, int chance);   // chance in percent
+    const DropTable& GetDrops() const;
+
     //hostility
     bool IsHostileTo(const Character& other) const override;
     bool IsEnemy() const override;   // always true
@@ -42,6 +47,7 @@ public:
 private:
     float challangeRating = 0.0f;
     std::set<DamageTypes> immunities;
+    DropTable drops;
 };
 
 #endif // ENEMY_H

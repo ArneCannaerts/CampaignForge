@@ -18,6 +18,8 @@ public:
 
     Biome& AddBiome(std::unique_ptr<Biome> b);
     POI& AddPoi(std::unique_ptr<POI> p);
+    void RemoveBiome(const Biome& b);   // throws if a POI lies in it
+    void RemovePoi(const POI& p);
 
     //getters
     const std::vector<std::unique_ptr<Biome>>& GetBiomes() const;

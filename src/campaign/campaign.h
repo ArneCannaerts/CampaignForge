@@ -9,8 +9,28 @@
 #include "campaign/player.h"
 #include "mechanics/ruleset/ruleset.h"
 #include "character/characterfactory.h"
+#include "inventory/item.h"
 
 class Quest;
+
+// How players get the six stats of a new character. The creator of the campaign decides.
+enum class StatMethod
+{
+    ROLL,        // 4d6, drop the lowest die
+    POINT_BUY,   // divide 27 points
+    MANUAL       // type them in
+};
+
+inline std::string ToString(StatMethod value)
+{
+    switch (value)
+    {
+    case StatMethod::ROLL: return "Roll dice";
+    case StatMethod::POINT_BUY: return "Divide points";
+    case StatMethod::MANUAL: return "Type in";
+    }
+    return "Unknown";
+}
 
 class Campaign : public QObject
 {
@@ -36,22 +56,46 @@ public:
     //quests (the campaign owns every quest, others only hold a reference)
     Quest& AddQuest(std::unique_ptr<Quest> q);
     const std::vector<std::unique_ptr<Quest>>& GetQuests() const;
+    void RemoveQuest(const Quest& q);   // throws if an NPC still gives it
+
+    //items (every item that exists in this campaign, drops refer to them by ID)
+    Item& AddItem(std::unique_ptr<Item> i);   // the ID must be new
+    const std::vector<std::unique_ptr<Item>>& GetItems() const;
+    const Item* GetItem(ItemID id) const;     // null if it doesn't exist
+    ItemID NextItemID() const;                // an ID that is still free
+    void RemoveItem(ItemID id);               // throws if something still drops it or it is a starting item
 
     //characters (the campaign owns every character, created through the CharacterFactory
     //with this campaign's ruleset so they start with valid health)
     PlayerCharacter& CreatePlayerCharacter(CharacterRace race, CharacterClass characterClass);
     NPC& CreateNPC(CharacterRace race, CharacterClass characterClass);
     Enemy& CreateEnemy(CharacterRace race, CharacterClass characterClass);
+    PlayerCharacter& AddPlayerCharacter(std::unique_ptr<PlayerCharacter> c);   // one that was made or imported
     const std::vector<std::unique_ptr<Character>>& GetCharacters() const;
+    void RemoveCharacter(const Character& c);   // throws if a place or player still uses it
 
     //players
     Player& AddPlayer(std::unique_ptr<Player> p);
     void AddPlayer(std::vector<std::unique_ptr<Player>> p); //only works when players are empty
     const std::vector<std::unique_ptr<Player>>& GetPlayers() const;
+    int GetMinPlayers() const;
+    int GetMaxPlayers() const;
+    void SetPlayerLimits(int min, int max);   // min at least 1, max not below min or the players already in
+
+    //rules for new characters
+    StatMethod GetStatMethod() const;
+    void SetStatMethod(StatMethod method);
+    void AddStartingItem(ItemID id);      // must be an item of this campaign
+    void RemoveStartingItem(ItemID id);
+    const std::vector<ItemID>& GetStartingItems() const;
 
 private:
     Map map;
     std::vector<std::unique_ptr<Player>> players;
+    int minPlayers = 1;
+    int maxPlayers = 4;
+    StatMethod statMethod = StatMethod::ROLL;
+    std::vector<ItemID> startingItems;   // every new character gets a copy of these
     std::string name;
     std::string description;
     // Vereiste 6: useful and correct object composition (explain why)
@@ -61,6 +105,7 @@ private:
     std::unique_ptr<Ruleset> ruleset;
     std::vector<std::unique_ptr<Quest>> quests;
     std::vector<std::unique_ptr<Character>> characters;
+    std::vector<std::unique_ptr<Item>> items;
 
 signals:
 

@@ -1,5 +1,6 @@
 #include "castle.h"
 #include <stdexcept>
+#include "character/npc.h"
 
 Castle::Castle(const std::string& name, Coordinate position, const Biome* biome, int guardCount)
     : POI{name, position, biome}
@@ -43,4 +44,9 @@ bool Castle::IsSafeToRest() const
 POIKind Castle::GetKind() const
 {
     return POIKind::CASTLE;
+}
+
+bool Castle::RefersTo(const Character& character) const
+{
+    return ruler == &character;
 }

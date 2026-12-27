@@ -46,6 +46,10 @@ json SaveCampaignData(const Campaign& campaign)
     json data;
     data["name"] = campaign.GetName();
     data["desc"] = campaign.GetDescription();
+    data["minPlayers"] = campaign.GetMinPlayers();
+    data["maxPlayers"] = campaign.GetMaxPlayers();
+    data["statMethod"] = ToString(campaign.GetStatMethod());
+    data["startingItems"] = campaign.GetStartingItems();   // a list of IDs
     data["ruleset"] = campaign.GetRuleset().GetName();
     return data;
 }
@@ -290,6 +294,33 @@ static json SaveCharacterBase(const Character& character)
     return data;
 }
 
+static json SavePlayerCharacter(const PlayerCharacter& player)
+{
+    json data = SaveCharacterBase(player);
+    data["backstory"] = player.GetBackstory();
+    data["inspiration"] = player.HasInspiration();
+    data["locked"] = player.IsLocked();
+    return data;
+}
+
+// The drops of an enemy or a place: the ID of each item and its chance in percent
+static json SaveDrops(const DropTable& table)
+{
+    json drops = json::array();
+    for (const ItemDrop& drop : table.GetDrops())
+        drops.push_back({{"item", drop.item}, {"chance", drop.chance}});
+    return drops;
+}
+
+// Every item that exists in the campaign
+static json SaveCampaignItems(const Campaign& campaign)
+{
+    json items = json::array();
+    for (const std::unique_ptr<Item>& i : campaign.GetItems())
+        items.push_back(SaveItem(*i));
+    return items;
+}
+
 // Writes three separate lists: playerCharacters, npcs and enemies.
 // IsEnemy() and EarnsXp() tell which kind a character is, so the static_cast below is safe.
 json SaveCharacters(const Campaign& campaign)
@@ -311,17 +342,13 @@ json SaveCharacters(const Campaign& campaign)
             for (DamageTypes type : enemy.GetImmunities())
                 immunities.push_back(ToString(type));
             data["immunities"] = immunities;
+            data["drops"] = SaveDrops(enemy.GetDrops());
 
             enemies.push_back(data);
         }
         else if (i->EarnsXp())
         {
-            const PlayerCharacter& player = static_cast<const PlayerCharacter&>(*i);
-            data["backstory"] = player.GetBackstory();
-            data["inspiration"] = player.HasInspiration();
-            data["locked"] = player.IsLocked();
-
-            players.push_back(data);
+            players.push_back(SavePlayerCharacter(static_cast<const PlayerCharacter&>(*i)));
         }
         else
         {
@@ -501,7 +528,6 @@ json SaveMap(const Campaign& campaign)
     const Map& map = campaign.GetMap();
     const std::vector<std::unique_ptr<Biome>>& biomes = map.GetBiomes();
     const std::vector<std::unique_ptr<POI>>& pois = map.GetPois();
-    int index = 0;
 
     json biomesaves = json::array();
     for (const std::unique_ptr<Biome>& b : biomes)
@@ -523,6 +549,7 @@ json SaveMap(const Campaign& campaign)
         poi["kind"] = ToString(p->GetKind());
         poi["position"] = SaveCoordinate(p->GetCoordinates());
         poi["biome"] = BiomeIndex(map, p->GetBiome());   // position in "biomes" (-1 = none)
+        poi["drops"] = SaveDrops(p->GetDrops());
         SavePoiExtra(*p, campaign, poi);
         poisaves.push_back(poi);
     }
@@ -535,6 +562,7 @@ json SaveMap(const Campaign& campaign)
 static json BuildSaveData(const Campaign& campaign)
 {
     json root = SaveCampaignData(campaign);
+    root["items"] = SaveCampaignItems(campaign);
     root["quests"] = SaveQuests(campaign);
     root["characters"] = SaveCharacters(campaign);
     root["players"] = SavePlayers(campaign);
@@ -544,10 +572,8 @@ static json BuildSaveData(const Campaign& campaign)
 
 // Writes to "<file>.tmp" first and then renames it over the real file, so a crash halfway
 // can never leave a half-written save behind.
-bool CForgeStorage::Save(const Campaign& campaign, const std::filesystem::path& path) const
+static bool WriteFile(const json& root, const std::filesystem::path& path)
 {
-    json root = BuildSaveData(campaign);
-
     std::filesystem::path temp = path;
     temp += ".tmp";
 
@@ -572,6 +598,16 @@ bool CForgeStorage::Save(const Campaign& campaign, const std::filesystem::path& 
         return false;
     }
     return true;
+}
+
+bool CForgeStorage::Save(const Campaign& campaign, const std::filesystem::path& path) const
+{
+    return WriteFile(BuildSaveData(campaign), path);
+}
+
+bool CForgeStorage::SaveCharacter(const PlayerCharacter& character, const std::filesystem::path& path) const
+{
+    return WriteFile(SavePlayerCharacter(character), path);
 }
 
 // ---- Loading ----
@@ -758,6 +794,36 @@ static void LoadCharacterBase(Character& character, const json& data, const Rule
     character.SetHealth(data.at("health").get<int>());
 }
 
+// Makes one player character, for a campaign file and for a file with only a character
+static std::unique_ptr<PlayerCharacter> LoadPlayerCharacter(const json& data, const Ruleset& rules)
+{
+    auto player = CharacterFactory::CreatePlayerCharacter(ParseEnum<CharacterRace>(data.at("race"), "race"),
+                                                          ParseEnum<CharacterClass>(data.at("class"), "class"),
+                                                          rules);
+    LoadCharacterBase(*player, data, rules);
+    player->SetBackstory(data.at("backstory").get<std::string>());
+    player->SetInspiration(data.at("inspiration").get<bool>());
+    if (data.at("locked").get<bool>())
+        player->Lock();   // last, because a locked character can't be changed
+    return player;
+}
+
+// Gives an enemy or a place its drops. Files from before drops existed don't have the key.
+template <typename T>
+static void LoadDrops(T& target, const json& data, const Campaign& campaign)
+{
+    if (!data.contains("drops"))
+        return;
+
+    for (const json& drop : data.at("drops"))
+    {
+        const ItemID item = drop.at("item").get<int>();
+        if (campaign.GetItem(item) == nullptr)
+            throw std::runtime_error("A drop uses an item that doesn't exist: " + std::to_string(item));
+        target.AddDrop(item, drop.at("chance").get<int>());
+    }
+}
+
 static void LoadQuests(Campaign& campaign, const json& data)
 {
     for (const json& q : data)
@@ -783,14 +849,7 @@ static LoadedCharacters LoadCharacters(Campaign& campaign, const json& data)
 
     for (const json& c : data.at("playerCharacters"))
     {
-        PlayerCharacter& player = campaign.CreatePlayerCharacter(ParseEnum<CharacterRace>(c.at("race"), "race"),
-                                                                 ParseEnum<CharacterClass>(c.at("class"), "class"));
-        LoadCharacterBase(player, c, rules);
-        player.SetBackstory(c.at("backstory").get<std::string>());
-        player.SetInspiration(c.at("inspiration").get<bool>());
-        if (c.at("locked").get<bool>())
-            player.Lock();   // last, because a locked character can't be changed
-        loaded.players.push_back(&player);
+        loaded.players.push_back(&campaign.AddPlayerCharacter(LoadPlayerCharacter(c, rules)));
     }
 
     for (const json& c : data.at("npcs"))
@@ -824,6 +883,7 @@ static LoadedCharacters LoadCharacters(Campaign& campaign, const json& data)
         enemy.SetChallangeRating(c.at("challengeRating").get<float>());
         for (const json& type : c.at("immunities"))
             enemy.AddImmunity(ParseEnum<DamageTypes>(type, "damage type"));
+        LoadDrops(enemy, c, campaign);
         loaded.enemies.push_back(&enemy);
     }
 
@@ -929,26 +989,34 @@ static void LoadMap(Campaign& campaign, const json& data, const LoadedCharacters
         biomes.push_back(&campaign.GetMap().AddBiome(LoadBiome(b)));
 
     for (const json& p : data.at("pois"))
-        campaign.GetMap().AddPoi(LoadPoi(p, biomes, loaded));
+    {
+        POI& poi = campaign.GetMap().AddPoi(LoadPoi(p, biomes, loaded));
+        LoadDrops(poi, p, campaign);
+    }
+}
+
+// Reads the JSON in a file, throws std::runtime_error if that isn't possible
+static json ReadFile(const std::filesystem::path& path)
+{
+    std::ifstream file(path);
+    if (!file)
+        throw std::runtime_error("Can't open the file: " + path.string());
+
+    try
+    {
+        return json::parse(file);
+    }
+    catch (const json::parse_error& error)
+    {
+        throw std::runtime_error(std::string("The file is not valid JSON: ") + error.what());
+    }
 }
 
 // Reads a .cforge file. Throws std::runtime_error with a readable message if anything is wrong
 // (file missing, not JSON, a key missing, an unknown name, a value the game doesn't accept).
 std::unique_ptr<Campaign> CForgeStorage::Load(const std::filesystem::path& path) const
 {
-    std::ifstream file(path);
-    if (!file)
-        throw std::runtime_error("Can't open the file: " + path.string());
-
-    json root;
-    try
-    {
-        root = json::parse(file);
-    }
-    catch (const json::parse_error& error)
-    {
-        throw std::runtime_error(std::string("The file is not valid JSON: ") + error.what());
-    }
+    const json root = ReadFile(path);
 
     try
     {
@@ -956,13 +1024,28 @@ std::unique_ptr<Campaign> CForgeStorage::Load(const std::filesystem::path& path)
         campaign->SetName(root.at("name").get<std::string>());
         campaign->SetDescription(root.at("desc").get<std::string>());
 
+        // value() uses the second value if the key is missing, so older files still open
+        campaign->SetPlayerLimits(root.value("minPlayers", 1), root.value("maxPlayers", 4));
+        if (root.contains("statMethod"))
+            campaign->SetStatMethod(ParseEnum<StatMethod>(root.at("statMethod"), "stat method"));
+
         // Only one ruleset exists for now
         const std::string ruleset = root.at("ruleset").get<std::string>();
         if (ruleset != DnD5eRuleset().GetName())
             throw std::runtime_error("Unknown ruleset: " + ruleset);
         campaign->SetRuleset(std::make_unique<DnD5eRuleset>());
 
-        // Order matters: quests and characters first, because players, NPCs and the map refer to them
+        // Order matters: items, quests and characters first, because the rest refers to them
+        if (root.contains("items"))   // files from before campaign items existed don't have it
+        {
+            for (const json& item : root.at("items"))
+                campaign->AddItem(LoadItem(item));
+        }
+        if (root.contains("startingItems"))
+        {
+            for (const json& id : root.at("startingItems"))
+                campaign->AddStartingItem(id.get<int>());
+        }
         LoadQuests(*campaign, root.at("quests"));
         const LoadedCharacters loaded = LoadCharacters(*campaign, root.at("characters"));
         LoadPlayers(*campaign, root.at("players"), loaded);
@@ -984,4 +1067,22 @@ std::unique_ptr<Campaign> CForgeStorage::Load(const std::filesystem::path& path)
 std::string CForgeStorage::GetFormatName() const
 {
     return ".cforge";
+}
+
+std::unique_ptr<PlayerCharacter> CForgeStorage::LoadCharacter(const std::filesystem::path& path, const Ruleset& rules) const
+{
+    const json data = ReadFile(path);
+
+    try
+    {
+        return LoadPlayerCharacter(data, rules);
+    }
+    catch (const json::exception& error)
+    {
+        throw std::runtime_error(std::string("The character file is damaged: ") + error.what());
+    }
+    catch (const std::logic_error& error)
+    {
+        throw std::runtime_error(std::string("The character file contains an invalid value: ") + error.what());
+    }
 }

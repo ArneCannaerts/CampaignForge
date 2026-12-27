@@ -1,5 +1,6 @@
 #ifndef ITEM_H
 #define ITEM_H
+#include <memory>
 #include <string>
 
 #include "combat/damage_enums.h"
@@ -87,6 +88,9 @@ public:
     ItemID GetID() const;
 
     virtual std::string GetSummary() const;
+
+    // Makes a copy of the real type (Weapon, Armor, ...). Every character gets its own copy of an item.
+    virtual std::unique_ptr<Item> Clone() const = 0;
 
 // Vereiste 3: useful and correct encapsulation (explain why)
 // Encapsulatie: naam, gewicht, waarde en ID zijn private. Het ID wordt enkel in de constructor

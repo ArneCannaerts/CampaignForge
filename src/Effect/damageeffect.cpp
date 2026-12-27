@@ -35,3 +35,8 @@ DamageTypes DamageEffect::GetDamageType() const
 {
     return type;
 }
+
+std::unique_ptr<Effect> DamageEffect::Clone() const
+{
+    return std::make_unique<DamageEffect>(*this);
+}

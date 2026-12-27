@@ -108,3 +108,8 @@ bool Weapon::EquipTo(Loadout& l, const CharacterStat& /*s*/) const
 {
     return l.Equip(*this);
 }
+
+std::unique_ptr<Item> Weapon::Clone() const
+{
+    return std::make_unique<Weapon>(*this);
+}

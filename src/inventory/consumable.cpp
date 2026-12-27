@@ -82,3 +82,18 @@ std::string Consumable::GetSummary() const
 
     return summary;
 }
+
+std::unique_ptr<Item> Consumable::Clone() const
+{
+    // Copied by hand, because the unique_ptrs of the effects can't be copied
+    auto copy = std::make_unique<Consumable>(GetID());
+    copy->SetName(GetName());
+    copy->SetDesc(GetDesc());
+    copy->SetWeight(GetWeight());
+    copy->SetValue(GetValue());
+    copy->SetDuration(duration);
+    copy->SetUses(uses);
+    for (const std::unique_ptr<Effect>& effect : effects)
+        copy->AddEffect(effect->Clone());
+    return copy;
+}
