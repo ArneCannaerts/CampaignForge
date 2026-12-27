@@ -302,6 +302,10 @@ abstract class Ruleset {
   + MaxHealth(c : const Character&) : int <<const>> {abstract}
   + LevelUpHealth(c : const Character&) : int <<const>> {abstract}
   + ArmorClass(c : const Character&) : int <<const>> {abstract}
+  + AttackBonus(attacker : const Character&, weapon : const Weapon&) : int <<const>> {abstract}
+  + SavingThrow(c : const Character&, stat : StatType, dc : int) : bool <<const>> {abstract}
+  + IsCriticalHit(naturalRoll : int) : bool <<const>> <<virtual>>
+  + AttackHits(naturalRoll : int, attackBonus : int, targetArmorClass : int) : bool <<const>> <<virtual>>
   + RollInitiative(c : const Character&) : int <<const>> <<virtual>>
 }
 note right of Ruleset : RollInitiative default:\nd20 + DEX modifier
@@ -318,6 +322,8 @@ class DnD5eRuleset <<final>> {
   + MaxHealth(c : const Character&) : int <<const>> <<override>>
   + LevelUpHealth(c : const Character&) : int <<const>> <<override>>
   + ArmorClass(c : const Character&) : int <<const>> <<override>>
+  + AttackBonus(attacker : const Character&, weapon : const Weapon&) : int <<const>> <<override>>
+  + SavingThrow(c : const Character&, stat : StatType, dc : int) : bool <<const>> <<override>>
   - HitDie(cls : CharacterClass) : int <<const>>
 }
 DnD5eRuleset ..> CharacterClass : hit die per class
@@ -420,6 +426,9 @@ abstract class Character {
   + GetSummary() : std::string <<const>> {abstract}
   + IsHostileTo(other : const Character&) : bool <<const>> {abstract}
   + IsComplete() : bool <<const>> <<virtual>>
+  + GetXpReward(rules : const Ruleset&) : int <<const>> <<virtual>>
+  + EarnsXp() : bool <<const>> <<virtual>>
+  + IsEnemy() : bool <<const>> <<virtual>>
   --signals (UI)--
   + HealthChanged(h : int, mh : int) : void <<signal>>
   + InventoryChanged() : void <<signal>>
@@ -460,6 +469,7 @@ class PlayerCharacter {
   + GetSummary() : std::string <<const>> <<override>>
   + IsHostileTo(other : const Character&) : bool <<const>> <<override>>
   + IsComplete() : bool <<const>> <<override>>
+  + EarnsXp() : bool <<const>> <<override>>
 }
 
 class NPC {
@@ -491,12 +501,13 @@ class Enemy {
   + Enemy(parent : QObject* = nullptr) <<explicit>>
   + SetChallangeRating(cr : float) : void
   + GetChallangeRating() : float <<const>>
-  + GetXpReward(rules : const Ruleset&) : int <<const>>
+  + GetXpReward(rules : const Ruleset&) : int <<const>> <<override>>
   + AddImmunity(type : DamageTypes) : void
   + RemoveImmunity(type : DamageTypes) : void
   + IsImmuneTo(type : DamageTypes) : bool <<const>>
   + GetImmunities() : const std::set<DamageTypes>& <<const>>
   + IsHostileTo(other : const Character&) : bool <<const>> <<override>>
+  + IsEnemy() : bool <<const>> <<override>>
   + TakeDamage(damage : const DamageInstance&) : int <<override>>
   + GetSummary() : std::string <<const>> <<override>>
   + IsComplete() : bool <<const>> <<override>>
@@ -541,6 +552,7 @@ abstract class Item {
   + IsEquippable() : bool <<const>> <<virtual>>
   + EquipTo(l : Loadout&, s : const CharacterStat&) : bool <<const>> <<virtual>>
   + GetResistance(t : DamageTypes) : float <<const>> <<virtual>>
+  + GetArmorClassBonus() : int <<const>> <<virtual>>
   + Use(target : Character&, rules : const Ruleset&) : void <<virtual>>
 }
 note right of Item : using ItemID = int\nThe id is set once in the constructor (no SetID);\nthe type follows from the subclass (no SetType).\nWeight and value can't be negative.\nEquipTo and GetResistance are virtual so nothing\nneeds a dynamic_cast.
@@ -555,6 +567,7 @@ class Weapon {
   + Weapon(id : ItemID) <<explicit>>
   + GetDamage() : const DiceRoll& <<const>>
   + SetDamage(damage : const DiceRoll&) : void
+  + RollDamage(critical : bool = false) : DamageInstance <<const>>
   + GetDamageType() : DamageTypes <<const>>
   + SetDamageType(t : DamageTypes) : void
   + GetRange() : int <<const>>
@@ -573,6 +586,7 @@ class Weapon {
 
 class Armor {
   - resistance : std::unordered_map<DamageTypes, float>
+  - armorClassBonus : int = 0
   - requirements : std::unordered_map<StatType, int>
   - slot : ArmorSlot = CHEST
   - category : ArmorCategory = LIGHT
@@ -581,6 +595,8 @@ class Armor {
   + RemoveResistance(type : DamageTypes) : void
   + GetResistance(type : DamageTypes) : float <<const>> <<override>>
   + GetResistances() : const std::unordered_map<DamageTypes, float>& <<const>>
+  + GetArmorClassBonus() : int <<const>> <<override>>
+  + SetArmorClassBonus(bonus : int) : void
   + GetSlot() : ArmorSlot <<const>>
   + SetSlot(slot : ArmorSlot) : void
   + GetCategory() : ArmorCategory <<const>>
@@ -756,30 +772,33 @@ Character ..> Loadout : resolves ids with its Inventory
 ' =====================================================================
 ' Combat
 ' =====================================================================
-class AttackResult <<value>> {
-  + hit : bool
-  + critical : bool
-  + damageDealt : int
+class AttackResult <<struct>> {
+  + hit : bool = false
+  + critical : bool = false
+  + damageDealt : int = 0
   + description : std::string
 }
 
 class Encounter {
+  - rules : const Ruleset*
   - participants : std::vector<Character*>
   - turnOrder : std::vector<Character*>
   - currentTurn : std::size_t = 0
   - round : int = 1
-  - rules : const Ruleset*
-  + Encounter(rules : const Ruleset&)
+  - started : bool = false
+  - xpDistributed : bool = false
+  + Encounter(rules : const Ruleset&) <<explicit>>
   + AddParticipant(c : Character&) : void
   + Start() : void
-  + CurrentActor() : Character&
+  + CurrentActor() : Character& <<const>>
   + NextTurn() : void
+  + GetRound() : int <<const>>
+  + GetTurnOrder() : const std::vector<Character*>& <<const>>
   + Attack(attacker : Character&, target : Character&, weapon : const Weapon&) : AttackResult
   + IsFinished() : bool <<const>>
   + DistributeXp() : int
-  + GetRound() : int <<const>>
 }
-note bottom of Encounter : transient: not saved with the campaign\nand does not own its participants
+note bottom of Encounter : transient: not saved with the campaign\nand does not own its participants;\nfinished = nobody alive is hostile\nto anybody else alive
 
 Encounter o-- "2..*" Character : participants
 Encounter o-- "1" Ruleset

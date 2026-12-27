@@ -80,6 +80,10 @@ public:
 
     virtual float GetResistance(DamageTypes t) const;
 
+    // Default 0: only armor adds to the armor class. Virtual so the ruleset can add up the worn
+    // pieces without a dynamic_cast.
+    virtual int GetArmorClassBonus() const;
+
     ItemID GetID() const;
 
     virtual std::string GetSummary() const;

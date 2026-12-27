@@ -77,5 +77,10 @@ std::string Enemy::GetSummary() const
 bool Enemy::IsHostileTo(const Character& other) const
 {
     // An enemy is hostile to every character except other enemies.
-    return dynamic_cast<const Enemy*>(&other) == nullptr;
+    return !other.IsEnemy();
+}
+
+bool Enemy::IsEnemy() const
+{
+    return true;
 }

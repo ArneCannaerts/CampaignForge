@@ -59,3 +59,8 @@ bool PlayerCharacter::IsHostileTo(const Character& /*other*/) const
     // A human decides who the player character fights, so the code never treats it as hostile.
     return false;
 }
+
+bool PlayerCharacter::EarnsXp() const
+{
+    return true;
+}

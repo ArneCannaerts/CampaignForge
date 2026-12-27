@@ -4,6 +4,8 @@
 #include <map>
 #include <stdexcept>
 #include "character/character.h"   // full Character definition (header only forward-declares it)
+#include "inventory/weapon.h"
+#include "mechanics/dice/dice.h"
 
 //General
 std::string DnD5eRuleset::GetName() const
@@ -95,9 +97,43 @@ int DnD5eRuleset::LevelUpHealth(const Character& c) const
 //armor
 int DnD5eRuleset::ArmorClass(const Character& c) const
 {
-    // Unarmored AC: 10 + DEX modifier
-    // TODO: add worn armor and shields once the Loadout exists
-    return 10 + StatModifier(c.GetStat(StatType::DEXTERITY));
+    // 10 + DEX modifier + the bonus of every worn armor piece (shields included)
+    int armorClass = 10 + StatModifier(c.GetStat(StatType::DEXTERITY));
+
+    for (const auto& id : c.GetLoadout().GetArmor())
+    {
+        if (!id)   // empty slot
+            continue;
+
+        const Item* piece = c.GetInventory().GetItem(*id);
+
+        if (piece != nullptr)
+            armorClass += piece->GetArmorClassBonus();
+    }
+
+    return armorClass;
+}
+
+//combat
+int DnD5eRuleset::AttackBonus(const Character& attacker, const Weapon& weapon) const
+{
+    // Melee uses STR, ranged uses DEX and magic uses INT, plus the proficiency bonus
+    StatType stat = StatType::STRENGTH;
+
+    switch (weapon.GetCategory())
+    {
+    case WeaponCategory::MELEE: stat = StatType::STRENGTH; break;
+    case WeaponCategory::RANGED: stat = StatType::DEXTERITY; break;
+    case WeaponCategory::MAGIC: stat = StatType::INTELLIGENCE; break;
+    }
+
+    return StatModifier(attacker.GetStat(stat)) + ProficiencyBonus(attacker.GetLevel());
+}
+
+bool DnD5eRuleset::SavingThrow(const Character& c, StatType stat, int dc) const
+{
+    // d20 + stat modifier must reach the difficulty class
+    return Dice::RollDice(DiceTypes::D20) + StatModifier(c.GetStat(stat)) >= dc;
 }
 
 //Private helpers

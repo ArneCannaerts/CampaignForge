@@ -17,3 +17,20 @@ int Ruleset::RollInitiative(const Character& c) const
     const int dexMod = StatModifier(c.GetStat(StatType::DEXTERITY));
     return Dice::RollDice(DiceTypes::D20) + dexMod;
 }
+
+bool Ruleset::IsCriticalHit(int naturalRoll) const
+{
+    return naturalRoll == 20;
+}
+
+bool Ruleset::AttackHits(int naturalRoll, int attackBonus, int targetArmorClass) const
+{
+    // A natural 20 always hits and a natural 1 always misses, whatever the armor class is
+    if (IsCriticalHit(naturalRoll))
+        return true;
+
+    if (naturalRoll == 1)
+        return false;
+
+    return naturalRoll + attackBonus >= targetArmorClass;
+}

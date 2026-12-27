@@ -83,3 +83,8 @@ float Item::GetResistance(DamageTypes /*type*/) const
 {
     return 0.0f;   // only armor resists damage
 }
+
+int Item::GetArmorClassBonus() const
+{
+    return 0;   // only armor protects
+}

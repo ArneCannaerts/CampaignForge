@@ -176,16 +176,16 @@ The progression foundation must let a character retain their progression state w
 - [x] Mark every override with `override`.
 - [x] Never call virtual functions from constructors or destructors.
 
-## 12. Code quality review — next milestone
+## 12. Code quality review
 
-- [ ] Check the code against the UML diagram and update whichever is out of date.
-- [ ] Check every class follows the rule of 0 (prefer `unique_ptr` and the defaults) or the rule of 5.
-- [ ] Check const-correctness of all getters.
-- [ ] Take strings by `const std::string&` or move them in setters.
-- [ ] Rename confusing types (`CharacterStats` enum vs `CharacterStat` class).
-- [ ] Make sure no pointer to an equipped or removed item can dangle.
+- [x] Check the code against the UML diagram and update whichever is out of date.
+- [x] Check every class follows the rule of 0 (prefer `unique_ptr` and the defaults) or the rule of 5.
+- [x] Check const-correctness of all getters.
+- [x] Take strings by `const std::string&` or move them in setters.
+- [x] Rename confusing types (`CharacterStats` enum vs `CharacterStat` class).
+- [x] Make sure no pointer to an equipped or removed item can dangle.
 
-## 13. Combat system
+## 13. Combat system — next milestone
 
 - [ ] Define the basic attack flow.
 - [ ] Add an `Encounter` that refers to the participating characters without owning them.

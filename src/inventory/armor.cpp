@@ -38,6 +38,20 @@ const std::unordered_map<DamageTypes, float>& Armor::GetResistances() const
     return resistance;
 }
 
+// Armor class
+int Armor::GetArmorClassBonus() const
+{
+    return armorClassBonus;
+}
+
+void Armor::SetArmorClassBonus(int bonus)
+{
+    if (bonus < 0)
+        throw std::invalid_argument("An armor class bonus can't be negative");
+
+    armorClassBonus = bonus;
+}
+
 // Armor slot
 ArmorSlot Armor::GetSlot() const
 {
@@ -110,7 +124,7 @@ ItemType Armor::GetType() const
 std::string Armor::GetSummary() const
 {
     std::string summary = Item::GetSummary() + "\n" + ToString(category) + " armor for the "
-                          + ToString(slot) + " slot";
+                          + ToString(slot) + " slot, armor class +" + std::to_string(armorClassBonus);
 
     for (const auto& [type, amount] : resistance)
         summary += ", " + ToString(type) + " resistance " + std::to_string(static_cast<int>(amount * 100)) + "%";

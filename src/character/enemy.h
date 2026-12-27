@@ -20,7 +20,7 @@ public:
     float GetChallangeRating() const;
 
     //xp (derived from the challenge rating by the ruleset)
-    int GetXpReward(const Ruleset& rules) const;
+    int GetXpReward(const Ruleset& rules) const override;
 
     //damage immunities
     void AddImmunity(DamageTypes type);
@@ -30,6 +30,7 @@ public:
 
     //hostility
     bool IsHostileTo(const Character& other) const override;
+    bool IsEnemy() const override;   // always true
 
     // Immune to the damage type: no damage. Otherwise the same as Character::TakeDamage.
     int TakeDamage(const DamageInstance& damage) override;

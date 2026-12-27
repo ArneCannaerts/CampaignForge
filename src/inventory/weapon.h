@@ -6,6 +6,7 @@
 #include <string>
 
 #include "item.h"
+#include "combat/damage.h"
 #include "combat/damage_enums.h"
 #include "mechanics/dice/diceroll.h"
 
@@ -40,6 +41,10 @@ public:
     // Damage
     const DiceRoll& GetDamage() const;
     void SetDamage(const DiceRoll& damage);
+
+    // Rolls the damage dice and wraps the result with this weapon's damage type.
+    // A critical hit rolls twice as many dice (the bonus is not doubled).
+    DamageInstance RollDamage(bool critical = false) const;
 
     // Damage type
     DamageTypes GetDamageType() const;

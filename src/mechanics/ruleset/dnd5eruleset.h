@@ -33,6 +33,10 @@ public:
     //Armor
     int ArmorClass(const Character& c) const override;
 
+    //Combat
+    int AttackBonus(const Character& attacker, const Weapon& weapon) const override;
+    bool SavingThrow(const Character& c, StatType stat, int dc) const override;
+
 private:
     // Size of the die rolled for HP, per class (e.g. wizard 6, barbarian 12)
     int HitDie(CharacterClass cls) const;

@@ -5,7 +5,8 @@
 
 #include "character/characterstat.h"
 
-class Character;   // forward declaration: we only use references
+class Character;   // forward declarations: we only use references
+class Weapon;
 
 // Vereiste 2: useful and correct abstraction (explain why)
 // Ruleset verbergt HOE een regel berekend wordt (modifier, XP-tabel, armor class) en toont enkel
@@ -45,6 +46,17 @@ public:
 
     //Armor
     virtual int ArmorClass(const Character& c) const = 0;
+
+    // Combat
+    virtual int AttackBonus(const Character& attacker, const Weapon& weapon) const = 0;
+    virtual bool SavingThrow(const Character& c, StatType stat, int dc) const = 0;
+
+    // Vereiste 9: useful and correct virtual function
+    // Ook deze twee hebben een standaardimplementatie (de 5e regels: 20 is altijd raak en een
+    // critical, 1 is altijd mis) die een ruleset kan overschrijven.
+    // 'naturalRoll' is de kale d20-worp, zonder bonus.
+    virtual bool IsCriticalHit(int naturalRoll) const;
+    virtual bool AttackHits(int naturalRoll, int attackBonus, int targetArmorClass) const;
 
     //Rolling
     // Vereiste 9: useful and correct virtual function

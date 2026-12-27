@@ -27,6 +27,7 @@ public:
     bool IsHostileTo(const Character& other) const override;   // always false, see the .cpp
 
     bool IsComplete() const override;
+    bool EarnsXp() const override;   // always true: player characters collect the XP
 
 private:
     std::string backstory = "";

@@ -90,6 +90,17 @@ public:
 
     virtual bool IsComplete() const;
 
+    // Experience in a fight
+    // Vereiste 9: useful and correct virtual function
+    // Standaard doet een character niets: Enemy geeft XP als hij sneuvelt en PlayerCharacter
+    // ontvangt XP. Zo moet Encounter het exacte type niet kennen (geen dynamic_cast).
+    virtual int GetXpReward(const Ruleset& rules) const;   // XP this character is worth when defeated
+    virtual bool EarnsXp() const;                          // true if it collects XP after a fight
+
+    // Default false; only Enemy answers true. Lets Enemy::IsHostileTo recognise other enemies
+    // without a dynamic_cast.
+    virtual bool IsEnemy() const;
+
 signals:
 
     void HealthChanged(int h, int mh);

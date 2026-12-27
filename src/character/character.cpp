@@ -344,3 +344,18 @@ std::string Character::GetSummary() const
     return characterinfo.name + " (level " + std::to_string(characterinfo.level) + "), health "
            + std::to_string(characterinfo.health) + "/" + std::to_string(characterinfo.maxHealth);
 }
+
+int Character::GetXpReward(const Ruleset& /*rules*/) const
+{
+    return 0;   // only enemies are worth XP
+}
+
+bool Character::EarnsXp() const
+{
+    return false;   // only player characters collect XP
+}
+
+bool Character::IsEnemy() const
+{
+    return false;
+}

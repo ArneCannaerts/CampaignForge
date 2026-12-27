@@ -26,6 +26,10 @@ public:
     float GetResistance(DamageTypes type) const override;
     const std::unordered_map<DamageTypes, float>& GetResistances() const;
 
+    // Armor class: how much this piece adds to the wearer's armor class
+    int GetArmorClassBonus() const override;
+    void SetArmorClassBonus(int bonus);
+
     // Armor slot
     ArmorSlot GetSlot() const;
     void SetSlot(ArmorSlot slot);
@@ -46,6 +50,7 @@ public:
 
 private:
     std::unordered_map<DamageTypes, float> resistance;
+    int armorClassBonus = 0;
     ArmorSlot slot = ArmorSlot::CHEST;
     ArmorCategory category = ArmorCategory::LIGHT;
     std::unordered_map<StatType, int> requirements;
