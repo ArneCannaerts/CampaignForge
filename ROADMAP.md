@@ -195,7 +195,7 @@ The progression foundation must let a character retain their progression state w
 - [x] Add initiative and turn order.
 - [x] Add saving throws and other combat checks.
 
-## 14. Campaign editor and persistence — next milestone
+## 14. Campaign editor and persistence
 
 - [x] Build the main campaign-management workflow.
 - [x] Connect the world model to the UI.
@@ -203,11 +203,19 @@ The progression foundation must let a character retain their progression state w
 - [x] Add inventory and equipment views.
 - [x] Add campaign save/load functionality.
 - [x] Decide on a persistent data format and versioning strategy. (.cforge JSON file, no version number for now)
+- [x] Add a guided editor for standard and custom campaigns, with templates that can be edited again.
+- [x] Let players join a campaign with a new or imported character.
+- [x] Add drops with a percentage chance to enemies and places.
+- [x] Add a play screen (places, searching, resting, talking) that saves after every action.
+- [x] Add a fight screen on top of `Encounter`, with XP, level-ups and loot.
+- [ ] Let items be edited after they are added to a campaign.
+- [ ] Test the whole workflow on Windows.
 
 ## 15. Later features
 
-- [ ] Quest and objective management
-- [ ] Dialogue and encounter management
+- [x] Quest and objective management (main quest, side quests, an enemy to defeat as objective)
+- [ ] Dialogue and encounter management (NPCs can only offer quests for now)
+- [ ] Drawn map, travel and random encounters (using the travel cost and encounter chance of the biomes)
 - [ ] Spell and ability systems
 - [ ] Crafting recipes and material requirements
 - [ ] Campaign sharing and export
