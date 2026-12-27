@@ -1,4 +1,5 @@
 #include "character/npc.h"
+#include <algorithm>
 #include <stdexcept>
 
 NPC::NPC(QObject *parent)
@@ -38,6 +39,11 @@ void NPC::AddQuest(Quest& q)
         throw std::logic_error("npc is not a quest giver");
     }
     quests.push_back(&q);
+}
+
+void NPC::RemoveQuest(const Quest& q)
+{
+    quests.erase(std::remove(quests.begin(), quests.end(), &q), quests.end());
 }
 
 //role

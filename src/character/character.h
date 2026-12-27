@@ -59,6 +59,12 @@ public:
     void RemoveItem(ItemID i);
     std::unique_ptr<Item> TakeItem(ItemID id);
 
+    // Adds a copy with its own ID, so a character can have the same item twice. Returns that ID.
+    ItemID AddCopy(const Item& item);
+
+    // Uses an item on this character, and removes it when it is used up
+    void UseItem(ItemID id, const Ruleset& rules);
+
     bool Equip(ItemID id);
     bool UnEquip(ItemID id);
 

@@ -78,6 +78,20 @@ const Item* Inventory::GetItem(ItemID id) const
     return it->second.get();
 }
 
+Item* Inventory::GetItem(ItemID id)
+{
+    auto it = items.find(id);
+    return it == items.end() ? nullptr : it->second.get();
+}
+
+ItemID Inventory::NextItemID() const
+{
+    ItemID next = 1;
+    while (items.count(next) > 0)
+        ++next;
+    return next;
+}
+
 const std::unordered_map<ItemID, std::unique_ptr<Item>>& Inventory::GetItems() const
 {
     return items;

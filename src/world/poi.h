@@ -4,9 +4,11 @@
 #include "area.h"
 #include "inventory/droptable.h"
 #include <string>
+#include <vector>
 
 class Biome;
 class Character;
+class NPC;
 
 // Vereiste 8: useful and correct abstract base class
 // POI is abstract door Describe() en IsSafeToRest(). Elk soort plek (City, Castle, Dungeon)
@@ -49,8 +51,19 @@ public:
     const Biome* GetBiome() const;
 
     // Items that can be found here
-    void AddDrop(ItemID item, int chance);   // chance in percent
+    void SetDrops(const DropTable& drops);
     const DropTable& GetDrops() const;
+
+    // The NPCs who live here. They are owned elsewhere; the place only refers to them.
+    void AddResident(NPC& npc);
+    void RemoveResident(const NPC& npc);
+    const std::vector<NPC*>& GetResidents() const;
+
+    // Every character in this place: the residents, and in a dungeon also the enemies
+    virtual std::vector<Character*> GetCharacters() const;
+
+    void SetName(const std::string& name);
+    void SetCoordinates(Coordinate position);   // should stay inside the biome
 
     // True if this place refers to the character (a resident, ruler or enemy).
     // The campaign asks this before it removes a character.
@@ -64,6 +77,7 @@ private:
     Coordinate position;
     std::string name;
     DropTable drops;
+    std::vector<NPC*> residents;
 };
 
 #endif // POI_H

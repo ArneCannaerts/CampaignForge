@@ -19,6 +19,8 @@ public:
     bool Contains(ItemID item) const;
     const std::vector<ItemDrop>& GetDrops() const;
 
+    std::vector<ItemID> Roll() const;   // rolls the chance of every item, returns the ones that dropped
+
 private:
     std::vector<ItemDrop> drops;
 };

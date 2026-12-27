@@ -46,6 +46,7 @@ json SaveCampaignData(const Campaign& campaign)
     json data;
     data["name"] = campaign.GetName();
     data["desc"] = campaign.GetDescription();
+    data["custom"] = campaign.IsCustom();
     data["minPlayers"] = campaign.GetMinPlayers();
     data["maxPlayers"] = campaign.GetMaxPlayers();
     data["statMethod"] = ToString(campaign.GetStatMethod());
@@ -82,6 +83,10 @@ static int PlayerCharacterIndex(const Campaign& campaign, const Character* chara
     return -1;
 }
 
+// Written further down, but the quests need them too
+static int NpcIndex(const Campaign& campaign, const Character* npc);
+static int EnemyIndex(const Campaign& campaign, const Character* enemy);
+
 json SaveQuests(const Campaign& campaign)
 {
     json quests = json::array();
@@ -91,6 +96,10 @@ json SaveQuests(const Campaign& campaign)
         json q;
         q["title"] = i->GetTitle();
         q["description"] = i->GetDescription();
+        q["status"] = ToString(i->GetStatus());
+        const Character* target = i->GetTarget();   // -1 = no target
+        q["targetNpc"] = target != nullptr && !target->IsEnemy() ? NpcIndex(campaign, target) : -1;
+        q["targetEnemy"] = target != nullptr && target->IsEnemy() ? EnemyIndex(campaign, target) : -1;
         quests.push_back(q);
     }
     return quests;
@@ -494,11 +503,6 @@ static void SavePoiExtra(const POI& p, const Campaign& campaign, json& poi)
     {
         const City& city = static_cast<const City&>(p);
         poi["population"] = city.GetPopulation();
-
-        json residents = json::array();
-        for (const NPC* npc : city.GetResidents())
-            residents.push_back(NpcIndex(campaign, npc));
-        poi["residents"] = residents;
         break;
     }
     case POIKind::CASTLE:
@@ -550,6 +554,10 @@ json SaveMap(const Campaign& campaign)
         poi["position"] = SaveCoordinate(p->GetCoordinates());
         poi["biome"] = BiomeIndex(map, p->GetBiome());   // position in "biomes" (-1 = none)
         poi["drops"] = SaveDrops(p->GetDrops());
+        json residents = json::array();
+        for (const NPC* npc : p->GetResidents())
+            residents.push_back(NpcIndex(campaign, npc));
+        poi["residents"] = residents;
         SavePoiExtra(*p, campaign, poi);
         poisaves.push_back(poi);
     }
@@ -564,6 +572,7 @@ static json BuildSaveData(const Campaign& campaign)
     json root = SaveCampaignData(campaign);
     root["items"] = SaveCampaignItems(campaign);
     root["quests"] = SaveQuests(campaign);
+    root["mainQuest"] = QuestIndex(campaign, campaign.GetMainQuest());   // -1 = none
     root["characters"] = SaveCharacters(campaign);
     root["players"] = SavePlayers(campaign);
     root["map"] = SaveMap(campaign);
@@ -815,21 +824,25 @@ static void LoadDrops(T& target, const json& data, const Campaign& campaign)
     if (!data.contains("drops"))
         return;
 
+    DropTable table;
     for (const json& drop : data.at("drops"))
     {
         const ItemID item = drop.at("item").get<int>();
         if (campaign.GetItem(item) == nullptr)
             throw std::runtime_error("A drop uses an item that doesn't exist: " + std::to_string(item));
-        target.AddDrop(item, drop.at("chance").get<int>());
+        table.Add(item, drop.at("chance").get<int>());
     }
+    target.SetDrops(table);
 }
 
 static void LoadQuests(Campaign& campaign, const json& data)
 {
     for (const json& q : data)
     {
-        campaign.AddQuest(std::make_unique<Quest>(q.at("title").get<std::string>(),
-                                                  q.at("description").get<std::string>()));
+        Quest& quest = campaign.AddQuest(std::make_unique<Quest>(q.at("title").get<std::string>(),
+                                                                 q.at("description").get<std::string>()));
+        if (q.contains("status"))
+            quest.SetStatus(ParseEnum<QuestStatus>(q.at("status"), "quest status"));
     }
 }
 
@@ -841,6 +854,20 @@ struct LoadedCharacters
     std::vector<NPC*> npcs;
     std::vector<Enemy*> enemies;
 };
+
+// The targets come after the characters, because they point to them
+static void LoadQuestTargets(Campaign& campaign, const json& data, const LoadedCharacters& loaded)
+{
+    for (std::size_t i = 0; i < data.size(); i++)
+    {
+        const int npc = data[i].value("targetNpc", -1);
+        const int enemy = data[i].value("targetEnemy", -1);
+        if (npc != -1)
+            campaign.GetQuests()[i]->SetTarget(&PickFromList(loaded.npcs, npc, "NPC"));
+        else if (enemy != -1)
+            campaign.GetQuests()[i]->SetTarget(&PickFromList(loaded.enemies, enemy, "enemy"));
+    }
+}
 
 static LoadedCharacters LoadCharacters(Campaign& campaign, const json& data)
 {
@@ -957,18 +984,13 @@ static std::unique_ptr<POI> LoadPoi(const json& data, const std::vector<Biome*>&
     switch (ParseEnum<POIKind>(data.at("kind"), "POI"))
     {
     case POIKind::CITY:
-    {
-        auto city = std::make_unique<City>(name, position, biome, data.at("population").get<int>());
-        for (const json& number : data.at("residents"))
-            city->AddResident(PickFromList(loaded.npcs, number.get<int>(), "NPC"));
-        return city;
-    }
+        return std::make_unique<City>(name, position, biome, data.at("population").get<int>());
     case POIKind::CASTLE:
     {
         auto castle = std::make_unique<Castle>(name, position, biome, data.at("guardCount").get<int>());
         const int ruler = data.at("ruler").get<int>();
         if (ruler != -1)   // -1 = no ruler
-            castle->SetRuler(PickFromList(loaded.npcs, ruler, "NPC"));
+            castle->SetRuler(&PickFromList(loaded.npcs, ruler, "NPC"));
         return castle;
     }
     case POIKind::DUNGEON:
@@ -992,6 +1014,11 @@ static void LoadMap(Campaign& campaign, const json& data, const LoadedCharacters
     {
         POI& poi = campaign.GetMap().AddPoi(LoadPoi(p, biomes, loaded));
         LoadDrops(poi, p, campaign);
+        if (p.contains("residents"))   // older files only have it for cities
+        {
+            for (const json& number : p.at("residents"))
+                poi.AddResident(PickFromList(loaded.npcs, number.get<int>(), "NPC"));
+        }
     }
 }
 
@@ -1023,6 +1050,7 @@ std::unique_ptr<Campaign> CForgeStorage::Load(const std::filesystem::path& path)
         auto campaign = std::make_unique<Campaign>();
         campaign->SetName(root.at("name").get<std::string>());
         campaign->SetDescription(root.at("desc").get<std::string>());
+        campaign->SetCustom(root.value("custom", false));
 
         // value() uses the second value if the key is missing, so older files still open
         campaign->SetPlayerLimits(root.value("minPlayers", 1), root.value("maxPlayers", 4));
@@ -1047,7 +1075,11 @@ std::unique_ptr<Campaign> CForgeStorage::Load(const std::filesystem::path& path)
                 campaign->AddStartingItem(id.get<int>());
         }
         LoadQuests(*campaign, root.at("quests"));
+        const int mainQuest = root.value("mainQuest", -1);
+        if (mainQuest != -1)
+            campaign->SetMainQuest(campaign->GetQuests().at(mainQuest).get());
         const LoadedCharacters loaded = LoadCharacters(*campaign, root.at("characters"));
+        LoadQuestTargets(*campaign, root.at("quests"), loaded);
         LoadPlayers(*campaign, root.at("players"), loaded);
         LoadMap(*campaign, root.at("map"), loaded);
 

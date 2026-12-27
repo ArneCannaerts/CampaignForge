@@ -45,6 +45,10 @@ public:
     const std::string& GetDescription() const;
     void SetDescription(const std::string& text);
 
+    // In a custom campaign the editor also lets you make your own items and enemies
+    bool IsCustom() const;
+    void SetCustom(bool custom);
+
     //map
     Map& GetMap();
     const Map& GetMap() const;
@@ -56,7 +60,11 @@ public:
     //quests (the campaign owns every quest, others only hold a reference)
     Quest& AddQuest(std::unique_ptr<Quest> q);
     const std::vector<std::unique_ptr<Quest>>& GetQuests() const;
-    void RemoveQuest(const Quest& q);   // throws if an NPC still gives it
+    void RemoveQuest(const Quest& q);   // throws if an NPC still gives it or it is the main quest
+
+    // The quest that every player gets at the start, one of the quests above (nullptr = none)
+    const Quest* GetMainQuest() const;
+    void SetMainQuest(const Quest* q);
 
     //items (every item that exists in this campaign, drops refer to them by ID)
     Item& AddItem(std::unique_ptr<Item> i);   // the ID must be new
@@ -72,7 +80,7 @@ public:
     Enemy& CreateEnemy(CharacterRace race, CharacterClass characterClass);
     PlayerCharacter& AddPlayerCharacter(std::unique_ptr<PlayerCharacter> c);   // one that was made or imported
     const std::vector<std::unique_ptr<Character>>& GetCharacters() const;
-    void RemoveCharacter(const Character& c);   // throws if a place or player still uses it
+    void RemoveCharacter(const Character& c);   // throws if a place, player or quest still uses it
 
     //players
     Player& AddPlayer(std::unique_ptr<Player> p);
@@ -98,12 +106,14 @@ private:
     std::vector<ItemID> startingItems;   // every new character gets a copy of these
     std::string name;
     std::string description;
+    bool custom = false;
     // Vereiste 6: useful and correct object composition (explain why)
     // Object composition (owns): de Campaign is eigenaar van zijn actieve ruleset via unique_ptr.
     // Er is altijd precies een eigenaar en de ruleset wordt automatisch verwijderd met de
     // Campaign.
     std::unique_ptr<Ruleset> ruleset;
     std::vector<std::unique_ptr<Quest>> quests;
+    const Quest* mainQuest = nullptr;   // points into quests
     std::vector<std::unique_ptr<Character>> characters;
     std::vector<std::unique_ptr<Item>> items;
 

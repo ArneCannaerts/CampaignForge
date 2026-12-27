@@ -21,9 +21,9 @@ void Castle::SetGuardCount(int g)
     guardCount = g;
 }
 
-void Castle::SetRuler(NPC& npc)
+void Castle::SetRuler(NPC* npc)
 {
-    ruler = &npc;
+    ruler = npc;
 }
 
 const NPC* Castle::GetRuler() const
@@ -48,5 +48,5 @@ POIKind Castle::GetKind() const
 
 bool Castle::RefersTo(const Character& character) const
 {
-    return ruler == &character;
+    return ruler == &character || POI::RefersTo(character);
 }

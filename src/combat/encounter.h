@@ -2,6 +2,7 @@
 #define ENCOUNTER_H
 
 #include <cstddef>
+#include <string>
 #include <vector>
 
 #include "attackresult.h"
@@ -39,6 +40,13 @@ public:
     // attack bonus against the target's armor class, then rolls damage on a hit.
     AttackResult Attack(Character& attacker, Character& target, const Weapon& weapon);
 
+    // The whole attack of the current actor: once with every equipped weapon, or with bare fists
+    // without a weapon. Returns what happened, ready to show.
+    std::string AttackWithAllWeapons(Character& target);
+
+    // Somebody alive that the current actor is hostile to, picked at random (nullptr if nobody)
+    Character* PickTarget() const;
+
     // True when nobody alive is hostile to anybody else who is alive.
     bool IsFinished() const;
 
@@ -49,6 +57,7 @@ public:
 
 private:
     bool IsParticipant(const Character& character) const;
+    AttackResult RollAttack(const Character& attacker, Character& target, const Weapon& weapon) const;
     void MoveToLivingParticipant();   // from currentTurn on, wrapping and counting rounds
 
     const Ruleset* rules;                  // observes, never null

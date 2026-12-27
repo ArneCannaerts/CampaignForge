@@ -1,5 +1,6 @@
 #include "inventory/droptable.h"
 #include <stdexcept>
+#include "mechanics/dice/dice.h"
 
 void DropTable::Add(ItemID item, int chance)
 {
@@ -24,4 +25,15 @@ bool DropTable::Contains(ItemID item) const
 const std::vector<ItemDrop>& DropTable::GetDrops() const
 {
     return drops;
+}
+
+std::vector<ItemID> DropTable::Roll() const
+{
+    std::vector<ItemID> dropped;
+    for (const ItemDrop& drop : drops)
+    {
+        if (Dice::RollDice(DiceTypes::D100) <= drop.chance)
+            dropped.push_back(drop.item);
+    }
+    return dropped;
 }

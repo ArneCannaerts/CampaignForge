@@ -142,6 +142,24 @@ std::unique_ptr<Item> Character::TakeItem(ItemID id)
     return item;
 }
 
+ItemID Character::AddCopy(const Item& item)
+{
+    const ItemID id = inventory.NextItemID();
+    AddItem(item.CloneWithID(id));
+    return id;
+}
+
+void Character::UseItem(ItemID id, const Ruleset& rules)
+{
+    Item* item = inventory.GetItem(id);
+    if (item == nullptr)
+        return;
+
+    item->Use(*this, rules);
+    if (item->IsConsumed())
+        RemoveItem(id);
+}
+
 // Equipment
 bool Character::Equip(ItemID id)
 {

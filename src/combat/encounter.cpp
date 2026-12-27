@@ -141,6 +141,11 @@ AttackResult Encounter::Attack(Character& attacker, Character& target, const Wea
     if (!attacker.GetLoadout().IsEquipped(weapon.GetID()))
         throw std::invalid_argument("The attacker does not have this weapon equipped");
 
+    return RollAttack(attacker, target, weapon);
+}
+
+AttackResult Encounter::RollAttack(const Character& attacker, Character& target, const Weapon& weapon) const
+{
     AttackResult result;
 
     // d20 + attack bonus against the target's armor class; the ruleset decides what hits and what
@@ -179,6 +184,48 @@ AttackResult Encounter::Attack(Character& attacker, Character& target, const Wea
         result.description += " and " + NameOf(target) + " is defeated";
 
     return result;
+}
+
+std::string Encounter::AttackWithAllWeapons(Character& target)
+{
+    Character& attacker = CurrentActor();
+    const std::vector<ItemID> weapons = attacker.GetLoadout().GetWeapons();
+
+    if (weapons.empty())
+    {
+        Weapon fists(0);   // a new Weapon does 1d4 bludgeoning damage
+        return RollAttack(attacker, target, fists).description + " (bare hands)";
+    }
+
+    std::string text;
+    for (ItemID id : weapons)
+    {
+        if (!target.IsAlive())
+            break;   // the first weapon was enough
+
+        // The loadout only calls weapons "weapons", so the static_cast is safe
+        const Weapon& weapon = static_cast<const Weapon&>(*attacker.GetInventory().GetItem(id));
+        if (!text.empty())
+            text += "\n";
+        text += Attack(attacker, target, weapon).description + " (" + weapon.GetName() + ")";
+    }
+    return text;
+}
+
+Character* Encounter::PickTarget() const
+{
+    const Character& actor = CurrentActor();
+    std::vector<Character*> targets;
+    for (Character* c : participants)
+    {
+        if (c != &actor && c->IsAlive() && actor.IsHostileTo(*c))
+            targets.push_back(c);
+    }
+    if (targets.empty())
+        return nullptr;
+
+    // Dice only knows fixed sizes, so a d100 is wrapped around the list
+    return targets[Dice::RollDice(DiceTypes::D100) % targets.size()];
 }
 
 bool Encounter::IsFinished() const

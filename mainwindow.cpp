@@ -13,6 +13,7 @@
 #include "ui/campaignbuilderpage.h"
 #include "ui/campaignlistpage.h"
 #include "ui/playerspage.h"
+#include "ui/playpage.h"
 
 // A page with a title and buttons under each other, used by the menu and the standard/custom choice
 static QWidget* BuildButtonPage(const QString& title, const QList<QPushButton*>& buttons)
@@ -55,9 +56,9 @@ MainWindow::MainWindow(QWidget *parent)
     startPage = new CampaignListPage("Start new campaign", templates, "Play");
     editPage = new CampaignListPage("Edit campaign", templates, "Edit");
     playersPage = new PlayersPage(campaigns, SavesFolder() + "/characters");
+    playPage = new PlayPage;
     choicePage = BuildChoicePage();
     builderPage = new CampaignBuilderPage(templates);
-    wipPage = BuildWipPage();
 
     pages = new QStackedWidget(this);
     pages->addWidget(menuPage);   // the first page is the one you see at startup
@@ -65,9 +66,9 @@ MainWindow::MainWindow(QWidget *parent)
     pages->addWidget(startPage);
     pages->addWidget(editPage);
     pages->addWidget(playersPage);
+    pages->addWidget(playPage);
     pages->addWidget(choicePage);
     pages->addWidget(builderPage);
-    pages->addWidget(wipPage);
     setCentralWidget(pages);
 
     // The pages only tell what was clicked, the window decides which page comes next
@@ -75,11 +76,12 @@ MainWindow::MainWindow(QWidget *parent)
     connect(startPage, &CampaignListPage::BackClicked, this, &MainWindow::ShowMenu);
     connect(editPage, &CampaignListPage::BackClicked, this, &MainWindow::ShowMenu);
     connect(playersPage, &PlayersPage::BackClicked, this, &MainWindow::ShowMenu);
+    connect(playPage, &PlayPage::BackClicked, this, &MainWindow::ShowMenu);
     connect(builderPage, &CampaignBuilderPage::BackClicked, this, &MainWindow::ShowMenu);
 
-    connect(continuePage, &CampaignListPage::CampaignChosen, this, [this]() { ShowWip("Playing a campaign"); });
+    connect(continuePage, &CampaignListPage::CampaignChosen, this, &MainWindow::PlayCampaign);
     connect(startPage, &CampaignListPage::CampaignChosen, this, &MainWindow::PlayTemplate);
-    connect(playersPage, &PlayersPage::Started, this, [this]() { ShowWip("The campaign was saved. Playing a campaign"); });
+    connect(playersPage, &PlayersPage::Started, this, &MainWindow::PlayCampaign);
     connect(editPage, &CampaignListPage::CampaignChosen, this, &MainWindow::EditTemplate);
     connect(builderPage, &CampaignBuilderPage::Saved, this, [this]() { ShowList(editPage); });
 }
@@ -131,34 +133,11 @@ QWidget* MainWindow::BuildChoicePage()
     QPushButton* custom = new QPushButton("Custom");
     QPushButton* back = new QPushButton("Back to menu");
 
-    connect(standard, &QPushButton::clicked, this, [this]()
-    {
-        builderPage->StartNew();
-        pages->setCurrentWidget(builderPage);
-    });
-    connect(custom, &QPushButton::clicked, this, [this]() { ShowWip("Custom campaigns"); });
+    connect(standard, &QPushButton::clicked, this, [this]() { CreateTemplate(false); });
+    connect(custom, &QPushButton::clicked, this, [this]() { CreateTemplate(true); });
     connect(back, &QPushButton::clicked, this, &MainWindow::ShowMenu);
 
     return BuildButtonPage("Create campaign", {standard, custom, back});
-}
-
-QWidget* MainWindow::BuildWipPage()
-{
-    wipLabel = new QLabel;
-    wipLabel->setAlignment(Qt::AlignCenter);
-
-    QPushButton* back = new QPushButton("Back to menu");
-    back->setFixedWidth(260);
-    connect(back, &QPushButton::clicked, this, &MainWindow::ShowMenu);
-
-    QWidget* page = new QWidget;
-    QVBoxLayout* layout = new QVBoxLayout(page);
-    layout->addStretch();
-    layout->addWidget(wipLabel);
-    layout->addWidget(back, 0, Qt::AlignCenter);
-    layout->addStretch();
-
-    return page;
 }
 
 void MainWindow::ShowMenu()
@@ -172,36 +151,37 @@ void MainWindow::ShowList(CampaignListPage* page)
     pages->setCurrentWidget(page);
 }
 
-void MainWindow::ShowWip(const QString& text)
+void MainWindow::CreateTemplate(bool custom)
 {
-    wipLabel->setText(text + " (work in progress)");
-    pages->setCurrentWidget(wipPage);
+    builderPage->StartNew(custom);
+    pages->setCurrentWidget(builderPage);
 }
 
 void MainWindow::EditTemplate(const QString& path)
 {
-    try
-    {
-        builderPage->OpenTemplate(path);
-    }
-    catch (const std::runtime_error& error)   // the file was changed or removed in the meantime
-    {
-        QMessageBox::warning(this, "CampaignForge", QString::fromStdString(error.what()));
-        return;
-    }
-    pages->setCurrentWidget(builderPage);
+    OpenPage(builderPage, [&]() { builderPage->OpenTemplate(path); });
 }
 
 void MainWindow::PlayTemplate(const QString& path)
 {
+    OpenPage(playersPage, [&]() { playersPage->OpenTemplate(path); });
+}
+
+void MainWindow::PlayCampaign(const QString& path)
+{
+    OpenPage(playPage, [&]() { playPage->OpenCampaign(path); });
+}
+
+void MainWindow::OpenPage(QWidget* page, const std::function<void()>& open)
+{
     try
     {
-        playersPage->OpenTemplate(path);
+        open();
     }
     catch (const std::runtime_error& error)   // the file was changed or removed in the meantime
     {
         QMessageBox::warning(this, "CampaignForge", QString::fromStdString(error.what()));
         return;
     }
-    pages->setCurrentWidget(playersPage);
+    pages->setCurrentWidget(page);
 }

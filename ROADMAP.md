@@ -197,10 +197,10 @@ The progression foundation must let a character retain their progression state w
 
 ## 14. Campaign editor and persistence — next milestone
 
-- [ ] Build the main campaign-management workflow.
-- [ ] Connect the world model to the UI.
-- [ ] Add character and NPC management screens.
-- [ ] Add inventory and equipment views.
+- [x] Build the main campaign-management workflow.
+- [x] Connect the world model to the UI.
+- [x] Add character and NPC management screens.
+- [x] Add inventory and equipment views.
 - [x] Add campaign save/load functionality.
 - [x] Decide on a persistent data format and versioning strategy. (.cforge JSON file, no version number for now)
 

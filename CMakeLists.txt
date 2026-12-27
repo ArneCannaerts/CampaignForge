@@ -108,6 +108,9 @@ qt_add_executable(dnd
     src/ui/builderforms.h src/ui/builderforms.cpp
     src/ui/listtab.h src/ui/listtab.cpp
     src/ui/playerspage.h src/ui/playerspage.cpp
+    src/ui/playpage.h src/ui/playpage.cpp
+    src/ui/characterdialog.h src/ui/characterdialog.cpp
+    src/ui/fightdialog.h src/ui/fightdialog.cpp
     src/ui/characterform.h src/ui/characterform.cpp
     src/ui/uihelpers.h
 

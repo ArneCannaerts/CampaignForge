@@ -21,6 +21,10 @@ struct DefaultEnemy
     CharacterClass characterClass;
     float challengeRating;
     int health;
+    int strength;
+    int dexterity;
+    int intelligence;
+    std::string weapon;   // the name of a default item
 };
 const std::vector<DefaultEnemy>& DefaultEnemies();
 

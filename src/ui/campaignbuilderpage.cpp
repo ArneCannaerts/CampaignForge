@@ -30,17 +30,27 @@ CampaignBuilderPage::CampaignBuilderPage(const QString& templatesFolder, QWidget
 
     tabs = new QTabWidget;
     tabs->addTab(BuildGeneralTab(), "General");
-    tabs->addTab(BuildPlayersTab(), "Players");
     AddListTabs();
+    tabs->addTab(BuildPlayersTab(), "Players");
+    for (int i = 0; i < tabs->count(); i++)
+        tabs->setTabText(i, QString::number(i + 1) + ". " + tabs->tabText(i));
 
     QPushButton* back = new QPushButton("Back to menu");
+    previousButton = new QPushButton;
+    nextButton = new QPushButton;
     saveButton = new QPushButton;
     connect(back, &QPushButton::clicked, this, &CampaignBuilderPage::Back);
     connect(saveButton, &QPushButton::clicked, this, &CampaignBuilderPage::Save);
+    connect(previousButton, &QPushButton::clicked, this, [this]() { tabs->setCurrentIndex(tabs->currentIndex() - 1); });
+    connect(nextButton, &QPushButton::clicked, this, [this]() { tabs->setCurrentIndex(tabs->currentIndex() + 1); });
+    connect(tabs, &QTabWidget::currentChanged, this, &CampaignBuilderPage::ShowStep);
+    ShowStep();
 
     QHBoxLayout* buttons = new QHBoxLayout;
     buttons->addWidget(back);
     buttons->addStretch();
+    buttons->addWidget(previousButton);
+    buttons->addWidget(nextButton);
     buttons->addWidget(saveButton);
 
     QVBoxLayout* layout = new QVBoxLayout(this);
@@ -58,14 +68,34 @@ QWidget* CampaignBuilderPage::BuildGeneralTab()
     nameField = new QLineEdit;
     nameField->setMaxLength(100);   // the name is also used as the file name
     descriptionField = new QPlainTextEdit;
+    mainQuestField = new QComboBox;
+    QPushButton* newQuest = new QPushButton("New quest");
 
     connect(nameField, &QLineEdit::textChanged, this, [this]() { changed = true; });
     connect(descriptionField, &QPlainTextEdit::textChanged, this, [this]() { changed = true; });
+    connect(mainQuestField, &QComboBox::currentIndexChanged, this, [this](int row)
+    {
+        campaign->SetMainQuest(row > 0 ? campaign->GetQuests()[row - 1].get() : nullptr);   // row 0 is "None"
+        changed = true;
+        RefreshTabs();
+    });
+    connect(newQuest, &QPushButton::clicked, this, [this]()
+    {
+        if (!AddQuestForm(this, *campaign))
+            return;
+        campaign->SetMainQuest(campaign->GetQuests().back().get());   // made here, so meant as the main quest
+        changed = true;
+        RefreshTabs();
+    });
 
     QWidget* tab = new QWidget;
     QFormLayout* form = new QFormLayout(tab);
     form->addRow("Name", nameField);
     form->addRow("Description", descriptionField);
+    QHBoxLayout* questRow = new QHBoxLayout;
+    questRow->addWidget(mainQuestField, 1);
+    questRow->addWidget(newQuest);
+    form->addRow("Main quest", questRow);
     return tab;
 }
 
@@ -104,69 +134,22 @@ QWidget* CampaignBuilderPage::BuildPlayersTab()
 
 void CampaignBuilderPage::AddListTabs()
 {
-    // Each tab gets three functions: the text of its rows, what Add does and what Remove does
-    auto addTab = [this](const QString& name, std::function<QStringList()> getRows,
-                         std::function<bool()> add, std::function<void(int)> remove)
+    // Each tab gets its explanation and functions for its rows, Add, Remove and Details
+    auto addTab = [this](const QString& name, const QString& hint, std::function<QStringList()> getRows,
+                         std::function<bool()> add, std::function<void(int)> remove, std::function<void(int)> details)
     {
-        ListTab* tab = new ListTab(getRows, add, remove);
+        ListTab* tab = new ListTab(hint, getRows, add, remove, details);
         connect(tab, &ListTab::Changed, this, [this]()
         {
             changed = true;
-            ShowStartingItems();   // an item may have been added or removed
+            RefreshTabs();   // a form can also make things that belong on another tab
         });
         listTabs.push_back(tab);
         tabs->addTab(tab, name);
+        return tab;
     };
 
-    addTab("Items",
-        [this]()
-        {
-            QStringList rows;
-            for (const std::unique_ptr<Item>& i : campaign->GetItems())
-                rows.append(ToQt(i->GetName() + " (" + ToString(i->GetType()) + ")"));
-            return rows;
-        },
-        [this]() { return AddItemForm(this, *campaign); },
-        [this](int row) { campaign->RemoveItem(campaign->GetItems()[row]->GetID()); });
-
-    addTab("Quests",
-        [this]()
-        {
-            QStringList rows;
-            for (const std::unique_ptr<Quest>& q : campaign->GetQuests())
-                rows.append(ToQt(q->GetTitle()));
-            return rows;
-        },
-        [this]() { return AddQuestForm(this, *campaign); },
-        [this](int row) { campaign->RemoveQuest(*campaign->GetQuests()[row]); });
-
-    addTab("NPCs",
-        [this]()
-        {
-            QStringList rows;
-            for (const Character* c : GetCharacters(false))
-                rows.append(ToQt(c->GetInfo().name + " (" + static_cast<const NPC*>(c)->GetRole() + ")"));
-            return rows;
-        },
-        [this]() { return AddNpcForm(this, *campaign); },
-        [this](int row) { campaign->RemoveCharacter(*GetCharacters(false)[row]); });
-
-    addTab("Enemies",
-        [this]()
-        {
-            QStringList rows;
-            for (const Character* c : GetCharacters(true))
-            {
-                const Enemy* enemy = static_cast<const Enemy*>(c);
-                rows.append(ToQt(c->GetInfo().name) + " (challenge " + QString::number(enemy->GetChallangeRating())
-                            + ", " + QString::number(enemy->GetDrops().GetDrops().size()) + " drops)");
-            }
-            return rows;
-        },
-        [this]() { return AddEnemyForm(this, *campaign); },
-        [this](int row) { campaign->RemoveCharacter(*GetCharacters(true)[row]); });
-
-    addTab("Biomes",
+    ListTab* biomes = addTab("Biomes", "The areas of your map, such as a forest or a desert. Every place lies in a biome, so start here.",
         [this]()
         {
             QStringList rows;
@@ -175,38 +158,101 @@ void CampaignBuilderPage::AddListTabs()
             return rows;
         },
         [this]() { return AddBiomeForm(this, *campaign); },
-        [this](int row) { campaign->GetMap().RemoveBiome(*campaign->GetMap().GetBiomes()[row]); });
+        [this](int row) { campaign->GetMap().RemoveBiome(*campaign->GetMap().GetBiomes()[row]); },
+        [this](int row) { BiomeDetailsForm(this, *campaign->GetMap().GetBiomes()[row]); });
 
-    addTab("Places",
+    ListTab* places = addTab("Places", "The cities, castles and dungeons in your biomes. In the details you add NPCs, enemies and items.",
         [this]()
         {
             QStringList rows;
             for (const std::unique_ptr<POI>& p : campaign->GetMap().GetPois())
-                rows.append(ToQt(p->GetName() + " (" + ToString(p->GetKind()) + "): " + p->Describe()));
+                rows.append(ToQt(p->GetName() + " (" + ToString(p->GetKind()) + "): " + p->Describe()) + " NPCs: "
+                            + QString::number(p->GetResidents().size()));
             return rows;
         },
         [this]() { return AddPoiForm(this, *campaign); },
-        [this](int row) { campaign->GetMap().RemovePoi(*campaign->GetMap().GetPois()[row]); });
+        [this](int row) { campaign->GetMap().RemovePoi(*campaign->GetMap().GetPois()[row]); },
+        [this](int row) { PoiDetailsForm(this, *campaign, *campaign->GetMap().GetPois()[row]); });
+    places->SetNeeds([this]() { return campaign->GetMap().GetBiomes().empty(); },
+                     "A place needs a biome to lie in.", "Create a biome first",
+                     [this, biomes]() { tabs->setCurrentWidget(biomes); });
+
+    addTab("NPCs", "Everyone in your campaign who isn't a player or an enemy. In the details you choose their quests.",
+        [this]()
+        {
+            QStringList rows;
+            for (const Character* c : GetCharacters(*campaign, false))
+                rows.append(ToQt(c->GetInfo().name + " (" + static_cast<const NPC*>(c)->GetRole() + ")"));
+            return rows;
+        },
+        [this]() { return AddNpcForm(this, *campaign); },
+        [this](int row) { campaign->RemoveCharacter(*GetCharacters(*campaign, false)[row]); },
+        [this](int row) { NpcDetailsForm(this, *campaign, static_cast<NPC&>(*GetCharacters(*campaign, false)[row])); });
+
+    addTab("Enemies", "Who the players fight. In the details you choose what they drop.",
+        [this]()
+        {
+            QStringList rows;
+            for (const Character* c : GetCharacters(*campaign, true))
+            {
+                const Enemy* enemy = static_cast<const Enemy*>(c);
+                rows.append(ToQt(c->GetInfo().name) + " (challenge " + QString::number(enemy->GetChallangeRating())
+                            + ", " + QString::number(enemy->GetDrops().GetDrops().size()) + " drops)");
+            }
+            return rows;
+        },
+        [this]() { return AddEnemyForm(this, *campaign); },
+        [this](int row) { campaign->RemoveCharacter(*GetCharacters(*campaign, true)[row]); },
+        [this](int row) { EnemyDetailsForm(this, *campaign, static_cast<Enemy&>(*GetCharacters(*campaign, true)[row])); });
+
+    addTab("Quests", "The quests in your campaign. NPCs give them to the players. You choose the main quest in General.",
+        [this]()
+        {
+            QStringList rows;
+            for (const std::unique_ptr<Quest>& q : campaign->GetQuests())
+                rows.append(ToQt(q->GetTitle()) + (q.get() == campaign->GetMainQuest() ? " (main quest)" : ""));
+            return rows;
+        },
+        [this]() { return AddQuestForm(this, *campaign); },
+        [this](int row) { campaign->RemoveQuest(*campaign->GetQuests()[row]); },
+        [this](int row) { QuestDetailsForm(this, *campaign, *campaign->GetQuests()[row]); });
+
+    addTab("Items", "The items in your campaign. Places and enemies can drop them, and new characters can start with them.",
+        [this]()
+        {
+            QStringList rows;
+            for (const std::unique_ptr<Item>& i : campaign->GetItems())
+                rows.append(ToQt(i->GetName() + " (" + ToString(i->GetType()) + ")"));
+            return rows;
+        },
+        [this]() { return AddItemForm(this, *campaign); },
+        [this](int row) { campaign->RemoveItem(campaign->GetItems()[row]->GetID()); },
+        nullptr);
 }
 
-std::vector<Character*> CampaignBuilderPage::GetCharacters(bool enemies) const
+void CampaignBuilderPage::ShowStep()
 {
-    std::vector<Character*> result;
-    for (const std::unique_ptr<Character>& c : campaign->GetCharacters())
-    {
-        if (c->EarnsXp())
-            continue;   // a player character
-        if (c->IsEnemy() == enemies)
-            result.push_back(c.get());
-    }
-    return result;
+    const int step = tabs->currentIndex();
+    previousButton->setVisible(step > 0);
+    nextButton->setVisible(step < tabs->count() - 1);
+    previousButton->setText("Previous");
+    nextButton->setText("Next: " + tabs->tabText(step + 1));
+}
+
+void CampaignBuilderPage::RefreshTabs()
+{
+    for (ListTab* tab : listTabs)
+        tab->Refresh();
+    ShowMainQuest();
+    ShowStartingItems();
 }
 
 // ---- Opening and saving ----
 
-void CampaignBuilderPage::StartNew()
+void CampaignBuilderPage::StartNew(bool custom)
 {
     campaign = std::make_unique<Campaign>();
+    campaign->SetCustom(custom);
     path.clear();
     title->setText("Create campaign");
     saveButton->setText("Create campaign");
@@ -229,12 +275,24 @@ void CampaignBuilderPage::ShowCampaign()
     minPlayersField->setValue(campaign->GetMinPlayers());
     maxPlayersField->setValue(campaign->GetMaxPlayers());
     statMethodField->setCurrentIndex(static_cast<int>(campaign->GetStatMethod()));
-    ShowStartingItems();
-    for (ListTab* tab : listTabs)
-        tab->Refresh();
+    RefreshTabs();
 
     tabs->setCurrentIndex(0);
     changed = false;   // filling in the fields is not a change by the user
+}
+
+void CampaignBuilderPage::ShowMainQuest()
+{
+    mainQuestField->blockSignals(true);   // filling the list isn't the same as choosing
+    mainQuestField->clear();
+    mainQuestField->addItem("None");
+    for (const std::unique_ptr<Quest>& q : campaign->GetQuests())
+    {
+        mainQuestField->addItem(ToQt(q->GetTitle()));
+        if (q.get() == campaign->GetMainQuest())
+            mainQuestField->setCurrentIndex(mainQuestField->count() - 1);
+    }
+    mainQuestField->blockSignals(false);
 }
 
 void CampaignBuilderPage::ShowStartingItems()

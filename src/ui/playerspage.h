@@ -46,6 +46,7 @@ private:
     std::vector<std::unique_ptr<PlayerCharacter>> characters;
 
     QLabel* title = nullptr;
+    QLabel* mainQuest = nullptr;
     QLabel* count = nullptr;
     QListWidget* list = nullptr;
     QPushButton* createButton = nullptr;

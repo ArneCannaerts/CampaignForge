@@ -34,7 +34,7 @@ public:
     // wordt zo automatisch het consumable-gedrag uitgevoerd (uses verminderen). 'override' laat
     // de compiler controleren dat de signatuur klopt.
     void Use(Character& target, const Ruleset& rules) override;
-    bool IsConsumed() const;
+    bool IsConsumed() const override;
 
     // Summary
     std::string GetSummary() const override;

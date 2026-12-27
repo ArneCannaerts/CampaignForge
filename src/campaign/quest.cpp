@@ -14,3 +14,33 @@ const std::string& Quest::GetDescription() const
 {
     return description;
 }
+
+void Quest::SetTitle(const std::string& t)
+{
+    title = t;
+}
+
+void Quest::SetDescription(const std::string& d)
+{
+    description = d;
+}
+
+QuestStatus Quest::GetStatus() const
+{
+    return status;
+}
+
+void Quest::SetStatus(QuestStatus s)
+{
+    status = s;
+}
+
+const Character* Quest::GetTarget() const
+{
+    return target;
+}
+
+void Quest::SetTarget(const Character* t)
+{
+    target = t;
+}

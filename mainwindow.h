@@ -2,6 +2,7 @@
 #define MAINWINDOW_H
 
 #include <QMainWindow>
+#include <functional>
 #include <QString>
 
 QT_BEGIN_NAMESPACE
@@ -13,7 +14,7 @@ QT_END_NAMESPACE
 class CampaignBuilderPage;
 class CampaignListPage;
 class PlayersPage;
-class QLabel;
+class PlayPage;
 class QStackedWidget;
 
 class MainWindow : public QMainWindow
@@ -32,13 +33,16 @@ private:
     // Each of these builds one page of the stack
     QWidget* BuildMenuPage();
     QWidget* BuildChoicePage();   // standard or custom campaign
-    QWidget* BuildWipPage();
 
     void ShowMenu();
     void ShowList(CampaignListPage* page);
-    void ShowWip(const QString& text);   // for the parts that don't exist yet
+    void CreateTemplate(bool custom);
     void EditTemplate(const QString& path);
     void PlayTemplate(const QString& path);
+    void PlayCampaign(const QString& path);
+
+    // Shows the page if 'open' could read the file, otherwise shows what is wrong
+    void OpenPage(QWidget* page, const std::function<void()>& open);
 
     Ui::MainWindow *ui;
 
@@ -48,9 +52,8 @@ private:
     CampaignListPage* startPage = nullptr;      // templates to play
     CampaignListPage* editPage = nullptr;       // templates to edit
     PlayersPage* playersPage = nullptr;         // every player makes a character
+    PlayPage* playPage = nullptr;               // playing a campaign
     QWidget* choicePage = nullptr;
     CampaignBuilderPage* builderPage = nullptr;
-    QWidget* wipPage = nullptr;
-    QLabel* wipLabel = nullptr;
 };
 #endif // MAINWINDOW_H

@@ -56,6 +56,7 @@ public:
     // Virtuele functie met een lege standaardimplementatie: een Material of Weapon doet bij
     // gebruik niets, maar Consumable overschrijft ze (verlaagt het aantal uses).
     virtual void Use(Character& target, const Ruleset& rules);
+    virtual bool IsConsumed() const;   // true when it is used up and should disappear
 
     void SetName(const std::string& n);
     const std::string& GetName() const;
@@ -91,6 +92,7 @@ public:
 
     // Makes a copy of the real type (Weapon, Armor, ...). Every character gets its own copy of an item.
     virtual std::unique_ptr<Item> Clone() const = 0;
+    std::unique_ptr<Item> CloneWithID(ItemID newId) const;   // so one inventory can hold it twice
 
 // Vereiste 3: useful and correct encapsulation (explain why)
 // Encapsulatie: naam, gewicht, waarde en ID zijn private. Het ID wordt enkel in de constructor
@@ -101,7 +103,7 @@ private:
     std::string description;
     float weight = 0.0f;
     float value = 0.0f;
-    ItemID id;   // set once by the constructor, never changes
+    ItemID id;   // set by the constructor, only a new copy can get another one
 };
 
 #endif // ITEM_H

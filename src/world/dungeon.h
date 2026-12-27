@@ -16,7 +16,9 @@ public:
 
     // Enemies are owned elsewhere; the dungeon only refers to them.
     void AddEnemy(Enemy& enemy);
+    void RemoveEnemy(const Enemy& enemy);
     const std::vector<Enemy*>& GetEnemies() const;
+    std::vector<Character*> GetCharacters() const override;
 
     std::string Describe() const override;
     bool IsSafeToRest() const override;
@@ -24,6 +26,8 @@ public:
     bool RefersTo(const Character& character) const override;
 
 private:
+    int CountLivingEnemies() const;
+
     int difficulty = 1;
     std::vector<Enemy*> enemies;
 };

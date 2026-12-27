@@ -33,6 +33,7 @@ static const std::vector<WeaponOption> WEAPONS = {
     {"Mace",         {1, DiceTypes::D6},  DamageTypes::BLUDGEONING, WeaponCategory::MELEE,  5,   false, false, 4,  5},
     {"Shortbow",     {1, DiceTypes::D6},  DamageTypes::PIERCING,    WeaponCategory::RANGED, 80,  true,  false, 2,  25},
     {"Longbow",      {1, DiceTypes::D8},  DamageTypes::PIERCING,    WeaponCategory::RANGED, 150, true,  false, 2,  50},
+    {"Fire wand",    {1, DiceTypes::D10}, DamageTypes::FIRE,        WeaponCategory::MAGIC,  120, false, false, 1,  100},
 };
 
 struct ArmorOption
@@ -190,20 +191,20 @@ std::unique_ptr<Item> CreateDefaultItem(const std::string& name, ItemID id)
 
 const std::vector<DefaultEnemy>& DefaultEnemies()
 {
-    // Challenge rating and health come from the 5e rules
+    // Name, race, class, challenge rating, health, STR, DEX, INT and weapon, based on the 5e rules
     static const std::vector<DefaultEnemy> enemies = {
-        {"Bandit",         CharacterRace::HUMAN,    CharacterClass::ROGUE,     0.125f, 11},
-        {"Cultist",        CharacterRace::HUMAN,    CharacterClass::CLERIC,    0.125f, 9},
-        {"Drow",           CharacterRace::ELF,      CharacterClass::RANGER,    0.25f,  13},
-        {"Orc",            CharacterRace::HALF_ORC, CharacterClass::BARBARIAN, 0.5f,   15},
-        {"Thug",           CharacterRace::HUMAN,    CharacterClass::FIGHTER,   0.5f,   32},
-        {"Duergar",        CharacterRace::DWARF,    CharacterClass::FIGHTER,   1.0f,   26},
-        {"Bandit captain", CharacterRace::HUMAN,    CharacterClass::ROGUE,     2.0f,   65},
-        {"Berserker",      CharacterRace::HUMAN,    CharacterClass::BARBARIAN, 2.0f,   67},
-        {"Gladiator",      CharacterRace::HUMAN,    CharacterClass::FIGHTER,   5.0f,   112},
-        {"Mage",           CharacterRace::HUMAN,    CharacterClass::WIZARD,    6.0f,   40},
-        {"Assassin",       CharacterRace::HUMAN,    CharacterClass::ROGUE,     8.0f,   78},
-        {"Archmage",       CharacterRace::HUMAN,    CharacterClass::WIZARD,    12.0f,  99},
+        {"Bandit",         CharacterRace::HUMAN,    CharacterClass::ROGUE,     0.125f, 11, 11, 12, 10, "Shortsword"},
+        {"Cultist",        CharacterRace::HUMAN,    CharacterClass::CLERIC,    0.125f, 9, 11, 12, 10, "Dagger"},
+        {"Drow",           CharacterRace::ELF,      CharacterClass::RANGER,    0.25f,  13, 10, 14, 11, "Shortsword"},
+        {"Orc",            CharacterRace::HALF_ORC, CharacterClass::BARBARIAN, 0.5f,   15, 16, 12, 7, "Greataxe"},
+        {"Thug",           CharacterRace::HUMAN,    CharacterClass::FIGHTER,   0.5f,   32, 15, 11, 10, "Mace"},
+        {"Duergar",        CharacterRace::DWARF,    CharacterClass::FIGHTER,   1.0f,   26, 14, 11, 11, "Mace"},
+        {"Bandit captain", CharacterRace::HUMAN,    CharacterClass::ROGUE,     2.0f,   65, 15, 16, 14, "Longsword"},
+        {"Berserker",      CharacterRace::HUMAN,    CharacterClass::BARBARIAN, 2.0f,   67, 16, 12, 9, "Greataxe"},
+        {"Gladiator",      CharacterRace::HUMAN,    CharacterClass::FIGHTER,   5.0f,   112, 18, 15, 10, "Longsword"},
+        {"Mage",           CharacterRace::HUMAN,    CharacterClass::WIZARD,    6.0f,   40, 9, 14, 17, "Fire wand"},
+        {"Assassin",       CharacterRace::HUMAN,    CharacterClass::ROGUE,     8.0f,   78, 11, 16, 13, "Shortsword"},
+        {"Archmage",       CharacterRace::HUMAN,    CharacterClass::WIZARD,    12.0f,  99, 10, 14, 20, "Fire wand"},
     };
     return enemies;
 }

@@ -157,7 +157,7 @@ std::unique_ptr<PlayerCharacter> CreateCharacterForm(QWidget* parent, const Camp
         // 5e: you can carry 15 pounds for every point of strength
         c->SetMaxWeight(15.0f * c->GetStat(StatType::STRENGTH));
         for (ItemID id : campaign.GetStartingItems())
-            c->AddItem(campaign.GetItem(id)->Clone());
+            c->Equip(c->AddCopy(*campaign.GetItem(id)));   // does nothing if it can't be worn or held
 
         result = std::move(c);
         dialog.accept();

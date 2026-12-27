@@ -21,6 +21,8 @@ public:
     [[nodiscard]] std::unique_ptr<Item> TakeItem(ItemID id);   // caller becomes the owner
 
     const Item* GetItem(ItemID id) const;
+    Item* GetItem(ItemID id);
+    ItemID NextItemID() const;   // an ID that is still free in this inventory
     const std::unordered_map<ItemID, std::unique_ptr<Item>>& GetItems() const;   // read-only view of everything in the bag
 
 private:

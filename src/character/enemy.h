@@ -30,7 +30,7 @@ public:
     const std::set<DamageTypes>& GetImmunities() const;
 
     //drops (items the enemy can leave behind when it is defeated)
-    void AddDrop(ItemID item, int chance);   // chance in percent
+    void SetDrops(const DropTable& drops);
     const DropTable& GetDrops() const;
 
     //hostility

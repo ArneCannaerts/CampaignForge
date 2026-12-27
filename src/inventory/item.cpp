@@ -1,4 +1,5 @@
 #include "item.h"
+#include <sstream>
 #include <stdexcept>
 
 Item::Item(ItemID id)
@@ -10,6 +11,18 @@ void Item::Use(Character& /*target*/, const Ruleset& /*rules*/)
 {
 }
 
+bool Item::IsConsumed() const
+{
+    return false;
+}
+
+std::unique_ptr<Item> Item::CloneWithID(ItemID newId) const
+{
+    std::unique_ptr<Item> copy = Clone();
+    copy->id = newId;
+    return copy;
+}
+
 bool Item::IsEquippable() const
 {
     return false;
@@ -17,8 +30,11 @@ bool Item::IsEquippable() const
 
 std::string Item::GetSummary() const
 {
-    return name + " (weight " + std::to_string(weight) + ", value " + std::to_string(value) + "): "
-           + description;
+    std::ostringstream summary;   // writes 1.5 instead of the 1.500000 of std::to_string
+    summary << name << " (weight " << weight << ", value " << value << ")";
+    if (!description.empty())
+        summary << ": " << description;
+    return summary.str();
 }
 
 void Item::SetName(const std::string& n)

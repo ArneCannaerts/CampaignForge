@@ -85,9 +85,9 @@ bool Enemy::IsEnemy() const
     return true;
 }
 
-void Enemy::AddDrop(ItemID item, int chance)
+void Enemy::SetDrops(const DropTable& d)
 {
-    drops.Add(item, chance);
+    drops = d;
 }
 
 const DropTable& Enemy::GetDrops() const

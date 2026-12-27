@@ -235,8 +235,21 @@ PlayerCharacter& Campaign::AddPlayerCharacter(std::unique_ptr<PlayerCharacter> c
 
 // Removing: other objects point at quests, characters and items without owning them.
 // Each function first checks that nobody does, so a pointer or ID can never be left behind.
+const Quest* Campaign::GetMainQuest() const
+{
+    return mainQuest;
+}
+
+void Campaign::SetMainQuest(const Quest* q)
+{
+    mainQuest = q;
+}
+
 void Campaign::RemoveQuest(const Quest& q)
 {
+    if (mainQuest == &q)
+        throw std::logic_error("This is still the main quest");
+
     for (const std::unique_ptr<Character>& c : characters)
     {
         if (c->IsEnemy() || c->EarnsXp())
@@ -262,6 +275,11 @@ void Campaign::RemoveCharacter(const Character& c)
     {
         if (p->GetCharacter() == &c)
             throw std::logic_error("A player still plays this character");
+    }
+    for (const std::unique_ptr<Quest>& q : quests)
+    {
+        if (q->GetTarget() == &c)
+            throw std::logic_error("The quest " + q->GetTitle() + " is about this character");
     }
     characters.erase(std::remove_if(characters.begin(), characters.end(),
                                     [&c](const std::unique_ptr<Character>& own) { return own.get() == &c; }),
@@ -317,4 +335,14 @@ void Campaign::RemoveStartingItem(ItemID id)
 const std::vector<ItemID>& Campaign::GetStartingItems() const
 {
     return startingItems;
+}
+
+bool Campaign::IsCustom() const
+{
+    return custom;
+}
+
+void Campaign::SetCustom(bool c)
+{
+    custom = c;
 }

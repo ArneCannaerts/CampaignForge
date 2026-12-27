@@ -2,11 +2,17 @@
 #include <stdexcept>
 
 Biome::Biome(const std::string& name, Area area)
-    : name{name}
-    , area{area}
+    : area{area}
 {
-    if (name.empty())
+    SetName(name);
+}
+
+void Biome::SetName(const std::string& n)
+{
+    if (n.empty())
         throw std::invalid_argument("A biome needs a name");
+
+    name = n;
 }
 
 const std::string& Biome::GetName() const

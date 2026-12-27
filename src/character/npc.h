@@ -22,6 +22,7 @@ public:
     bool HasQuest() const;
     const std::vector<Quest*>& GetQuests() const;
     void AddQuest(Quest& q);
+    void RemoveQuest(const Quest& q);
 
     //role
     const std::string& GetRole() const;

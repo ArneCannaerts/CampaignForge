@@ -10,6 +10,7 @@
 #include <stdexcept>
 
 #include "campaign/campaign.h"
+#include "campaign/quest.h"
 #include "persistence/cforgestorage.h"
 #include "ui/characterform.h"
 #include "ui/uihelpers.h"
@@ -20,6 +21,9 @@ PlayersPage::PlayersPage(const QString& campaignsFolder, const QString& characte
     : QWidget(parent), campaignsFolder(campaignsFolder), charactersFolder(charactersFolder)
 {
     title = MakeTitle("");
+    mainQuest = new QLabel;
+    mainQuest->setTextFormat(Qt::PlainText);
+    mainQuest->setWordWrap(true);
     count = new QLabel;
     list = new QListWidget;
 
@@ -51,6 +55,7 @@ PlayersPage::PlayersPage(const QString& campaignsFolder, const QString& characte
 
     QVBoxLayout* layout = new QVBoxLayout(this);
     layout->addWidget(title);
+    layout->addWidget(mainQuest);
     layout->addWidget(count);
     layout->addWidget(list);
     layout->addLayout(playerButtons);
@@ -64,6 +69,11 @@ void PlayersPage::OpenTemplate(const QString& path)
     campaign = CForgeStorage().Load(ToPath(path));
     characters.clear();
     title->setText(ToQt(campaign->GetName()));
+
+    const Quest* quest = campaign->GetMainQuest();
+    mainQuest->setVisible(quest != nullptr);
+    if (quest != nullptr)
+        mainQuest->setText("Main quest: " + ToQt(quest->GetTitle()) + "\n" + ToQt(quest->GetDescription()));
     ShowPlayers();
 }
 

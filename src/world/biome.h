@@ -48,6 +48,7 @@ public:
     virtual ~Biome() = default;
 
     const std::string& GetName() const;
+    void SetName(const std::string& name);   // must not be empty
     const Area& GetArea() const;
 
     virtual float TravelCostMultiplier() const = 0;

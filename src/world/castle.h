@@ -14,7 +14,7 @@ public:
     void SetGuardCount(int guardCount);   // not negative
 
     // The ruler is owned elsewhere; the castle only refers to them.
-    void SetRuler(NPC& npc);
+    void SetRuler(NPC* npc);   // nullptr = no ruler
     const NPC* GetRuler() const;
 
     std::string Describe() const override;
