@@ -41,3 +41,8 @@ bool City::IsSafeToRest() const
 {
     return true;
 }
+
+POIKind City::GetKind() const
+{
+    return POIKind::CITY;
+}

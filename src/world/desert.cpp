@@ -29,3 +29,8 @@ float Desert::EncounterChance() const
 {
     return 0.1f + (dayTemperature - 20) / 500.0f;
 }
+
+BiomeKind Desert::GetKind() const
+{
+    return BiomeKind::DESERT;
+}

@@ -52,6 +52,7 @@ public:
     // Inventory
     const Inventory& GetInventory() const;
     const Loadout& GetLoadout() const;
+    void SetMaxWeight(float w);   // how much the inventory may carry (not negative)
 
     bool AddItem(std::unique_ptr<Item> i);
     bool AddItem(std::vector<std::unique_ptr<Item>> i);
@@ -65,6 +66,7 @@ public:
     // Read-only: changes go through the validated setters below
     const CharacterInfo& GetInfo() const;
     void SetName(const std::string& name);   // must not be empty
+    void SetAge(int age);                    // not negative
     virtual std::string GetSummary() const = 0;
 
     // Health

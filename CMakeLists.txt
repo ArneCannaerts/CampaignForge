@@ -99,18 +99,14 @@ qt_add_executable(dnd
     src/character/loadout.h src/character/loadout.cpp
     src/combat/encounter.h src/combat/encounter.cpp
     src/combat/attackresult.h
-
-
-
-
-
-
-
+    src/persistence/campaignstorage.h src/persistence/campaignstorage.cpp
+    src/persistence/cforgestorage.h src/persistence/cforgestorage.cpp
 )
 
 # Include directories
 target_include_directories(dnd PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/third_party   # nlohmann/json (single header, MIT license)
 )
 
 # Qt libraries

@@ -3,6 +3,7 @@
 
 #include <array>
 #include <cstddef>
+#include <string>
 
 enum class StatType
 {
@@ -14,6 +15,21 @@ enum class StatType
     CHARISMA,
     COUNT
 };
+
+inline std::string ToString(StatType value)
+{
+    switch (value)
+    {
+    case StatType::STRENGTH: return "Strength";
+    case StatType::DEXTERITY: return "Dexterity";
+    case StatType::CONSTITUTION: return "Constitution";
+    case StatType::INTELLIGENCE: return "Intelligence";
+    case StatType::WISDOM: return "Wisdom";
+    case StatType::CHARISMA: return "Charisma";
+    case StatType::COUNT: return "Unknown";
+    }
+    return "Unknown";
+}
 
 class CharacterStat
 {

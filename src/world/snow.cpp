@@ -30,3 +30,8 @@ float Snow::EncounterChance() const
 {
     return 0.1f;
 }
+
+BiomeKind Snow::GetKind() const
+{
+    return BiomeKind::SNOW;
+}

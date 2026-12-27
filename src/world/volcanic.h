@@ -13,6 +13,7 @@ public:
 
     float TravelCostMultiplier() const override;
     float EncounterChance() const override;
+    BiomeKind GetKind() const override;
 
 private:
     float activity = 0.3f;

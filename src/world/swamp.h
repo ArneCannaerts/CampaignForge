@@ -13,6 +13,7 @@ public:
 
     float TravelCostMultiplier() const override;
     float EncounterChance() const override;
+    BiomeKind GetKind() const override;
 
 private:
     float waterLevel = 0.5f;

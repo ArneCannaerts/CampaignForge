@@ -154,6 +154,17 @@ std::vector<std::optional<ItemID>> Loadout::GetArmor() const
     return worn;
 }
 
+std::vector<ItemID> Loadout::GetWeapons() const
+{
+    std::vector<ItemID> weapons;
+    for (const HandUse& h : handItems)
+    {
+        if (h.isWeapon)
+            weapons.push_back(h.id);
+    }
+    return weapons;
+}
+
 int Loadout::HandsUsed() const
 {
     int total = 0;

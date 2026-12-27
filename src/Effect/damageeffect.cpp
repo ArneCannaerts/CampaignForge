@@ -20,3 +20,18 @@ std::string DamageEffect::Describe() const
 {
     return "Deals " + roll.ToString() + " " + ToString(type) + " damage";
 }
+
+EffectKind DamageEffect::GetKind() const
+{
+    return EffectKind::DAMAGE;
+}
+
+const DiceRoll& DamageEffect::GetRoll() const
+{
+    return roll;
+}
+
+DamageTypes DamageEffect::GetDamageType() const
+{
+    return type;
+}

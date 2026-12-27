@@ -29,3 +29,8 @@ float Plains::EncounterChance() const
 {
     return 0.08f;
 }
+
+BiomeKind Plains::GetKind() const
+{
+    return BiomeKind::PLAINS;
+}

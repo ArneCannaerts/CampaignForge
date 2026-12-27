@@ -30,3 +30,8 @@ float Coast::EncounterChance() const
 {
     return 0.1f;
 }
+
+BiomeKind Coast::GetKind() const
+{
+    return BiomeKind::COAST;
+}

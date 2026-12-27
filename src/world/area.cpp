@@ -30,3 +30,13 @@ int Area::GetHeight() const
 {
     return topLeft.y - bottomRight.y;
 }
+
+Coordinate Area::GetTopLeft() const
+{
+    return topLeft;
+}
+
+Coordinate Area::GetBottomRight() const
+{
+    return bottomRight;
+}

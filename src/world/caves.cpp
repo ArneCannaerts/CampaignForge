@@ -30,3 +30,8 @@ float Caves::EncounterChance() const
 {
     return 0.25f + 0.15f * std::min(depth, 500) / 500.0f;
 }
+
+BiomeKind Caves::GetKind() const
+{
+    return BiomeKind::CAVES;
+}

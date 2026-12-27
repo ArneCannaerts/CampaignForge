@@ -8,6 +8,40 @@
 // Biome is abstract door de pure virtuele functies TravelCostMultiplier() en EncounterChance().
 // Elk soort biome (Forest, Mountains, ...) berekent die zelf, een algemene 'Biome' zonder eigen
 // waarden bestaat niet.
+// Which kind of biome this is. Saving a campaign needs it to know which fields to write and which
+// class to create again when loading.
+enum class BiomeKind
+{
+    FOREST,
+    MOUNTAINS,
+    CAVES,
+    JUNGLE,
+    DESERT,
+    SNOW,
+    PLAINS,
+    SWAMP,
+    COAST,
+    VOLCANIC
+};
+
+inline std::string ToString(BiomeKind value)
+{
+    switch (value)
+    {
+    case BiomeKind::FOREST: return "Forest";
+    case BiomeKind::MOUNTAINS: return "Mountains";
+    case BiomeKind::CAVES: return "Caves";
+    case BiomeKind::JUNGLE: return "Jungle";
+    case BiomeKind::DESERT: return "Desert";
+    case BiomeKind::SNOW: return "Snow";
+    case BiomeKind::PLAINS: return "Plains";
+    case BiomeKind::SWAMP: return "Swamp";
+    case BiomeKind::COAST: return "Coast";
+    case BiomeKind::VOLCANIC: return "Volcanic";
+    }
+    return "Unknown";
+}
+
 class Biome
 {
 public:
@@ -18,6 +52,7 @@ public:
 
     virtual float TravelCostMultiplier() const = 0;
     virtual float EncounterChance() const = 0;
+    virtual BiomeKind GetKind() const = 0;
 
 protected:
     // Vereiste 10: no mistake in object-oriented programming

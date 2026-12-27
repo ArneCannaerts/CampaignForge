@@ -29,3 +29,8 @@ float Swamp::EncounterChance() const
 {
     return 0.2f + 0.1f * waterLevel;
 }
+
+BiomeKind Swamp::GetKind() const
+{
+    return BiomeKind::SWAMP;
+}

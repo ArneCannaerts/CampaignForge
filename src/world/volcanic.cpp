@@ -29,3 +29,8 @@ float Volcanic::EncounterChance() const
 {
     return 0.2f + 0.2f * activity;
 }
+
+BiomeKind Volcanic::GetKind() const
+{
+    return BiomeKind::VOLCANIC;
+}

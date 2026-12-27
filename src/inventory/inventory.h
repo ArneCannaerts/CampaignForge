@@ -21,6 +21,7 @@ public:
     [[nodiscard]] std::unique_ptr<Item> TakeItem(ItemID id);   // caller becomes the owner
 
     const Item* GetItem(ItemID id) const;
+    const std::unordered_map<ItemID, std::unique_ptr<Item>>& GetItems() const;   // read-only view of everything in the bag
 
 private:
     // Vereiste 5: useful and correct polymorphism (explain why)

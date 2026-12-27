@@ -26,6 +26,7 @@ public:
 
     // Effects (the consumable owns them)
     void AddEffect(std::unique_ptr<Effect> effect);
+    const std::vector<std::unique_ptr<Effect>>& GetEffects() const;
 
     // Consumption
     // Vereiste 9: useful and correct virtual function

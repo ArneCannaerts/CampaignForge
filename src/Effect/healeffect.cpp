@@ -19,3 +19,13 @@ std::string HealEffect::Describe() const
 {
     return "Heals " + roll.ToString();
 }
+
+EffectKind HealEffect::GetKind() const
+{
+    return EffectKind::HEAL;
+}
+
+const DiceRoll& HealEffect::GetRoll() const
+{
+    return roll;
+}

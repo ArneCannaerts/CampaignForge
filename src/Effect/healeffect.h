@@ -12,6 +12,9 @@ public:
     void Apply(Character& target, const Ruleset& rules) const override;
 
     std::string Describe() const override;
+    EffectKind GetKind() const override;
+
+    const DiceRoll& GetRoll() const;
 
 private:
     DiceRoll roll;

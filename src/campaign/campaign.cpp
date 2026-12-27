@@ -11,6 +11,41 @@ Campaign::Campaign(QObject *parent)
 
 Campaign::~Campaign() = default;
 
+//name and description
+const std::string& Campaign::GetName() const
+{
+    return name;
+}
+
+void Campaign::SetName(const std::string& newName)
+{
+    if (newName.empty())
+        throw std::invalid_argument("A campaign needs a name");
+
+    name = newName;
+}
+
+const std::string& Campaign::GetDescription() const
+{
+    return description;
+}
+
+void Campaign::SetDescription(const std::string& text)
+{
+    description = text;
+}
+
+//map
+Map& Campaign::GetMap()
+{
+    return map;
+}
+
+const Map& Campaign::GetMap() const
+{
+    return map;
+}
+
 //ruleset
 const Ruleset& Campaign::GetRuleset() const
 {

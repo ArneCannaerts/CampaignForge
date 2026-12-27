@@ -38,6 +38,7 @@ public:
     std::optional<ItemID> GetArmor(ArmorSlot slot) const;
     std::vector<std::optional<ItemID>> GetArmor() const;
     std::optional<ItemID> GetEquipment(EquipmentSlot slot) const;
+    std::vector<ItemID> GetWeapons() const;   // the equipped weapons (they have no slot, only hands)
     int HandsUsed() const;
 
 // Vereiste 3: useful and correct encapsulation (explain why)

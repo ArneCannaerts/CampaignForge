@@ -20,6 +20,7 @@ public:
     // krijgt automatisch de juiste waarde.
     float TravelCostMultiplier() const override;
     float EncounterChance() const override;
+    BiomeKind GetKind() const override;
 
 private:
     float density = 0.5f;

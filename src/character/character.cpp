@@ -78,6 +78,12 @@ const Loadout& Character::GetLoadout() const
 
 // The inventory is only reachable through these functions, so removing an item can never leave
 // the loadout pointing at an item that is gone.
+void Character::SetMaxWeight(float w)
+{
+    inventory.SetMaxWeight(w);   // throws if negative
+    emit InventoryChanged();
+}
+
 bool Character::AddItem(std::unique_ptr<Item> i)
 {
     const bool added = inventory.AddItem(std::move(i));
@@ -172,6 +178,14 @@ void Character::SetName(const std::string& name)
         throw std::invalid_argument("A character needs a name");
 
     characterinfo.name = name;
+}
+
+void Character::SetAge(int age)
+{
+    if (age < 0)
+        throw std::invalid_argument("Age can't be negative");
+
+    characterinfo.age = age;
 }
 
 // Health

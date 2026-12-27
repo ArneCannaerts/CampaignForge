@@ -36,3 +36,8 @@ float Mountains::EncounterChance() const
     const float height = std::min(altitude, MAX_ALTITUDE) / static_cast<float>(MAX_ALTITUDE);
     return 0.15f + 0.15f * height;   // 15% to 30%
 }
+
+BiomeKind Mountains::GetKind() const
+{
+    return BiomeKind::MOUNTAINS;
+}

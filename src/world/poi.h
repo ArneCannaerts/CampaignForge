@@ -10,6 +10,26 @@ class Biome;
 // POI is abstract door Describe() en IsSafeToRest(). Elk soort plek (City, Castle, Dungeon)
 // beschrijft zichzelf en bepaalt zelf of je er veilig kan rusten, dus een algemene POI bestaat
 // niet.
+// Which kind of point of interest this is, so a saved campaign knows which fields to write and
+// which class to create again when loading.
+enum class POIKind
+{
+    CITY,
+    CASTLE,
+    DUNGEON
+};
+
+inline std::string ToString(POIKind value)
+{
+    switch (value)
+    {
+    case POIKind::CITY: return "City";
+    case POIKind::CASTLE: return "Castle";
+    case POIKind::DUNGEON: return "Dungeon";
+    }
+    return "Unknown";
+}
+
 class POI
 {
 public:
@@ -19,6 +39,7 @@ public:
     //poi specific
     virtual std::string Describe() const = 0;
     virtual bool IsSafeToRest() const = 0;
+    virtual POIKind GetKind() const = 0;
 
     //getters
     const std::string& GetName() const;

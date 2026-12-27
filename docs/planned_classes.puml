@@ -171,6 +171,23 @@ package "Enums" <<Rectangle>> {
     GEMSTONE
     OTHER
   }
+  enum BiomeKind <<enum class>> {
+    FOREST
+    MOUNTAINS
+    CAVES
+    JUNGLE
+    DESERT
+    SNOW
+    PLAINS
+    SWAMP
+    COAST
+    VOLCANIC
+  }
+  enum POIKind <<enum class>> {
+    CITY
+    CASTLE
+    DUNGEON
+  }
   enum MaterialRarity <<enum class>> {
     COMMON
     UNCOMMON
@@ -193,6 +210,12 @@ class Campaign {
   - players : std::vector<std::unique_ptr<Player>>
   + Campaign(parent : QObject* = nullptr)
   + ~Campaign()
+  + GetName() : const std::string& <<const>>
+  + SetName(newName : const std::string&) : void
+  + GetDescription() : const std::string& <<const>>
+  + SetDescription(text : const std::string&) : void
+  + GetMap() : Map&
+  + GetMap() : const Map& <<const>>
   + GetRuleset() : const Ruleset& <<const>>
   + SetRuleset(ruleset : std::unique_ptr<Ruleset>) : void
   + AddQuest(q : std::unique_ptr<Quest>) : Quest&
@@ -400,6 +423,7 @@ abstract class Character {
   + SetCharacterClass(cls : CharacterClass) : void
   + GetInfo() : const CharacterInfo& <<const>>
   + SetName(name : const std::string&) : void
+  + SetAge(age : int) : void
   --inventory and loadout (read-only access)--
   + GetInventory() : const Inventory& <<const>>
   + GetLoadout() : const Loadout& <<const>>
@@ -834,6 +858,7 @@ abstract class Biome {
   + GetArea() : const Area& <<const>>
   + TravelCostMultiplier() : float <<const>> {abstract}
   + EncounterChance() : float <<const>> {abstract}
+  + GetKind() : BiomeKind <<const>> {abstract}
 }
 
 class Forest {
@@ -843,6 +868,7 @@ class Forest {
   + SetDensity(density : float) : void
   + TravelCostMultiplier() : float <<const>> <<override>>
   + EncounterChance() : float <<const>> <<override>>
+  + GetKind() : BiomeKind <<const>> <<override>>
 }
 
 class Mountains {
@@ -852,6 +878,7 @@ class Mountains {
   + SetAltitude(altitude : int) : void
   + TravelCostMultiplier() : float <<const>> <<override>>
   + EncounterChance() : float <<const>> <<override>>
+  + GetKind() : BiomeKind <<const>> <<override>>
 }
 
 Biome <|-- Forest
@@ -862,6 +889,7 @@ class Caves {
   + SetDepth(depth : int) : void
   + TravelCostMultiplier() : float <<const>> <<override>>
   + EncounterChance() : float <<const>> <<override>>
+  + GetKind() : BiomeKind <<const>> <<override>>
 }
 
 Biome <|-- Mountains
@@ -879,6 +907,7 @@ abstract class POI {
   + GetBiome() : const Biome* <<const>>
   + Describe() : std::string <<const>> {abstract}
   + IsSafeToRest() : bool <<const>> {abstract}
+  + GetKind() : POIKind <<const>> {abstract}
 }
 
 class City {
@@ -891,6 +920,7 @@ class City {
   + GetResidents() : const std::vector<NPC*>& <<const>>
   + Describe() : std::string <<const>> <<override>>
   + IsSafeToRest() : bool <<const>> <<override>>
+  + GetKind() : POIKind <<const>> <<override>>
 }
 
 class Castle {
@@ -903,6 +933,7 @@ class Castle {
   + GetRuler() : const NPC* <<const>>
   + Describe() : std::string <<const>> <<override>>
   + IsSafeToRest() : bool <<const>> <<override>>
+  + GetKind() : POIKind <<const>> <<override>>
 }
 
 class Dungeon {
@@ -915,6 +946,7 @@ class Dungeon {
   + GetEnemies() : const std::vector<Enemy*>& <<const>>
   + Describe() : std::string <<const>> <<override>>
   + IsSafeToRest() : bool <<const>> <<override>>
+  + GetKind() : POIKind <<const>> <<override>>
 }
 
 POI <|-- City

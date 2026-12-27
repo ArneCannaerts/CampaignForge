@@ -42,3 +42,8 @@ bool Dungeon::IsSafeToRest() const
 {
     return enemies.empty();
 }
+
+POIKind Dungeon::GetKind() const
+{
+    return POIKind::DUNGEON;
+}

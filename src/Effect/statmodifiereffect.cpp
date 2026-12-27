@@ -43,3 +43,18 @@ std::string StatModifierEffect::Describe() const
     std::string sign = amount > 0 ? "+" : "";
     return sign + std::to_string(amount) + " " + StatName(stat);
 }
+
+EffectKind StatModifierEffect::GetKind() const
+{
+    return EffectKind::STAT_MODIFIER;
+}
+
+StatType StatModifierEffect::GetStat() const
+{
+    return stat;
+}
+
+int StatModifierEffect::GetAmount() const
+{
+    return amount;
+}

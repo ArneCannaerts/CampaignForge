@@ -19,6 +19,16 @@ public:
     explicit Campaign(QObject *parent = nullptr);
     ~Campaign();   // defined in the cpp so Quest can stay forward declared here
 
+    //name and description
+    const std::string& GetName() const;
+    void SetName(const std::string& newName);   // must not be empty
+    const std::string& GetDescription() const;
+    void SetDescription(const std::string& text);
+
+    //map
+    Map& GetMap();
+    const Map& GetMap() const;
+
     //ruleset
     const Ruleset& GetRuleset() const;
     void SetRuleset(std::unique_ptr<Ruleset> newRuleset);

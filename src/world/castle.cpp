@@ -39,3 +39,8 @@ bool Castle::IsSafeToRest() const
 {
     return guardCount > 0;
 }
+
+POIKind Castle::GetKind() const
+{
+    return POIKind::CASTLE;
+}

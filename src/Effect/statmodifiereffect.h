@@ -12,6 +12,10 @@ public:
     void Apply(Character& target, const Ruleset& rules) const override;
 
     std::string Describe() const override;
+    EffectKind GetKind() const override;
+
+    StatType GetStat() const;
+    int GetAmount() const;
 
 private:
     StatType stat;

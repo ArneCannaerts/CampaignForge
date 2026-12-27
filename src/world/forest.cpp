@@ -29,3 +29,8 @@ float Forest::EncounterChance() const
 {
     return 0.1f + 0.2f * density;   // 10% to 30%
 }
+
+BiomeKind Forest::GetKind() const
+{
+    return BiomeKind::FOREST;
+}

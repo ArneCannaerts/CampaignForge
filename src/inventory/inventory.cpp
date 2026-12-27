@@ -77,3 +77,8 @@ const Item* Inventory::GetItem(ItemID id) const
 
     return it->second.get();
 }
+
+const std::unordered_map<ItemID, std::unique_ptr<Item>>& Inventory::GetItems() const
+{
+    return items;
+}

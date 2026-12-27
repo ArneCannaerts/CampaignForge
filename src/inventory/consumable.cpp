@@ -44,6 +44,11 @@ void Consumable::AddEffect(std::unique_ptr<Effect> effect)
     effects.push_back(std::move(effect));
 }
 
+const std::vector<std::unique_ptr<Effect>>& Consumable::GetEffects() const
+{
+    return effects;
+}
+
 // Consumption
 void Consumable::Use(Character& target, const Ruleset& rules)
 {

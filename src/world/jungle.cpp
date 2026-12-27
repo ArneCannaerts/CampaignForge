@@ -29,3 +29,8 @@ float Jungle::EncounterChance() const
 {
     return 0.25f + 0.1f * humidity;
 }
+
+BiomeKind Jungle::GetKind() const
+{
+    return BiomeKind::JUNGLE;
+}

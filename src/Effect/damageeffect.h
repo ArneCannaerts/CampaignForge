@@ -13,6 +13,10 @@ public:
     void Apply(Character& target, const Ruleset& rules) const override;
 
     std::string Describe() const override;
+    EffectKind GetKind() const override;
+
+    const DiceRoll& GetRoll() const;
+    DamageTypes GetDamageType() const;
 
 private:
     DiceRoll roll;

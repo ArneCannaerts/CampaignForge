@@ -3,6 +3,24 @@
 #include <string>
 
 
+enum class EffectKind
+{
+    HEAL,
+    DAMAGE,
+    STAT_MODIFIER
+};
+
+inline std::string ToString(EffectKind value)
+{
+    switch (value)
+    {
+    case EffectKind::HEAL: return "Heal";
+    case EffectKind::DAMAGE: return "Damage";
+    case EffectKind::STAT_MODIFIER: return "Stat modifier";
+    }
+    return "Unknown";
+}
+
 //forward declarations
 class Character;
 class Ruleset;
@@ -21,6 +39,9 @@ public:
     virtual void Apply(Character& target, const Ruleset& rules) const = 0;
 
     virtual std::string Describe() const = 0;
+
+    // Tells which kind of effect this is (used when saving, so no dynamic_cast is needed)
+    virtual EffectKind GetKind() const = 0;
 };
 
 #endif // EFFECT_H

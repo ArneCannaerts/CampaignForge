@@ -23,6 +23,7 @@ public:
 
     std::string Describe() const override;
     bool IsSafeToRest() const override;
+    POIKind GetKind() const override;
 
 private:
     int population = 0;

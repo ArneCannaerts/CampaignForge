@@ -15,6 +15,8 @@ public:
 
     int GetWidth() const;
     int GetHeight() const;
+    Coordinate GetTopLeft() const;
+    Coordinate GetBottomRight() const;
 
 private:
     Coordinate topLeft;
