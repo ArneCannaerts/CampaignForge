@@ -21,22 +21,22 @@ std::string Item::GetSummary() const
            + description;
 }
 
-void Item::SetName(std::string n)
+void Item::SetName(const std::string& n)
 {
     name = n;
 }
 
-std::string Item::GetName() const
+const std::string& Item::GetName() const
 {
     return name;
 }
 
-void Item::SetDesc(std::string d)
+void Item::SetDesc(const std::string& d)
 {
     description = d;
 }
 
-std::string Item::GetDesc() const
+const std::string& Item::GetDesc() const
 {
     return description;
 }

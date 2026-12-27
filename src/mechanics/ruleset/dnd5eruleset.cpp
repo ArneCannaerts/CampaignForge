@@ -74,7 +74,7 @@ int DnD5eRuleset::XpForChallenge(float cr) const
 //Health
 int DnD5eRuleset::MaxHealth(const Character& c) const
 {
-    const int conMod = StatModifier(c.GetStat(CharacterStats::CONSTITUTION));
+    const int conMod = StatModifier(c.GetStat(StatType::CONSTITUTION));
 
     // Level 1: full hit die + CON modifier (at least 1)
     const int firstLevel = std::max(1, HitDie(c.GetCharacterClass()) + conMod);
@@ -85,7 +85,7 @@ int DnD5eRuleset::MaxHealth(const Character& c) const
 
 int DnD5eRuleset::LevelUpHealth(const Character& c) const
 {
-    const int conMod = StatModifier(c.GetStat(CharacterStats::CONSTITUTION));
+    const int conMod = StatModifier(c.GetStat(StatType::CONSTITUTION));
 
     // 5e "fixed" option: average of the hit die rounded up (die / 2 + 1) + CON,
     // and a level-up always gives at least 1 HP
@@ -97,7 +97,7 @@ int DnD5eRuleset::ArmorClass(const Character& c) const
 {
     // Unarmored AC: 10 + DEX modifier
     // TODO: add worn armor and shields once the Loadout exists
-    return 10 + StatModifier(c.GetStat(CharacterStats::DEXTERITY));
+    return 10 + StatModifier(c.GetStat(StatType::DEXTERITY));
 }
 
 //Private helpers

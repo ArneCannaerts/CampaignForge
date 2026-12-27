@@ -4,7 +4,7 @@
 #include <array>
 #include <cstddef>
 
-enum class CharacterStats
+enum class StatType
 {
     STRENGTH,
     DEXTERITY,
@@ -20,11 +20,11 @@ class CharacterStat
 public:
     CharacterStat();
 
-    int GetStat(CharacterStats stat) const;
-    void SetStat(CharacterStats stat, int value);
+    int GetStat(StatType stat) const;
+    void SetStat(StatType stat, int value);
 
 private:
-    std::array<int, static_cast<std::size_t>(CharacterStats::COUNT)> stats{};
+    std::array<int, static_cast<std::size_t>(StatType::COUNT)> stats{};
 
     static constexpr int DEFAULT_STAT = 10;
 };

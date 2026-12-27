@@ -68,11 +68,6 @@ std::unique_ptr<Item> Inventory::TakeItem(ItemID id)
     return item;
 }
 
-Item* Inventory::GetItem(ItemID id)
-{
-    return const_cast<Item*>(std::as_const(*this).GetItem(id));
-}
-
 const Item* Inventory::GetItem(ItemID id) const
 {
     auto it = items.find(id);

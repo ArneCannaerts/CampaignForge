@@ -37,9 +37,9 @@ public:
     explicit Character(QObject *parent = nullptr);
 
     // Stats
-    int GetStat(CharacterStats stat) const;
-    void SetStat(CharacterStats stat, int value, const Ruleset& rules);       // value must be valid for the ruleset
-    void ChangeStat(CharacterStats stat, int amount, const Ruleset& rules);   // amount may be negative
+    int GetStat(StatType stat) const;
+    void SetStat(StatType stat, int value, const Ruleset& rules);       // value must be valid for the ruleset
+    void ChangeStat(StatType stat, int amount, const Ruleset& rules);   // amount may be negative
 
     // Race
     CharacterRace GetRace() const;

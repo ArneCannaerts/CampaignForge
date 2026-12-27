@@ -7,14 +7,14 @@
 class StatModifierEffect : public Effect
 {
 public:
-    StatModifierEffect(CharacterStats stat, int amount);
+    StatModifierEffect(StatType stat, int amount);
 
     void Apply(Character& target, const Ruleset& rules) const override;
 
     std::string Describe() const override;
 
 private:
-    CharacterStats stat;
+    StatType stat;
     int amount;
 };
 

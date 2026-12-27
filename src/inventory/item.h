@@ -56,11 +56,11 @@ public:
     // gebruik niets, maar Consumable overschrijft ze (verlaagt het aantal uses).
     virtual void Use(Character& target, const Ruleset& rules);
 
-    void SetName(std::string n);
-    std::string GetName() const;
+    void SetName(const std::string& n);
+    const std::string& GetName() const;
 
-    void SetDesc(std::string d);
-    std::string GetDesc() const;
+    void SetDesc(const std::string& d);
+    const std::string& GetDesc() const;
 
     void SetWeight(float w);
     float GetWeight() const;

@@ -61,7 +61,7 @@ void Armor::SetCategory(ArmorCategory c)
 }
 
 // Requirements
-void Armor::SetRequirement(CharacterStats stat, int amount)
+void Armor::SetRequirement(StatType stat, int amount)
 {
     // 0 would mean "no requirement": use RemoveRequirement for that
     if (amount < 1)
@@ -70,12 +70,12 @@ void Armor::SetRequirement(CharacterStats stat, int amount)
     requirements[stat] = amount;
 }
 
-void Armor::RemoveRequirement(CharacterStats stat)
+void Armor::RemoveRequirement(StatType stat)
 {
     requirements.erase(stat);
 }
 
-int Armor::GetRequirement(CharacterStats stat) const
+int Armor::GetRequirement(StatType stat) const
 {
     auto it = requirements.find(stat);
 
@@ -85,7 +85,7 @@ int Armor::GetRequirement(CharacterStats stat) const
     return it->second;
 }
 
-const std::unordered_map<CharacterStats, int>& Armor::GetRequirements() const
+const std::unordered_map<StatType, int>& Armor::GetRequirements() const
 {
     return requirements;
 }

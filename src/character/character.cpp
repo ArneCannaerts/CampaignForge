@@ -20,12 +20,12 @@ Character::Character(QObject *parent)
 }
 
 // Stats
-int Character::GetStat(CharacterStats stat) const
+int Character::GetStat(StatType stat) const
 {
     return stats.GetStat(stat);
 }
 
-void Character::SetStat(CharacterStats stat, int value, const Ruleset& rules)
+void Character::SetStat(StatType stat, int value, const Ruleset& rules)
 {
     // Vereiste 2: useful and correct abstraction (explain why)
     // Abstractie: Character vraagt gewoon aan de ruleset of de waarde geldig is, zonder te weten
@@ -38,7 +38,7 @@ void Character::SetStat(CharacterStats stat, int value, const Ruleset& rules)
     stats.SetStat(stat, value);         // ...the character does the change
 }
 
-void Character::ChangeStat(CharacterStats stat, int amount, const Ruleset& rules)
+void Character::ChangeStat(StatType stat, int amount, const Ruleset& rules)
 {
     SetStat(stat, stats.GetStat(stat) + amount, rules);   // same check as SetStat
 }

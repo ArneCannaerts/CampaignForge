@@ -35,10 +35,10 @@ public:
     void SetCategory(ArmorCategory category);
 
     // Requirements
-    void SetRequirement(CharacterStats stat, int amount);
-    void RemoveRequirement(CharacterStats stat);
-    int GetRequirement(CharacterStats stat) const;
-    const std::unordered_map<CharacterStats, int>& GetRequirements() const;
+    void SetRequirement(StatType stat, int amount);
+    void RemoveRequirement(StatType stat);
+    int GetRequirement(StatType stat) const;
+    const std::unordered_map<StatType, int>& GetRequirements() const;
     bool MeetsRequirements(const CharacterStat& stats) const;
 
     //equip
@@ -48,7 +48,7 @@ private:
     std::unordered_map<DamageTypes, float> resistance;
     ArmorSlot slot = ArmorSlot::CHEST;
     ArmorCategory category = ArmorCategory::LIGHT;
-    std::unordered_map<CharacterStats, int> requirements;
+    std::unordered_map<StatType, int> requirements;
 };
 
 #endif // ARMOR_H

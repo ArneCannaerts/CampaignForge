@@ -20,7 +20,6 @@ public:
     void RemoveItem(ItemID id);
     [[nodiscard]] std::unique_ptr<Item> TakeItem(ItemID id);   // caller becomes the owner
 
-    Item* GetItem(ItemID id);
     const Item* GetItem(ItemID id) const;
 
 private:

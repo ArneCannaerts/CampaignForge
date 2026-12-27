@@ -14,6 +14,6 @@ int Ruleset::RollInitiative(const Character& c) const
     // Vereiste 9: useful and correct virtual function
     // StatModifier is virtueel, dus deze standaardimplementatie gebruikt automatisch de formule
     // van de actieve ruleset, ook al staat de code in de basisklasse.
-    const int dexMod = StatModifier(c.GetStat(CharacterStats::DEXTERITY));
+    const int dexMod = StatModifier(c.GetStat(StatType::DEXTERITY));
     return Dice::RollDice(DiceTypes::D20) + dexMod;
 }

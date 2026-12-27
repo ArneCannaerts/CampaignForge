@@ -4,27 +4,27 @@
 
 namespace
 {
-std::string StatName(CharacterStats stat)
+std::string StatName(StatType stat)
 {
     switch (stat)
     {
-    case CharacterStats::STRENGTH: return "strength";
-    case CharacterStats::DEXTERITY: return "dexterity";
-    case CharacterStats::CONSTITUTION: return "constitution";
-    case CharacterStats::INTELLIGENCE: return "intelligence";
-    case CharacterStats::WISDOM: return "wisdom";
-    case CharacterStats::CHARISMA: return "charisma";
-    case CharacterStats::COUNT: break;
+    case StatType::STRENGTH: return "strength";
+    case StatType::DEXTERITY: return "dexterity";
+    case StatType::CONSTITUTION: return "constitution";
+    case StatType::INTELLIGENCE: return "intelligence";
+    case StatType::WISDOM: return "wisdom";
+    case StatType::CHARISMA: return "charisma";
+    case StatType::COUNT: break;
     }
     return "unknown stat";
 }
 }
 
-StatModifierEffect::StatModifierEffect(CharacterStats stat, int amount)
+StatModifierEffect::StatModifierEffect(StatType stat, int amount)
     : stat{stat}, amount{amount}
 {
     // COUNT is only the size of the stat array, not a real stat
-    if (stat == CharacterStats::COUNT)
+    if (stat == StatType::COUNT)
         throw std::invalid_argument("Not a valid stat");
 
     // A modifier of 0 would do nothing
