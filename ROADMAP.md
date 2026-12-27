@@ -185,17 +185,17 @@ The progression foundation must let a character retain their progression state w
 - [x] Rename confusing types (`CharacterStats` enum vs `CharacterStat` class).
 - [x] Make sure no pointer to an equipped or removed item can dangle.
 
-## 13. Combat system — next milestone
+## 13. Combat system
 
-- [ ] Define the basic attack flow.
-- [ ] Add an `Encounter` that refers to the participating characters without owning them.
-- [ ] Connect weapons to dice-based damage.
-- [ ] Apply damage types, armor resistances and enemy immunities.
-- [ ] Add armor and defensive calculations through the active ruleset.
-- [ ] Add initiative and turn order.
-- [ ] Add saving throws and other combat checks.
+- [x] Define the basic attack flow.
+- [x] Add an `Encounter` that refers to the participating characters without owning them.
+- [x] Connect weapons to dice-based damage.
+- [x] Apply damage types, armor resistances and enemy immunities.
+- [x] Add armor and defensive calculations through the active ruleset.
+- [x] Add initiative and turn order.
+- [x] Add saving throws and other combat checks.
 
-## 14. Campaign editor and persistence
+## 14. Campaign editor and persistence — next milestone
 
 - [ ] Build the main campaign-management workflow.
 - [ ] Connect the world model to the UI.
