@@ -399,6 +399,7 @@ abstract class Character {
   + GetCharacterClass() : CharacterClass <<const>>
   + SetCharacterClass(cls : CharacterClass) : void
   + GetInfo() : const CharacterInfo& <<const>>
+  + SetName(name : const std::string&) : void
   --inventory and loadout (read-only access)--
   + GetInventory() : const Inventory& <<const>>
   + GetLoadout() : const Loadout& <<const>>

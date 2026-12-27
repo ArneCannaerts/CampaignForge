@@ -64,6 +64,7 @@ public:
     // Info
     // Read-only: changes go through the validated setters below
     const CharacterInfo& GetInfo() const;
+    void SetName(const std::string& name);   // must not be empty
     virtual std::string GetSummary() const = 0;
 
     // Health

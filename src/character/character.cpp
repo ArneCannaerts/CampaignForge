@@ -166,6 +166,14 @@ const CharacterInfo& Character::GetInfo() const
     return characterinfo;
 }
 
+void Character::SetName(const std::string& name)
+{
+    if (name.empty())
+        throw std::invalid_argument("A character needs a name");
+
+    characterinfo.name = name;
+}
+
 // Health
 int Character::GetHealth() const
 {
