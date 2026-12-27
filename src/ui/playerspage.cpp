@@ -20,12 +20,16 @@ static const QString CHARACTER_EXTENSION = ".cfchar";
 PlayersPage::PlayersPage(const QString& campaignsFolder, const QString& charactersFolder, QWidget* parent)
     : QWidget(parent), campaignsFolder(campaignsFolder), charactersFolder(charactersFolder)
 {
+    setObjectName("inn");   // the theme gives it the inn as background
+    setAttribute(Qt::WA_StyledBackground);
+
     title = MakeTitle("");
     mainQuest = new QLabel;
     mainQuest->setTextFormat(Qt::PlainText);
     mainQuest->setWordWrap(true);
     count = new QLabel;
     list = new QListWidget;
+    list->setMaximumHeight(260);   // so the inn stays visible
 
     createButton = new QPushButton("Create character");
     importButton = new QPushButton("Import character");
@@ -59,6 +63,7 @@ PlayersPage::PlayersPage(const QString& campaignsFolder, const QString& characte
     layout->addWidget(count);
     layout->addWidget(list);
     layout->addLayout(playerButtons);
+    layout->addStretch();
     layout->addLayout(pageButtons);
 }
 

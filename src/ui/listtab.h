@@ -5,6 +5,7 @@
 #include <QWidget>
 #include <functional>
 
+class QHBoxLayout;
 class QListWidget;
 class QPushButton;
 
@@ -17,12 +18,14 @@ class ListTab : public QWidget
 public:
     ListTab(const QString& hint,                     // what this tab is for
             std::function<QStringList()> getRows,    // the text of every row
-            std::function<bool()> add,               // opens the form, true if something was added
+            std::function<bool()> add,               // opens the form, true if something was added, may be empty
             std::function<void(int)> remove,         // removes row number n, may throw std::logic_error
             std::function<void(int)> details,        // opens the details of row number n, may be empty
             QWidget* parent = nullptr);
 
     void Refresh();
+    void Select(int row);
+    void AddBeside(QWidget* widget);   // puts something next to the list, such as the map
 
     // Nothing can be added while isMissing() is true. The tab then shows this text and a button that
     // calls goThere.
@@ -30,6 +33,7 @@ public:
                   std::function<void()> goThere);
 
 signals:
+    void Selected(int row);   // -1 = nothing
     void Changed();   // the campaign changed, so every tab has to refresh
 
 private:
@@ -43,6 +47,7 @@ private:
     std::function<void(int)> details;
     std::function<bool()> isMissing;
     QListWidget* list = nullptr;
+    QHBoxLayout* middle = nullptr;   // the list and what is beside it
     QWidget* needs = nullptr;   // the text and button of SetNeeds
     QPushButton* addButton = nullptr;
 };

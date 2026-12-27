@@ -16,10 +16,13 @@ ListTab::ListTab(const QString& hint, std::function<QStringList()> getRows, std:
     hintLabel->setWordWrap(true);
     list = new QListWidget;
     list->setWordWrap(true);
+    list->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
 
     addButton = new QPushButton("Add");
     QPushButton* removeButton = new QPushButton("Remove");
     connect(addButton, &QPushButton::clicked, this, &ListTab::OnAdd);
+    addButton->setVisible(static_cast<bool>(add));   // without a function there is another way to add
+    connect(list, &QListWidget::currentRowChanged, this, &ListTab::Selected);
     connect(removeButton, &QPushButton::clicked, this, &ListTab::OnRemove);
 
     QHBoxLayout* buttons = new QHBoxLayout;
@@ -36,19 +39,33 @@ ListTab::ListTab(const QString& hint, std::function<QStringList()> getRows, std:
 
     QVBoxLayout* layout = new QVBoxLayout(this);
     layout->addWidget(hintLabel);
-    layout->addWidget(list);
+    middle = new QHBoxLayout;
+    middle->addWidget(list, 1);
+    layout->addLayout(middle, 1);
     layout->addLayout(buttons);
 }
 
 void ListTab::Refresh()
 {
+    const int row = list->currentRow();
     list->clear();
     list->addItems(getRows());
+    list->setCurrentRow(row);   // nothing happens if that row is gone
 
     const bool missing = isMissing && isMissing();
     if (needs != nullptr)
         needs->setVisible(missing);
     addButton->setEnabled(!missing);
+}
+
+void ListTab::Select(int row)
+{
+    list->setCurrentRow(row);
+}
+
+void ListTab::AddBeside(QWidget* widget)
+{
+    middle->addWidget(widget, 3);
 }
 
 void ListTab::SetNeeds(std::function<bool()> missing, const QString& text, const QString& buttonText,

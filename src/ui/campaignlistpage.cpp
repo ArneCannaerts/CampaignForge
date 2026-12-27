@@ -16,6 +16,9 @@
 CampaignListPage::CampaignListPage(const QString& title, const QString& folder, const QString& buttonText, QWidget* parent)
     : QWidget(parent), folder(folder), buttonText(buttonText)
 {
+    setObjectName("inn");   // the theme gives it the inn as background
+    setAttribute(Qt::WA_StyledBackground);
+
     QLabel* titleLabel = new QLabel(title);
     QFont font = titleLabel->font();
     font.setPointSize(20);
@@ -95,7 +98,7 @@ void CampaignListPage::AddRow(const QString& path)
     connect(button, &QPushButton::clicked, this, [this, path]() { emit CampaignChosen(path); });
 
     QFrame* row = new QFrame;
-    row->setFrameShape(QFrame::StyledPanel);
+    row->setObjectName("notice");   // looks like a notice on the wall
     QHBoxLayout* rowLayout = new QHBoxLayout(row);
     rowLayout->addLayout(texts, 1);
     rowLayout->addWidget(button);

@@ -4,9 +4,11 @@
 #include <QCoreApplication>
 #include <QDir>
 #include <QLabel>
+#include <QMenuBar>
 #include <QMessageBox>
 #include <QPushButton>
 #include <QStackedWidget>
+#include <QStatusBar>
 #include <QVBoxLayout>
 #include <stdexcept>
 
@@ -19,6 +21,8 @@
 static QWidget* BuildButtonPage(const QString& title, const QList<QPushButton*>& buttons)
 {
     QWidget* page = new QWidget;
+    page->setObjectName("inn");   // the theme gives it the inn as background
+    page->setAttribute(Qt::WA_StyledBackground);
     QVBoxLayout* layout = new QVBoxLayout(page);
 
     QLabel* label = new QLabel(title);
@@ -32,7 +36,8 @@ static QWidget* BuildButtonPage(const QString& title, const QList<QPushButton*>&
     layout->addSpacing(20);
     for (QPushButton* button : buttons)
     {
-        button->setFixedWidth(260);
+        button->setObjectName("sign");
+        button->setFixedWidth(300);
         layout->addWidget(button, 0, Qt::AlignCenter);
     }
     layout->addStretch();
@@ -46,6 +51,9 @@ MainWindow::MainWindow(QWidget *parent)
 {
     ui->setupUi(this);
     setWindowTitle("CampaignForge");
+    menuBar()->hide();   // both are empty and would cover the background
+    statusBar()->hide();
+    resize(1280, 800);
 
     CreateSaveFolders();
     const QString campaigns = SavesFolder() + "/campaigns";
@@ -61,6 +69,7 @@ MainWindow::MainWindow(QWidget *parent)
     builderPage = new CampaignBuilderPage(templates);
 
     pages = new QStackedWidget(this);
+    pages->setObjectName("pages");
     pages->addWidget(menuPage);   // the first page is the one you see at startup
     pages->addWidget(continuePage);
     pages->addWidget(startPage);

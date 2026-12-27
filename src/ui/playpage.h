@@ -14,6 +14,7 @@ class Quest;
 class QLabel;
 class QListWidget;
 class QPushButton;
+class MapView;
 
 // The screen where a campaign is played: the players, their quests and the places in the world.
 // Everything that happens is saved right away, so there is no save button.
@@ -58,7 +59,8 @@ private:
     QLabel* title = nullptr;
     QListWidget* players = nullptr;
     QListWidget* quests = nullptr;
-    QListWidget* places = nullptr;
+    MapView* map = nullptr;
+    int selectedPlace = 0;   // position in the list of places of the map
     QLabel* placeDetails = nullptr;
     QPushButton* fightButton = nullptr;
     QPushButton* searchButton = nullptr;

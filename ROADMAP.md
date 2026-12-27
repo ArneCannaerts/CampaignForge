@@ -209,13 +209,15 @@ The progression foundation must let a character retain their progression state w
 - [x] Add a play screen (places, searching, resting, talking) that saves after every action.
 - [x] Add a fight screen on top of `Encounter`, with XP, level-ups and loot.
 - [ ] Let items be edited after they are added to a campaign.
+- [x] Let the creator draw biomes on a parchment map and put places on it, and show that map to the players.
+- [x] Give the program an inn theme.
 - [ ] Test the whole workflow on Windows.
 
 ## 15. Later features
 
 - [x] Quest and objective management (main quest, side quests, an enemy to defeat as objective)
 - [ ] Dialogue and encounter management (NPCs can only offer quests for now)
-- [ ] Drawn map, travel and random encounters (using the travel cost and encounter chance of the biomes)
+- [ ] Travel and random encounters (using the travel cost and encounter chance of the biomes)
 - [ ] Spell and ability systems
 - [ ] Crafting recipes and material requirements
 - [ ] Campaign sharing and export

@@ -14,6 +14,7 @@
 #include "persistence/cforgestorage.h"
 #include "ui/characterdialog.h"
 #include "ui/fightdialog.h"
+#include "ui/mapview.h"
 #include "ui/uihelpers.h"
 #include "world/biome.h"
 #include "world/poi.h"
@@ -24,8 +25,12 @@ PlayPage::PlayPage(QWidget* parent)
     title = MakeTitle("");
     players = new QListWidget;
     quests = new QListWidget;
-    quests->setWordWrap(true);
-    places = new QListWidget;
+    for (QListWidget* list : {players, quests})
+    {
+        list->setWordWrap(true);
+        list->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    }
+    map = new MapView(MapView::Mode::LOOK);
     placeDetails = new QLabel;
     placeDetails->setTextFormat(Qt::PlainText);
     placeDetails->setWordWrap(true);
@@ -42,7 +47,11 @@ PlayPage::PlayPage(QWidget* parent)
     connect(characterButton, &QPushButton::clicked, this, &PlayPage::OpenCharacter);
     connect(players, &QListWidget::itemDoubleClicked, this, &PlayPage::OpenCharacter);
     connect(questButton, &QPushButton::clicked, this, &PlayPage::CompleteQuest);
-    connect(places, &QListWidget::currentRowChanged, this, &PlayPage::ShowPlace);
+    connect(map, &MapView::PlaceClicked, this, [this](int row)
+    {
+        selectedPlace = row;
+        ShowPlace();
+    });
     connect(fightButton, &QPushButton::clicked, this, &PlayPage::Fight);
     connect(searchButton, &QPushButton::clicked, this, &PlayPage::Search);
     connect(talkButton, &QPushButton::clicked, this, &PlayPage::Talk);
@@ -54,20 +63,20 @@ PlayPage::PlayPage(QWidget* parent)
         placeButtons->addWidget(button);
 
     QGridLayout* grid = new QGridLayout;
-    grid->addWidget(new QLabel("Players"), 0, 0);
-    grid->addWidget(players, 1, 0);
-    grid->addWidget(characterButton, 2, 0, Qt::AlignLeft);
-    grid->addWidget(new QLabel("Quests"), 0, 1);
-    grid->addWidget(quests, 1, 1);
-    grid->addWidget(questButton, 2, 1, Qt::AlignLeft);
-    grid->addWidget(new QLabel("Places"), 3, 0);
-    grid->addWidget(places, 4, 0, 2, 1);
-    grid->addWidget(placeDetails, 4, 1);
-    grid->addLayout(placeButtons, 5, 1);
-    grid->setRowStretch(1, 1);
-    grid->setRowStretch(4, 2);
-    grid->setColumnStretch(0, 1);
-    grid->setColumnStretch(1, 1);
+    grid->addWidget(map, 0, 0);
+    grid->addWidget(placeDetails, 1, 0);
+    grid->addLayout(placeButtons, 2, 0);
+    QVBoxLayout* side = new QVBoxLayout;
+    side->addWidget(new QLabel("Players"));
+    side->addWidget(players, 1);
+    side->addWidget(characterButton, 0, Qt::AlignLeft);
+    side->addWidget(new QLabel("Quests"));
+    side->addWidget(quests, 2);
+    side->addWidget(questButton, 0, Qt::AlignLeft);
+    grid->addLayout(side, 0, 1, 3, 1);
+    grid->setRowStretch(0, 1);
+    grid->setColumnStretch(0, 5);
+    grid->setColumnStretch(1, 2);
 
     QVBoxLayout* layout = new QVBoxLayout(this);
     layout->addWidget(title);
@@ -82,6 +91,7 @@ void PlayPage::OpenCampaign(const QString& file)
     campaign = CForgeStorage().Load(ToPath(file));
     path = file;
     title->setText(ToQt(campaign->GetName()));
+    map->SetMap(&campaign->GetMap());
     Refresh();
 }
 
@@ -105,18 +115,12 @@ void PlayPage::Refresh()
                         + ToQt(q->GetDescription()));
     quests->setCurrentRow(quest);
 
-    const int place = std::max(0, places->currentRow());
-    places->blockSignals(true);   // ShowPlace is called once below
-    places->clear();
-    for (const std::unique_ptr<POI>& p : campaign->GetMap().GetPois())
-        places->addItem(ToQt(p->GetName() + " (" + ToString(p->GetKind()) + ")"));
-    places->setCurrentRow(std::min(place, places->count() - 1));
-    places->blockSignals(false);
     ShowPlace();
 }
 
 void PlayPage::ShowPlace()
 {
+    map->SetSelected(selectedPlace);
     const POI* place = SelectedPlace();
     for (QPushButton* button : {fightButton, searchButton, talkButton, restButton})
         button->setEnabled(place != nullptr);
@@ -174,8 +178,8 @@ std::vector<PlayerCharacter*> PlayPage::GetPlayers() const
 
 POI* PlayPage::SelectedPlace() const
 {
-    const int row = places->currentRow();
-    return row < 0 ? nullptr : campaign->GetMap().GetPois()[row].get();
+    const std::vector<std::unique_ptr<POI>>& places = campaign->GetMap().GetPois();
+    return selectedPlace < static_cast<int>(places.size()) ? places[selectedPlace].get() : nullptr;
 }
 
 std::vector<Character*> PlayPage::GetOpponents(const POI& place) const

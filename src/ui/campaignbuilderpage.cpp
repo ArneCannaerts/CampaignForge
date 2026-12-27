@@ -19,6 +19,7 @@
 #include "persistence/cforgestorage.h"
 #include "ui/builderforms.h"
 #include "ui/listtab.h"
+#include "ui/mapview.h"
 #include "ui/uihelpers.h"
 #include "world/biome.h"
 #include "world/poi.h"
@@ -149,7 +150,7 @@ void CampaignBuilderPage::AddListTabs()
         return tab;
     };
 
-    ListTab* biomes = addTab("Biomes", "The areas of your map, such as a forest or a desert. Every place lies in a biome, so start here.",
+    ListTab* biomes = addTab("Biomes", "Draw the areas of your map, such as a forest or a desert: hold the mouse button and draw around the area.",
         [this]()
         {
             QStringList rows;
@@ -157,11 +158,11 @@ void CampaignBuilderPage::AddListTabs()
                 rows.append(ToQt(b->GetName() + " (" + ToString(b->GetKind()) + ")"));
             return rows;
         },
-        [this]() { return AddBiomeForm(this, *campaign); },
+        nullptr,   // you add them on the map
         [this](int row) { campaign->GetMap().RemoveBiome(*campaign->GetMap().GetBiomes()[row]); },
         [this](int row) { BiomeDetailsForm(this, *campaign->GetMap().GetBiomes()[row]); });
 
-    ListTab* places = addTab("Places", "The cities, castles and dungeons in your biomes. In the details you add NPCs, enemies and items.",
+    ListTab* places = addTab("Places", "Click inside a biome to put a city, castle or dungeon there, or drag a place to move it. In the details you add NPCs, enemies and items.",
         [this]()
         {
             QStringList rows;
@@ -170,12 +171,13 @@ void CampaignBuilderPage::AddListTabs()
                             + QString::number(p->GetResidents().size()));
             return rows;
         },
-        [this]() { return AddPoiForm(this, *campaign); },
+        nullptr,
         [this](int row) { campaign->GetMap().RemovePoi(*campaign->GetMap().GetPois()[row]); },
         [this](int row) { PoiDetailsForm(this, *campaign, *campaign->GetMap().GetPois()[row]); });
     places->SetNeeds([this]() { return campaign->GetMap().GetBiomes().empty(); },
                      "A place needs a biome to lie in.", "Create a biome first",
                      [this, biomes]() { tabs->setCurrentWidget(biomes); });
+    AddMaps(biomes, places);
 
     addTab("NPCs", "Everyone in your campaign who isn't a player or an enemy. In the details you choose their quests.",
         [this]()
@@ -230,6 +232,46 @@ void CampaignBuilderPage::AddListTabs()
         nullptr);
 }
 
+void CampaignBuilderPage::AddMaps(ListTab* biomes, ListTab* places)
+{
+    biomeMap = new MapView(MapView::Mode::DRAW_BIOMES);
+    biomes->AddBeside(biomeMap);
+    connect(biomes, &ListTab::Selected, biomeMap, &MapView::SetSelected);
+    connect(biomeMap, &MapView::BiomeClicked, biomes, &ListTab::Select);
+    connect(biomeMap, &MapView::BiomeDrawn, this, [this](const std::vector<Coordinate>& outline)
+    {
+        if (AddBiomeForm(this, *campaign, outline))
+            MapChanged();
+    });
+
+    placeMap = new MapView(MapView::Mode::PLACE_POIS);
+    places->AddBeside(placeMap);
+    connect(places, &ListTab::Selected, placeMap, &MapView::SetSelected);
+    connect(placeMap, &MapView::PlaceClicked, places, &ListTab::Select);
+    connect(placeMap, &MapView::SpotClicked, this, [this](Coordinate position)
+    {
+        if (AddPoiForm(this, *campaign, position))
+            MapChanged();
+    });
+    connect(placeMap, &MapView::PlaceMoved, this, [this](int row, Coordinate position)
+    {
+        const Biome* biome = campaign->GetMap().GetBiomeAt(position);
+        if (biome == nullptr)
+        {
+            ShowError(this, "A place has to lie inside a biome.");
+            return;
+        }
+        campaign->GetMap().GetPois()[row]->MoveTo(position, biome);
+        MapChanged();
+    });
+}
+
+void CampaignBuilderPage::MapChanged()
+{
+    changed = true;
+    RefreshTabs();
+}
+
 void CampaignBuilderPage::ShowStep()
 {
     const int step = tabs->currentIndex();
@@ -243,6 +285,8 @@ void CampaignBuilderPage::RefreshTabs()
 {
     for (ListTab* tab : listTabs)
         tab->Refresh();
+    biomeMap->update();
+    placeMap->update();
     ShowMainQuest();
     ShowStartingItems();
 }
@@ -275,6 +319,8 @@ void CampaignBuilderPage::ShowCampaign()
     minPlayersField->setValue(campaign->GetMinPlayers());
     maxPlayersField->setValue(campaign->GetMaxPlayers());
     statMethodField->setCurrentIndex(static_cast<int>(campaign->GetStatMethod()));
+    biomeMap->SetMap(&campaign->GetMap());
+    placeMap->SetMap(&campaign->GetMap());
     RefreshTabs();
 
     tabs->setCurrentIndex(0);

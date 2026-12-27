@@ -18,9 +18,10 @@ void POI::SetName(const std::string& n)
     name = n;
 }
 
-void POI::SetCoordinates(Coordinate p)
+void POI::MoveTo(Coordinate p, const Biome* b)
 {
     position = p;
+    biome = b;
 }
 
 std::vector<Character*> POI::GetCharacters() const

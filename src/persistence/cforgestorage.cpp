@@ -540,6 +540,10 @@ json SaveMap(const Campaign& campaign)
         biome["name"] = b->GetName();
         biome["kind"] = ToString(b->GetKind());
         biome["area"] = SaveCoords(b->GetArea());
+        json outline = json::array();
+        for (const Coordinate c : b->GetOutline())
+            outline.push_back(SaveCoordinate(c));
+        biome["outline"] = outline;
         SaveBiomeExtra(*b, biome);
         biomesaves.push_back(biome);
     }
@@ -1008,7 +1012,15 @@ static void LoadMap(Campaign& campaign, const json& data, const LoadedCharacters
 {
     std::vector<Biome*> biomes;
     for (const json& b : data.at("biomes"))
-        biomes.push_back(&campaign.GetMap().AddBiome(LoadBiome(b)));
+    {
+        Biome& biome = campaign.GetMap().AddBiome(LoadBiome(b));
+        std::vector<Coordinate> outline;
+        for (const json& point : b.value("outline", json::array()))
+            outline.push_back(LoadCoordinate(point));
+        if (!outline.empty())   // older files only have a rectangle
+            biome.SetOutline(outline);
+        biomes.push_back(&biome);
+    }
 
     for (const json& p : data.at("pois"))
     {

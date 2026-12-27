@@ -63,7 +63,7 @@ public:
     virtual std::vector<Character*> GetCharacters() const;
 
     void SetName(const std::string& name);
-    void SetCoordinates(Coordinate position);   // should stay inside the biome
+    void MoveTo(Coordinate position, const Biome* biome);   // the biome that lies there
 
     // True if this place refers to the character (a resident, ruler or enemy).
     // The campaign asks this before it removes a character.

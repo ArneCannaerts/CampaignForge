@@ -3,6 +3,8 @@
 
 #include <vector>
 
+#include "world/area.h"
+
 class Biome;
 class Campaign;
 class Character;
@@ -18,8 +20,8 @@ std::vector<Character*> GetCharacters(const Campaign& campaign, bool enemies);
 // The forms of the campaign builder. Each one opens a window, adds what was filled in to the
 // campaign and returns true, or returns false if it was cancelled.
 // Places, NPCs and enemies go in two steps: first the general things, then their details.
-bool AddBiomeForm(QWidget* parent, Campaign& campaign);
-bool AddPoiForm(QWidget* parent, Campaign& campaign);
+bool AddBiomeForm(QWidget* parent, Campaign& campaign, const std::vector<Coordinate>& outline);   // drawn on the map
+bool AddPoiForm(QWidget* parent, Campaign& campaign, Coordinate position);
 bool AddNpcForm(QWidget* parent, Campaign& campaign);
 bool AddEnemyForm(QWidget* parent, Campaign& campaign);
 bool AddItemForm(QWidget* parent, Campaign& campaign);

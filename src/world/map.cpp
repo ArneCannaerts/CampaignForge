@@ -38,6 +38,13 @@ const std::vector<std::unique_ptr<POI>>& Map::GetPois() const
     return pois;
 }
 
+const Biome* Map::GetBiomeAt(Coordinate c) const
+{
+    const auto found = std::find_if(biomes.rbegin(), biomes.rend(),
+                                    [c](const std::unique_ptr<Biome>& b) { return b->Contains(c); });
+    return found == biomes.rend() ? nullptr : found->get();
+}
+
 void Map::RemoveBiome(const Biome& b)
 {
     // A POI points at its biome, so that pointer would dangle

@@ -113,10 +113,24 @@ qt_add_executable(dnd
     src/ui/fightdialog.h src/ui/fightdialog.cpp
     src/ui/characterform.h src/ui/characterform.cpp
     src/ui/uihelpers.h
+    src/ui/mapview.h src/ui/mapview.cpp
+    src/ui/theme.h src/ui/theme.cpp
 
     # Default options and drops
     src/content/defaultoptions.h src/content/defaultoptions.cpp
     src/inventory/droptable.h src/inventory/droptable.cpp
+)
+
+# The images, built into the program: ":/map.png" and so on
+qt_add_resources(dnd "assets"
+    PREFIX "/"
+    BASE assets
+    FILES
+        assets/map.png
+        assets/inn.png
+        assets/wood.png
+        assets/sign.png
+        assets/sign_hover.png
 )
 
 # Include directories

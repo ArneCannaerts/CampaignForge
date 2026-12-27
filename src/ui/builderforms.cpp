@@ -265,30 +265,54 @@ static std::unique_ptr<Biome> MakeBiome(BiomeKind kind, const std::string& name,
     throw std::invalid_argument("Unknown biome");
 }
 
-bool AddBiomeForm(QWidget* parent, Campaign& campaign)
+bool AddBiomeForm(QWidget* parent, Campaign& campaign, const std::vector<Coordinate>& outline)
 {
+    const std::vector<std::unique_ptr<Biome>>& biomes = campaign.GetMap().GetBiomes();
+
+    QComboBox* use = new QComboBox;   // a drawing can also replace the shape of a biome you already have
+    use->addItem("A new biome");
+    for (const std::unique_ptr<Biome>& b : biomes)
+        use->addItem("The new shape of " + ToQt(b->GetName()));
     QComboBox* kind = MakeEnumBox(BiomeKind::VOLCANIC);
     QLineEdit* name = new QLineEdit;
-    QSpinBox* left = MakeNumberField(-10000, 10000, 0);
-    QSpinBox* top = MakeNumberField(-10000, 10000, 100);
-    QSpinBox* width = MakeNumberField(1, 10000, 100);
-    QSpinBox* height = MakeNumberField(1, 10000, 100);
 
     QFormLayout* form = new QFormLayout;
+    if (!biomes.empty())
+        form->addRow("Your drawing is", use);
     form->addRow("Kind", kind);
     form->addRow("Name", name);
-    form->addRow("Left (x)", left);
-    form->addRow("Top (y)", top);
-    form->addRow("Width", width);
-    form->addRow("Height", height);
-
-    return RunForm(parent, "Add biome", form, [&]()
+    QObject::connect(use, &QComboBox::currentIndexChanged, form, [=](int row)
     {
-        // y goes up, so the bottom is lower than the top
-        const Area area({left->value(), top->value()},
-                        {left->value() + width->value(), top->value() - height->value()});
-        campaign.GetMap().AddBiome(MakeBiome(PickedEnum<BiomeKind>(kind), ReadName(name), area));
+        form->setRowVisible(kind, row == 0);
+        form->setRowVisible(name, row == 0);
     });
+
+    const bool ok = RunForm(parent, "Add biome", form, [&]()
+    {
+        if (use->currentIndex() == 0)
+        {
+            // Any area will do here, SetOutline gives it the real one
+            std::unique_ptr<Biome> biome = MakeBiome(PickedEnum<BiomeKind>(kind), ReadName(name), Area({0, 1}, {1, 0}));
+            biome->SetOutline(outline);
+            campaign.GetMap().AddBiome(std::move(biome));
+            return;
+        }
+
+        Biome& biome = *biomes[use->currentIndex() - 1];
+        const std::vector<Coordinate> oldOutline = biome.GetOutline();
+        biome.SetOutline(outline);
+        for (const std::unique_ptr<POI>& poi : campaign.GetMap().GetPois())
+        {
+            if (poi->GetBiome() == &biome && !biome.Contains(poi->GetCoordinates()))
+            {
+                biome.SetOutline(oldOutline);
+                throw std::logic_error(poi->GetName() + " would lie outside the new shape, move it first");
+            }
+        }
+    });
+    if (biomes.empty())
+        delete use;   // it was never put in the form
+    return ok;
 }
 
 void BiomeDetailsForm(QWidget* parent, Biome& biome)
@@ -303,57 +327,33 @@ void BiomeDetailsForm(QWidget* parent, Biome& biome)
 
 // ---- Point of interest ----
 
-// The position of a place can only be inside its biome
-static void LimitToBiome(const Biome& biome, QSpinBox* x, QSpinBox* y)
+bool AddPoiForm(QWidget* parent, Campaign& campaign, Coordinate position)
 {
-    const Coordinate topLeft = biome.GetArea().GetTopLeft();
-    const Coordinate bottomRight = biome.GetArea().GetBottomRight();
-    x->setRange(topLeft.x, bottomRight.x);
-    y->setRange(bottomRight.y, topLeft.y);
-}
+    const Biome* biome = campaign.GetMap().GetBiomeAt(position);
+    if (biome == nullptr)
+    {
+        ShowError(parent, "There is no biome here. Click inside a biome, or draw one first.");
+        return false;
+    }
 
-bool AddPoiForm(QWidget* parent, Campaign& campaign)
-{
-    const std::vector<std::unique_ptr<Biome>>& biomes = campaign.GetMap().GetBiomes();
-
-    QComboBox* biome = new QComboBox;
-    for (const std::unique_ptr<Biome>& b : biomes)
-        biome->addItem(ToQt(b->GetName()));
     QComboBox* kind = MakeEnumBox(POIKind::DUNGEON);
     QLineEdit* name = new QLineEdit;
-    QSpinBox* x = new QSpinBox;
-    QSpinBox* y = new QSpinBox;
 
     QFormLayout* form = new QFormLayout;
-    form->addRow("Biome", biome);
+    form->addRow("Biome", new QLabel(ToQt(biome->GetName())));
     form->addRow("Kind", kind);
     form->addRow("Name", name);
-    form->addRow("Position x", x);
-    form->addRow("Position y", y);
-
-    // The position starts in the middle of the chosen biome
-    auto showBiome = [&]()
-    {
-        LimitToBiome(*biomes[biome->currentIndex()], x, y);
-        x->setValue((x->minimum() + x->maximum()) / 2);
-        y->setValue((y->minimum() + y->maximum()) / 2);
-    };
-    QObject::connect(biome, &QComboBox::currentIndexChanged, form, showBiome);
-    showBiome();
 
     POI* added = nullptr;
     const bool ok = RunForm(parent, "Add place, step 1 of 2: general", form, [&]()
     {
         const std::string poiName = ReadName(name);
-        const Coordinate position{x->value(), y->value()};
-        const Biome* inBiome = biomes[biome->currentIndex()].get();
-
         std::unique_ptr<POI> poi;
         switch (PickedEnum<POIKind>(kind))
         {
-        case POIKind::CITY: poi = std::make_unique<City>(poiName, position, inBiome); break;
-        case POIKind::CASTLE: poi = std::make_unique<Castle>(poiName, position, inBiome); break;
-        case POIKind::DUNGEON: poi = std::make_unique<Dungeon>(poiName, position, inBiome); break;
+        case POIKind::CITY: poi = std::make_unique<City>(poiName, position, biome); break;
+        case POIKind::CASTLE: poi = std::make_unique<Castle>(poiName, position, biome); break;
+        case POIKind::DUNGEON: poi = std::make_unique<Dungeon>(poiName, position, biome); break;
         }
         added = &campaign.GetMap().AddPoi(std::move(poi));
     }, "Next");
@@ -368,13 +368,6 @@ void PoiDetailsForm(QWidget* parent, Campaign& campaign, POI& poi)
     QFormLayout* form = new QFormLayout;
     QLineEdit* name = new QLineEdit(ToQt(poi.GetName()));
     form->addRow("Name", name);
-
-    QSpinBox* x = MakeNumberField(-20000, 20000, poi.GetCoordinates().x);
-    QSpinBox* y = MakeNumberField(-20000, 20000, poi.GetCoordinates().y);
-    if (poi.GetBiome() != nullptr)
-        LimitToBiome(*poi.GetBiome(), x, y);
-    form->addRow("Position x", x);
-    form->addRow("Position y", y);
 
     // Each kind of place has its own fields, the others stay null
     QSpinBox* number = nullptr;   // population, guards or difficulty
@@ -441,7 +434,6 @@ void PoiDetailsForm(QWidget* parent, Campaign& campaign, POI& poi)
     RunForm(parent, "Details of " + ToQt(poi.GetName()), form, [&]()
     {
         poi.SetName(ReadName(name));
-        poi.SetCoordinates({x->value(), y->value()});
 
         // Ask again, because new ones may have been made from this form
         const std::vector<Character*> allNpcs = GetCharacters(campaign, false);

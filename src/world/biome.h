@@ -3,6 +3,7 @@
 
 #include "area.h"
 #include <string>
+#include <vector>
 
 // Vereiste 8: useful and correct abstract base class
 // Biome is abstract door de pure virtuele functies TravelCostMultiplier() en EncounterChance().
@@ -49,7 +50,12 @@ public:
 
     const std::string& GetName() const;
     void SetName(const std::string& name);   // must not be empty
-    const Area& GetArea() const;
+    const Area& GetArea() const;   // the smallest rectangle around the outline
+
+    // The line around the biome, as the creator drew it on the map. Without one it is a rectangle.
+    const std::vector<Coordinate>& GetOutline() const;
+    void SetOutline(const std::vector<Coordinate>& points);   // throws if it is only a point or a line
+    bool Contains(Coordinate c) const;
 
     virtual float TravelCostMultiplier() const = 0;
     virtual float EncounterChance() const = 0;
@@ -67,6 +73,7 @@ private:
     // Object composition: een Biome heeft een Area (het gebied dat het inneemt) als lidvariabele.
     // De Area hoort bij die ene Biome en leeft en sterft ermee.
     Area area;
+    std::vector<Coordinate> outline;
 };
 
 #endif // BIOME_H

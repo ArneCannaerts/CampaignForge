@@ -5,9 +5,15 @@
 #include <memory>
 #include <vector>
 
+#include "world/area.h"
+
 //forward declarations
 class POI;
 class Biome;
+
+// The size of every map. Coordinates start at the bottom left, y goes up.
+constexpr int MAP_WIDTH = 1000;
+constexpr int MAP_HEIGHT = 563;   // the same shape as assets/map.png
 
 class Map : public QObject
 {
@@ -24,6 +30,7 @@ public:
     //getters
     const std::vector<std::unique_ptr<Biome>>& GetBiomes() const;
     const std::vector<std::unique_ptr<POI>>& GetPois() const;
+    const Biome* GetBiomeAt(Coordinate c) const;   // the one drawn last if they overlap, nullptr = none
 
 private:
 

@@ -8,6 +8,7 @@
 
 class Campaign;
 class ListTab;
+class MapView;
 class QComboBox;
 class QLabel;
 class QLineEdit;
@@ -38,6 +39,8 @@ private:
     QWidget* BuildGeneralTab();
     QWidget* BuildPlayersTab();
     void AddListTabs();
+    void AddMaps(ListTab* biomes, ListTab* places);
+    void MapChanged();
 
     void ShowCampaign();        // puts everything of the campaign on the screen
     void ShowStep();            // the Previous and Next buttons for the current tab
@@ -62,6 +65,8 @@ private:
     QComboBox* statMethodField = nullptr;
     QListWidget* startingItems = nullptr;
     std::vector<ListTab*> listTabs;
+    MapView* biomeMap = nullptr;   // on the Biomes tab, to draw on
+    MapView* placeMap = nullptr;   // on the Places tab
     QPushButton* previousButton = nullptr;
     QPushButton* nextButton = nullptr;
     QPushButton* saveButton = nullptr;
