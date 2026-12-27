@@ -201,8 +201,8 @@ The progression foundation must let a character retain their progression state w
 - [ ] Connect the world model to the UI.
 - [ ] Add character and NPC management screens.
 - [ ] Add inventory and equipment views.
-- [ ] Add campaign save/load functionality.
-- [ ] Decide on a persistent data format and versioning strategy.
+- [x] Add campaign save/load functionality.
+- [x] Decide on a persistent data format and versioning strategy. (.cforge JSON file, no version number for now)
 
 ## 15. Later features
 
