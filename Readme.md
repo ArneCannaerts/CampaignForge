@@ -4,13 +4,27 @@ CampaignForge is a C++/Qt desktop application for creating and playing tabletop 
 
 ## What you can do
 
-- **Create a campaign:** draw lands and roads on a map, and add places, people, monsters, quests and treasure. A standard campaign uses ready-made options; in a custom campaign you also make your own items and enemies.
+- **Create a campaign:** draw lands and roads on a map, and add places, people, monsters, quests, puzzles and treasure. You can use your own pictures as maps. A standard campaign uses ready-made options; in a custom campaign you also make your own items and enemies.
 - **Play a campaign:** every player creates or imports a character. The group plays in rounds: a game leader decides where everybody goes, and then every player gets a turn.
-- **Travel and explore:** choose between main roads, dirt paths and the wilderness, and discover hidden places.
+- **Travel and explore:** choose between main roads, dirt paths and the wilderness, and discover hidden places. Some places only appear on the map when you explore, finish a quest, solve a puzzle or talk to the right person.
+- **Solve puzzles:** riddles, symbol locks, things in the right order, lights and cut-up pictures.
 - **Fight:** turn-based combat with dice, class abilities, conditions and death saves.
 - **Save and continue:** a campaign is saved after every action.
 
-Two campaigns are included: *The Bell of Mirefield* for one evening, and *The Drowned Crown*, a long story in a big world with cities, dungeons, puzzles and hidden places. Eight ready-made characters are waiting under "Import character".
+## Included campaigns
+
+| Campaign | Players | What to expect |
+|---|---|---|
+| *The Bell of Mirefield* | 2 to 4 | A short adventure for one evening |
+| *The Drowned Crown* | 2 to 6 | A long story in six chapters, with 91 places on the world map, cities and dungeons with their own maps, 33 quests and 29 puzzles |
+
+*The Drowned Crown* is purely a showcase: it is there to show what is possible with the campaign builder. Open it with **Edit campaign** to see how everything in it is set up.
+
+Eight ready-made characters are waiting under **Import character**, so you can start right away. Enemies get more or less health depending on the number of players.
+
+## Installing the program
+
+You don't need Qt to play. Download `CampaignForge-Setup.exe` from the [releases page](https://github.com/arnecannaerts/campaignforge/releases) and run it on Windows (64-bit). To build the program yourself, see [Building the project](#building-the-project).
 
 ## Requirements
 
@@ -124,9 +138,21 @@ build\dnd.exe
 
 Don't move or delete the project folder after building: the program reads and writes its campaigns in `saves/` inside that folder.
 
+## Making the installer
+
+The installer is made with [Inno Setup 6](https://jrsoftware.org/isinfo.php). Run these commands in the Qt terminal, in the project folder:
+
+```text
+cmake -S . -B build/release -G "MinGW Makefiles" -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=C:/Qt/6.12.0/mingw_64
+cmake --build build/release
+cmake --install build/release --prefix build/dist
+```
+
+Then open `installer/campaignforge.iss` in Inno Setup and choose **Build > Compile**. The result is `build/installer/CampaignForge-Setup.exe`. Every campaign in `saves/templates` goes into the installer.
+
 ## Running the tests
 
-The unit tests check the game rules (dice, drop chances, inventory, routes and saving) with Qt Test. They are in `tests/tst_dnd.cpp`.
+The unit tests check the game rules (dice, drop chances, inventory, routes, puzzles, quests and saving) with Qt Test. They are in `tests/tst_dnd.cpp`.
 
 * **Qt Creator:** build the project, then choose **Tools > Tests > Run All Tests**.
 * **Command line:** after building, run `ctest --test-dir build --output-on-failure` in the same Qt terminal.
@@ -167,9 +193,11 @@ The script sends each panel to the PlantUML server at plantuml.com, checks it fo
 The source code is grouped by domain:
 
 ```text
-assets/             # Images, icons and fonts
+assets/             # Images, icons, maps and fonts
 docs/               # UML class diagram (PlantUML source and rendered PNG)
+installer/          # Inno Setup script for the Windows installer
 saves/              # Templates, saved campaigns and characters
+tests/              # Unit tests
 third_party/        # nlohmann/json
 src/
 ├── campaign/       # Campaign, players and quests
@@ -181,8 +209,12 @@ src/
 ├── mechanics/      # Dice, skill checks and rulesets
 ├── persistence/    # Saving and loading
 ├── ui/             # The screens
-└── world/          # Map, lands, places, roads and time
+└── world/          # Map, lands, places, roads, puzzles and time
 ```
+
+## Credits
+
+The icons come from [game-icons.net](https://game-icons.net) (CC BY 3.0). The licenses are next to the files, in `assets/icons` and `assets/fonts`.
 
 ## Design goals
 
