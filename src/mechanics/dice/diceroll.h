@@ -21,6 +21,12 @@ public:
 
     std::string ToString() const;   // "2d6+1", "1d20", "1d4-1"
 
+    // Vereiste 35: useful friend function
+    // "2 * roll" gooit dubbel zoveel dobbelstenen met dezelfde bonus, zoals bij een critical hit.
+    // Dit kan geen memberfunctie zijn, want links staat een int en niet een DiceRoll. Als friend
+    // mag de operator rechtstreeks aan de private leden.
+    friend DiceRoll operator*(int factor, const DiceRoll& roll);
+
 private:
     int count;
     DiceTypes die;

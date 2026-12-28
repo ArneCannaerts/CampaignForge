@@ -42,6 +42,11 @@ int DiceRoll::GetBonus() const
     return bonus;
 }
 
+DiceRoll operator*(int factor, const DiceRoll& roll)
+{
+    return DiceRoll{factor * roll.count, roll.die, roll.bonus};
+}
+
 std::string DiceRoll::ToString() const
 {
     std::string text = std::to_string(count) + "d" + std::to_string(static_cast<int>(die));

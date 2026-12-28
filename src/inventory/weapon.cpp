@@ -24,7 +24,7 @@ void Weapon::SetDamage(const DiceRoll& d)
 
 DamageInstance Weapon::RollDamage(bool critical) const
 {
-    const DiceRoll roll = critical ? DiceRoll{damage.GetCount() * 2, damage.GetDie(), damage.GetBonus()} : damage;
+    const DiceRoll roll = critical ? 2 * damage : damage;
 
     return DamageInstance{damageType, roll.Roll()};
 }
