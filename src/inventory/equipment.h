@@ -39,7 +39,7 @@ public:
 private:
     EquipmentCategory category = EquipmentCategory::OTHER;
     EquipmentSlot slot = EquipmentSlot::NONE;
-    // Vereiste 37: useful unsigned chars or memory-efficient types
+    // Vereiste 37: 2 useful unsigned chars or other better usage of memory efficient type
     // Altijd 0, 1 of 2 (SetRequiredHands() controleert dat), dus een byte is genoeg.
     unsigned char requiredHands = 0;
 };

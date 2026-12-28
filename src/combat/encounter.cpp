@@ -255,6 +255,9 @@ int Encounter::DealDamage(Character& target, DamageTypes type, int amount)
 
 void Encounter::StrikeWithWeapons(Character& target, const Ability* extra)
 {
+    // Vereiste 38: at least 4 useful const references for variables
+    // attacker is het character dat aan de beurt is. Een const referentie vermijdt een kopie (een
+    // Character kan niet eens gekopieerd worden) en het kan hier niet gewijzigd worden.
     const Character& attacker = CurrentActor();
     const std::vector<ItemID> weapons = attacker.GetLoadout().GetWeapons();
     std::vector<Strike> strikes;
@@ -306,6 +309,9 @@ int Encounter::UsesLeft(const Character& c, const Ability& ability) const
 
 std::string Encounter::WhyNot(const Ability& ability) const
 {
+    // Vereiste 38: at least 4 useful const references for variables
+    // actor is enkel nodig om te lezen wat hij kan. Een const referentie verwijst naar het echte
+    // character zonder het te kopieren of te wijzigen.
     const Character& actor = CurrentActor();
     if (!actor.IsAlive())
         return "You are down.";

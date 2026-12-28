@@ -6,6 +6,9 @@
 namespace cforge
 {
 
+// Vereiste 21: at least 2 default constructors
+// Een nieuw character begint met een lege inventory: geen items en maxWeight 0. Er zijn geen
+// argumenten nodig.
 Inventory::Inventory() = default;
 
 Inventory::Inventory(const Inventory& other)
@@ -22,6 +25,9 @@ Inventory& Inventory::operator=(Inventory other)
     return *this;
 }
 
+// Vereiste 29: useful member function
+// CalcWeight() telt het gewicht van alle items in deze inventory op. Het character-scherm toont zo
+// hoeveel je draagt.
 float Inventory::CalcWeight() const
 {
     float totalWeight = 0.0f;

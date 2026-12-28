@@ -48,6 +48,9 @@ static QWidget* BuildButtonPage(const QString& title, const QList<QPushButton*>&
     return page;
 }
 
+// Vereiste 41: dynamic memory allocation (new)
+// Het ui-object uit mainwindow.ui wordt op de heap gemaakt omdat de header enkel een forward
+// declaration van Ui::MainWindow heeft.
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
     , ui(new Ui::MainWindow)
@@ -92,6 +95,9 @@ MainWindow::MainWindow(QWidget *parent)
     connect(playPage, &PlayPage::BackClicked, this, &MainWindow::ShowMenu);
     connect(builderPage, &CampaignBuilderPage::BackClicked, this, &MainWindow::ShowMenu);
 
+    // Vereiste 52: useful usage of signals/slots
+    // De pagina's sturen enkel een signaal met wat gekozen is. MainWindow verbindt die signalen met
+    // zijn slots en beslist welke pagina volgt, zo kennen de pagina's elkaar niet.
     connect(continuePage, &CampaignListPage::CampaignChosen, this, &MainWindow::PlayCampaign);
     connect(startPage, &CampaignListPage::CampaignChosen, this, &MainWindow::PlayTemplate);
     connect(playersPage, &PlayersPage::Started, this, [this](const QString& path)
@@ -104,8 +110,14 @@ MainWindow::MainWindow(QWidget *parent)
     connect(builderPage, &CampaignBuilderPage::Saved, this, [this]() { ShowList(editPage); });
 }
 
+// Vereiste 24: at least 2 destructors
+// ui is met new aangemaakt en is geen QObject-child van het venster, dus de destructor moet het
+// zelf verwijderen.
 MainWindow::~MainWindow()
 {
+    // Vereiste 42: dynamic memory removing (delete or kill children)
+    // Wat met new gemaakt is en geen parent heeft, wordt hier met delete vrijgegeven. De pagina's
+    // zijn children van het venster en worden door Qt mee verwijderd.
     delete ui;
 }
 

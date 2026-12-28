@@ -266,6 +266,9 @@ const Item* Campaign::GetItem(ItemID id) const
         if (i->GetID() == id)
             return i.get();
     }
+    // Vereiste 46: useful usage of nullptr
+    // GetItem() geeft nullptr terug als geen item dit ID heeft. De aanroeper kan dat controleren
+    // voor hij de pointer gebruikt.
     return nullptr;
 }
 

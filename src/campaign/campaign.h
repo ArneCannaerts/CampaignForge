@@ -45,7 +45,16 @@ public:
     ~Campaign();   // defined in the cpp so Quest can stay forward declared here
 
     //name and description
+    // Vereiste 32: useful getters and setters for member variables
+    // name is private. GetName() leest ze en SetName() is de enige manier om ze te wijzigen, en die
+    // weigert een lege naam omdat een campaign zonder naam niet bewaard of gekozen kan worden.
+    // Vereiste 39: at least 4 useful const references for functions
+    // De naam wordt teruggegeven zonder de string te kopieren, en de aanroeper kan ze via deze
+    // referentie niet wijzigen.
     const std::string& GetName() const;
+    // Vereiste 39: at least 4 useful const references for functions
+    // De nieuwe naam wordt niet gekopieerd bij de aanroep en de functie kan het origineel niet
+    // aanpassen.
     void SetName(const std::string& newName);   // must not be empty
     const std::string& GetDescription() const;
     void SetDescription(const std::string& text);
@@ -155,6 +164,9 @@ private:
     // Object composition (owns): de Campaign is eigenaar van zijn actieve ruleset via unique_ptr.
     // Er is altijd precies een eigenaar en de ruleset wordt automatisch verwijderd met de
     // Campaign.
+    // Vereiste 40: 2 useful and correct smart pointers
+    // De Campaign is de enige eigenaar van haar ruleset. unique_ptr verwijdert ze automatisch en
+    // bij SetRuleset() de vorige.
     std::unique_ptr<Ruleset> ruleset;
     std::vector<std::unique_ptr<Quest>> quests;
     const Quest* mainQuest = nullptr;   // points into quests

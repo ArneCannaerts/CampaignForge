@@ -17,6 +17,9 @@ namespace cforge
 static constexpr int EDGE = 22;
 static constexpr int TITLE = 40;   // the height of the title and the line below it
 
+// Vereiste 12: no globals, but statics if needed
+// Het aantal open panelen hoort bij de klasse Panel en niet bij een object. Daarom is het een
+// private static lid en geen globale variabele: enkel Panel kan het wijzigen.
 int Panel::open = 0;
 
 // SubWindow = a part of the main window, but the Tab key stays inside it
@@ -28,6 +31,10 @@ Panel::Panel(const QString& title, QWidget* parent)
     setContentsMargins(EDGE - 8, EDGE - 8 + (title.isEmpty() ? 0 : TITLE), EDGE - 8, EDGE - 8);   // the layout adds a few pixels
 }
 
+// Vereiste 24: at least 2 destructors
+// Een Panel verduistert het scherm erachter met een eigen widget (shade) die niet zijn child is. De
+// destructor sluit het paneel en verwijdert die schaduw, anders blijft het scherm donker en
+// geblokkeerd.
 Panel::~Panel()
 {
     if (isVisible())

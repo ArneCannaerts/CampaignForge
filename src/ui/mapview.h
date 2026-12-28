@@ -29,6 +29,12 @@ QColor BiomeColor(BiomeKind kind);   // on the map, and for the scenery of a fig
 // The editor also uses it to draw biomes and to put places on the map. MapView only tells what was
 // drawn or clicked, the screen around it changes the campaign.
 // While playing the map is alive: day and night, weather, people and carts on the road.
+// Vereiste 56: meaningful usage of a GUI (not just a screen that shows some text and a textfield)
+// MapView is een zelf getekende, interactieve kaart: de maker tekent er biomes en wegen op en
+// sleept plaatsen, de spelers klikken erop om te reizen.
+// Vereiste 60: a nice extra that you think that should deserve grading (stuff you put time in and is not rewarded by an item above)
+// De kaart leeft tijdens het spelen: dag en nacht, weer per biome, een vaandel dat de route
+// afwandelt, karren, dorpelingen en vogels, allemaal zelf getekend en geanimeerd met QPainter.
 class MapView : public QWidget
 {
     Q_OBJECT

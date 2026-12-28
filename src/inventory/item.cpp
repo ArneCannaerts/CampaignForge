@@ -5,6 +5,9 @@
 namespace cforge
 {
 
+// Vereiste 22: at least 2 parameterized constructors
+// Elk item krijgt bij het aanmaken zijn ID. Dat is de sleutel in de Inventory, dus een item zonder
+// ID mag niet bestaan.
 Item::Item(ItemID id)
     : id{id}
 {

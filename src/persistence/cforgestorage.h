@@ -16,6 +16,9 @@ class Ruleset;
 class CForgeStorage final : public CampaignStorage
 {
 public:
+    // Vereiste 39: at least 4 useful const references for functions
+    // Opslaan leest de campaign en het pad enkel. Een Campaign kan niet gekopieerd worden en mag
+    // door Save() niet veranderen.
     bool Save(const Campaign& campaign, const std::filesystem::path& path) const override;
     std::unique_ptr<Campaign> Load(const std::filesystem::path& path) const override;
     std::string GetFormatName() const override;   // ".cforge"

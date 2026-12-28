@@ -18,6 +18,9 @@ double Distance(Coordinate a, Coordinate b)
     return std::hypot(b.x - a.x, b.y - a.y);
 }
 
+// Vereiste 43: 2 useful (modern) call-by-references
+// route wordt by reference meegegeven, zodat elke stap zijn uren en gevaar bij dezelfde route
+// optelt en zichzelf toevoegt. Met een kopie zou alles verloren gaan.
 static void AddStep(Route& route, const Map& map, Coordinate from, Coordinate to, Way way)
 {
     const double distance = Distance(from, to);

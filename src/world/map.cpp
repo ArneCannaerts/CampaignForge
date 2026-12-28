@@ -7,6 +7,9 @@
 namespace cforge
 {
 
+// Vereiste 21: at least 2 default constructors
+// Een nieuwe campaign begint met een lege kaart zonder biomes, plaatsen of wegen, die de maker
+// daarna in de editor vult.
 Map::Map() {}
 
 Map::~Map() = default;

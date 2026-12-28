@@ -60,11 +60,18 @@ const std::vector<std::unique_ptr<Effect>>& Consumable::GetEffects() const
 }
 
 // Consumption
+// Vereiste 43: 2 useful (modern) call-by-references
+// target is een referentie, dus het effect (genezen, schade, stat verhogen) komt op het echte
+// character terecht en niet op een kopie.
 void Consumable::Use(Character& target, const Ruleset& rules)
 {
     if (uses <= 0)   // used up: nothing happens
         return;
 
+    // Vereiste 27: useful proven (dynamic) polymorphism
+    // effects bevat Effect-pointers naar HealEffect, DamageEffect of StatModifierEffect. Apply() is
+    // virtueel, dus tijdens het uitvoeren wordt automatisch het juiste effect toegepast: een potion
+    // geneest, vergif doet schade.
     for (const auto& effect : effects)
         effect->Apply(target, rules);
 

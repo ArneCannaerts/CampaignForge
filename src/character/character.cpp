@@ -166,6 +166,9 @@ void Character::UseItem(ItemID id, const Ruleset& rules)
     if (item == nullptr)
         return;
 
+    // Vereiste 28: useful usage of "this" (if the code does not work without it)
+    // Het item moet weten op wie het gebruikt wordt. Character geeft zichzelf mee met *this, zonder
+    // this zou een potion het character dat ze drinkt niet kunnen genezen.
     item->Use(*this, rules);
     if (item->IsConsumed())
         RemoveItem(id);

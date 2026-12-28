@@ -17,6 +17,10 @@ namespace cforge
 // Small functions that more than one screen needs
 
 // Qt works with QString, the rest of the program with std::string
+// Vereiste 33: correct usage of inline function
+// ToQt staat volledig in een header die door veel schermen ingesloten wordt. Zonder inline zou elk
+// .cpp-bestand zijn eigen definitie maken en faalt de linker (multiple definition). Het is een
+// kleine omzetting, dus geschikt voor inline.
 inline QString ToQt(const std::string& text)
 {
     return QString::fromStdString(text);
@@ -80,6 +84,9 @@ inline QString FileNameFor(QString name)
 }
 
 // A dropdown with the values of an enum, from the first one up to and including 'last'
+// Vereiste 34: useful template function or class
+// MakeEnumBox maakt een keuzelijst voor eender welke enum (ras, klasse, soort plek, ...). Zonder
+// template zou dezelfde code voor elke enum apart geschreven moeten worden.
 template <typename E>
 QComboBox* MakeEnumBox(E last)
 {

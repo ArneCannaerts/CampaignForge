@@ -4,7 +4,7 @@
 namespace cforge
 {
 
-// Vereiste 37: useful unsigned chars or memory-efficient types
+// Vereiste 37: 2 useful unsigned chars or other better usage of memory efficient type
 // De hoogste dobbelsteen is 100, dus de enum past in een byte in plaats van in een int.
 enum class DiceTypes : unsigned char
 {

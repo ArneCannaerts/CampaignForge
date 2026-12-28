@@ -1,3 +1,6 @@
+// Vereiste 13: correct protections (for header files)
+// Elke header heeft een include guard. Item.h wordt door veel bestanden ingesloten (wapens, armor,
+// inventory, campaign), zonder guard zou de klasse Item dubbel gedefinieerd worden.
 #ifndef ITEM_H
 #define ITEM_H
 #include <memory>

@@ -43,6 +43,9 @@
 namespace cforge
 {
 
+// Vereiste 58: useful (non trivial) usage of an external library (not Qt)
+// nlohmann/json zet de hele campaign (kaart, characters, items, quests) om naar JSON in een
+// .cforge-bestand en leest het terug, met controle op ontbrekende of foute waarden.
 using json = nlohmann::json;
 
 //save helpers
@@ -71,6 +74,9 @@ json SaveCampaignData(const Campaign& campaign)
 // Other objects refer to a quest by this number.
 static int QuestIndex(const Campaign& campaign, const Quest* quest)
 {
+    // Vereiste 38: at least 4 useful const references for variables
+    // Bij het opslaan wordt de lijst quests enkel gelezen. Een vector met unique_ptrs kan niet
+    // gekopieerd worden, dus is een const referentie nodig.
     const std::vector<std::unique_ptr<Quest>>& quests = campaign.GetQuests();
     for (std::size_t i = 0; i < quests.size(); ++i)
     {
@@ -340,6 +346,9 @@ static json SaveLoadout(const Loadout& loadout)
 // The fields every character has (player character, NPC and enemy)
 static json SaveCharacterBase(const Character& character)
 {
+    // Vereiste 38: at least 4 useful const references for variables
+    // info bevat onder andere naam en achtergrondverhaal. Via een const referentie worden die
+    // strings niet gekopieerd om ze op te slaan.
     const CharacterInfo& info = character.GetInfo();
 
     json data;
@@ -692,6 +701,9 @@ static json BuildSaveData(const Campaign& campaign)
 
 // Writes to "<file>.tmp" first and then renames it over the real file, so a crash halfway
 // can never leave a half-written save behind.
+// Vereiste 47: useful usage of (modern) file-I/O
+// De save wordt met std::ofstream eerst in een .tmp-bestand geschreven en daarna met
+// std::filesystem::rename over de oude gezet. Zo blijft bij een crash de vorige save heel.
 static bool WriteFile(const json& root, const std::filesystem::path& path)
 {
     std::filesystem::path temp = path;
@@ -1334,6 +1346,9 @@ std::unique_ptr<Campaign> CForgeStorage::Load(const std::filesystem::path& path)
 
         return campaign;
     }
+    // Vereiste 48: useful exception handling
+    // Een beschadigd of met de hand aangepast savebestand geeft een exception. Die wordt omgezet in
+    // een leesbare melding die het venster toont, in plaats van te crashen.
     catch (const json::exception& error)
     {
         throw std::runtime_error(std::string("The save file is damaged: ") + error.what());

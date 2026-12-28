@@ -14,6 +14,9 @@ The campaign *The Bell of Mirefield* is included, so you can play right away.
 
 ## Building the project
 
+**Vereiste 20: working build manual as readme on GitHub (project must be possible to build from scratch on a clean PC)**
+De stappen hieronder gaan uit van een PC waarop nog niets staat: Git en Qt installeren, het project clonen en bouwen met Qt Creator of met CMake in de terminal.
+
 These steps start from a Windows 10 or 11 PC without any development tools.
 
 ### 1. Install Git
@@ -72,6 +75,9 @@ The unit tests check the game rules (dice, drop chances, inventory, routes and s
 * **Command line:** after building, run `ctest --test-dir build --output-on-failure` in the same Qt terminal.
 
 ## Class diagram
+
+**Vereiste 1: UML diagram of the entire planned project**
+Het diagram van het geplande project staat in [docs/planned_classes.puml](docs/planned_classes.puml).
 
 The UML class diagram shows the core of the project: characters, items, rules, combat, the world and the campaign. It was made as the design for these classes, so the newest classes and the screens are not in it yet.
 

@@ -102,6 +102,9 @@ bool Loadout::Unequip(ItemID id)
             ++it;
     }
 
+    // Vereiste 49: useful usage of a lambda function
+    // De lambda onthoudt het id en zegt voor elk item in de handen of het dat item is, zodat
+    // remove_if precies het uitgeruste wapen of schild weghaalt.
     const auto handsEnd = std::remove_if(handItems.begin(), handItems.end(),
                                          [id](const HandUse& h) { return h.id == id; });
     if (handsEnd != handItems.end())

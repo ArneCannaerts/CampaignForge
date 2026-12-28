@@ -11,7 +11,7 @@ namespace cforge
 struct ItemDrop
 {
     ItemID item = 0;    // an item in the campaign's item list
-    // Vereiste 37: useful unsigned chars or memory-efficient types
+    // Vereiste 37: 2 useful unsigned chars or other better usage of memory efficient type
     // Een kans is 1 tot 100 procent (Add() controleert dat), dus een byte is genoeg.
     unsigned char chance = 100;
 };
