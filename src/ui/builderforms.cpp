@@ -1494,7 +1494,7 @@ static bool QuestForm(QWidget* parent, Campaign& campaign, Quest* quest)
         if (picked == QuestGoal::SEARCH_PLACE && places.empty())
             throw std::invalid_argument("There are no places yet. Make one first.");
 
-        Quest& q = quest != nullptr ? *quest : campaign.AddQuest(std::make_unique<Quest>(text, ""));
+        Quest& q = quest != nullptr ? *quest : campaign.AddQuest(std::make_unique<Quest>(text));
         q.SetTitle(text);
         q.SetDescription(description->toPlainText().toStdString());
         q.SetMustReturn(picked != QuestGoal::PLAYERS_DECIDE && mustReturn->isChecked());

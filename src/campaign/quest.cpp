@@ -5,6 +5,11 @@ Quest::Quest(const std::string& title, const std::string& description)
 {
 }
 
+Quest::Quest(const std::string& title)
+    : Quest(title, "")
+{
+}
+
 const std::string& Quest::GetTitle() const
 {
     return title;

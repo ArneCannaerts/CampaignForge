@@ -55,6 +55,10 @@ class Quest
 {
 public:
     Quest(const std::string& title, const std::string& description);
+    // Vereiste 26: constructor forwarding
+    // Een nieuwe quest uit de editor heeft nog geen beschrijving. Deze constructor stuurt door naar
+    // de constructor hierboven, zodat de leden maar op een plaats geinitialiseerd worden.
+    explicit Quest(const std::string& title);
 
     const std::string& GetTitle() const;
     void SetTitle(const std::string& title);
