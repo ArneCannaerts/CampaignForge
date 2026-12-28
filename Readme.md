@@ -1,57 +1,72 @@
-
 # CampaignForge
 
-CampaignForge is a C++/Qt application for creating and managing tabletop RPG campaigns. It is designed as a general-purpose campaign builder, with D&D 5e serving as the initial/default ruleset. The long-term goal is to support custom rulesets without tying the core campaign and character data to one system.
+CampaignForge is a C++/Qt desktop application for creating and playing tabletop RPG campaigns with a group. You build a campaign in the editor, and then play it together on one computer. The program uses the rules of D&D 5e; other rulesets can be added through the `Ruleset` class.
 
-## Current progress
+## What you can do
 
-The project is currently focused on building the core data model before expanding the user interface and gameplay systems.
+- **Create a campaign:** draw lands and roads on a map, and add places, people, monsters, quests and treasure. A standard campaign uses ready-made options; in a custom campaign you also make your own items and enemies.
+- **Play a campaign:** every player creates or imports a character. The group plays in rounds: a game leader decides where everybody goes, and then every player gets a turn.
+- **Travel and explore:** choose between main roads, dirt paths and the wilderness, and discover hidden places.
+- **Fight:** turn-based combat with dice, class abilities, conditions and death saves.
+- **Save and continue:** a campaign is saved after every action.
 
-### Core structure
-- Character hierarchy: `Character`, `PlayerCharacter`, `NPC` and `Enemy`
-- Campaign structure: `Campaign` and `Player`
-- World structure: `Map`, `Location`, `POI`, `Biome`, `Forest`, `Mountains`, `City` and `Castle`
-- Character stats stored through `CharacterStat` and `CharacterStats`
-- The standard D&D 5e classes and races
-- Dice rolling using the C++ `<random>` library, plus `DiceRoll` for dice expressions such as `2d6+1`
+The campaign *The Bell of Mirefield* is included, so you can play right away.
 
-### Ruleset system
+## Building the project
 
-Game rules live in a ruleset instead of in the characters and items themselves:
-- `Ruleset` is an abstract interface: stat modifiers and valid stat ranges, XP thresholds, maximum level, proficiency bonus, health per level, armor class and initiative
-- `DnD5eRuleset` implements the standard D&D 5e rules and is the default for every campaign
-- Each `Campaign` owns its active ruleset and can switch it
-- Characters ask the ruleset for rule results, so `Character` contains no D&D-specific numbers
+These steps start from a Windows 10 or 11 PC without any development tools.
 
-### Character progression
+### 1. Install Git
 
-- Level and XP change only through `GainXP` and `LevelUp`; XP thresholds and health gained per level come from the active ruleset
-- Stats are set and changed through the ruleset, which rejects values outside its range
-- Current and maximum health, damage, healing and alive-state checks that respect health limits
+Download [Git for Windows](https://git-scm.com/download/win) and install it with the default options.
 
-### Inventory and items
+### 2. Install Qt
 
-- `Item` is an abstract base class: each item type reports its own type, and an item's ID is set once through its constructor
-- `Inventory` owns its items by `ItemID` through `std::unique_ptr`, with read-only access on a `const` inventory and `TakeItem` to move an item out without copying
-- `Weapon`, `Armor`, `Consumable`, `Material` and `Equipment` as specialized item classes
-- Every item setter rejects invalid values, such as negative weight or damage
-- Shared inventory enums, plus damage and character-stat enums where needed
+1. Download the [Qt Online Installer](https://www.qt.io/download-qt-installer) for open source use. It asks for a free Qt account.
+2. Choose a custom installation and select:
+   - under **Qt**: version **6.5 or newer**, with **MinGW 64-bit**
+   - under **Build Tools** (or **Developer and Designer Tools**): **MinGW 64-bit**, **CMake** and **Ninja**
+   - **Qt Creator**
+3. Finish the installation. You don't need any extra Qt modules: the project only uses Qt Core and Qt Widgets.
 
-More advanced behaviour, such as applying consumable effects, resolving damage and managing equipped slots on a character, will be developed in later systems.
+The other library, [nlohmann/json](https://github.com/nlohmann/json), is already in `third_party/`.
 
-### Next development focus: Character and world hierarchies
+### 3. Get the code
 
-The next milestone gives every subclass its own purpose:
-- `PlayerCharacter`, `NPC` and `Enemy` get their own data, such as backstory, attitude and challenge rating
-- New characters start with valid health from the active ruleset
-- `Biome` stops inheriting from `POI`: a biome is a region that points of interest lie in
-- `Forest`, `Mountains`, `City`, `Castle` and a new `Dungeon` get their own data
+```text
+git clone https://github.com/arnecannaerts/campaignforge.git
+```
 
-See [ROADMAP.md](ROADMAP.md) for the planned milestones and requirements.
+### 4. Build and run with Qt Creator
+
+1. Choose **File > Open File or Project** and open `CMakeLists.txt` in the project folder.
+2. Select the kit **Desktop Qt 6.x MinGW 64-bit** and click **Configure Project**.
+3. Click the green **Run** button (Ctrl+R). Qt Creator builds the target `dnd` and starts it. The first build takes a few minutes.
+
+### Building without Qt Creator
+
+Open the terminal that Qt installs in the start menu (**Qt 6.x (MinGW 64-bit)**), so the compiler and the Qt libraries can be found. Go to the project folder and run the commands below. Change the version in the path to the one you installed. If the terminal can't find `cmake`, add `C:\Qt\Tools\CMake_64\bin` to the PATH.
+
+```text
+cmake -S . -B build -G "MinGW Makefiles" -DCMAKE_PREFIX_PATH=C:/Qt/6.12.0/mingw_64
+cmake --build build
+build\dnd.exe
+```
+
+### If something goes wrong
+
+| Problem | Solution |
+|---|---|
+| CMake can't find Qt6 | Select a kit with Qt 6.5 or newer, or check the path after `-DCMAKE_PREFIX_PATH` |
+| The program starts with a message about a missing `Qt6...dll` | Start it from Qt Creator or from the Qt terminal |
+| A new source file or icon isn't found | Run CMake again: **Build > Run CMake** |
+| Strange errors after pulling a new version | Delete the `build` folder and configure the project again |
+
+Don't move or delete the project folder after building: the program reads and writes its campaigns in `saves/` inside that folder.
 
 ## Class diagram
 
-The UML class diagram of the entire planned project, including classes that do not exist yet (such as `Loadout`, `Effect`, `Encounter` and `Dungeon`). It shows the target design, not only the current code; names and signatures that already exist match the code.
+The UML class diagram shows the core of the project: characters, items, rules, combat, the world and the campaign. It was made as the design for these classes, so the newest classes and the screens are not in it yet.
 
 The diagram is split into one panel per area of the design. A class that belongs to another panel appears there as an empty box, so relationships between panels stay visible. Click the image to open it at full size.
 
@@ -74,6 +89,7 @@ The script sends each panel to the PlantUML server at plantuml.com, checks it fo
 - **Application framework:** Qt 6 (Core and Widgets)
 - **Build system:** CMake
 - **Random number generation:** C++ standard library `<random>`
+- **Save files:** JSON (`.cforge`), with nlohmann/json
 - **Class diagram:** PlantUML
 
 ## Project structure
@@ -81,14 +97,21 @@ The script sends each panel to the PlantUML server at plantuml.com, checks it fo
 The source code is grouped by domain:
 
 ```text
+assets/             # Images, icons and fonts
 docs/               # UML class diagram (PlantUML source and rendered PNG)
-└── tools/          # Script that renders the diagram to PNG
+saves/              # Templates, saved campaigns and characters
+third_party/        # nlohmann/json
 src/
-├── campaign/       # Campaign and player data
-├── character/      # Characters and character stats
-├── inventory/      # Inventory, items and item types
-├── mechanics/      # Game mechanics: dice and rulesets
-└── world/          # Maps, locations and points of interest
+├── campaign/       # Campaign, players and quests
+├── character/      # Characters, stats and enemy groups
+├── combat/         # Fights, damage and abilities
+├── content/        # Ready-made items, enemies, events and texts
+├── effect/         # What potions and other consumables do
+├── inventory/      # Inventory, items and drops
+├── mechanics/      # Dice, skill checks and rulesets
+├── persistence/    # Saving and loading
+├── ui/             # The screens
+└── world/          # Map, lands, places, roads and time
 ```
 
 ## Design goals
@@ -101,10 +124,6 @@ src/
 - Add a subclass only when it has its own data or behaviour.
 - Keep the core model extensible so additional rulesets and campaign types can be added later.
 
-## Building
-
-Open the project in Qt Creator with the root `CMakeLists.txt`, configure it with a Qt 6.5+ kit, and build the `dnd` target.
-
 ## Project status
 
-CampaignForge is under active development. The current priority is the underlying class structure and game-data model. The D&D 5e ruleset and character progression are in place; a complete campaign-building workflow, combat and custom rulesets are not yet available.
+The editor, the game and saving all work. See [ROADMAP.md](ROADMAP.md) for what is finished and what is planned.
