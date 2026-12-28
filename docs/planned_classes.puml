@@ -1,5 +1,5 @@
 @startuml planned_classes
-' CampaignForge - planned final class model (target design, not the current code)
+' CampaignForge - class model of the whole project
 skinparam classAttributeIconSize 0
 skinparam linetype ortho
 hide empty members
@@ -13,44 +13,33 @@ legend left
   *--  composition (owns, lifetime bound)
   o--  aggregation (refers to, does NOT own)
   ..>  dependency (uses)
-  Owning members are value members or std::unique_ptr.
-  Raw pointers / references only observe.
-  Setters validate their input and throw
-  std::invalid_argument on invalid values.
-endlegend
-
-' =====================================================================
-' Qt
-' =====================================================================
-class QObject <<Qt>>
-class QMainWindow <<Qt>>
-
-' =====================================================================
-' UI
-' =====================================================================
-class MainWindow {
-  - ui : Ui::MainWindow*
-  - campaign : std::unique_ptr<Campaign>
-  - storage : std::unique_ptr<CampaignStorage>
-  + MainWindow(parent : QWidget* = nullptr)
-  - NewCampaign() : void
-  - OpenCampaign(path : const QString&) : void
-  - SaveCampaign(path : const QString&) : void
-}
-QMainWindow <|-- MainWindow
+  <<functions>> = free functions of one header
+  All classes are in namespace cforge.
+  <<planned>> = not built yet
+  Screens and widgets show no private functions.
+  ToString() of the enums is not shown.
+end legend
 
 ' =====================================================================
 ' Shared enums
 ' =====================================================================
 package "Enums" <<Rectangle>> {
-  enum StatType <<enum class>> {
-    STRENGTH
-    DEXTERITY
-    CONSTITUTION
-    INTELLIGENCE
-    WISDOM
-    CHARISMA
-    COUNT
+  enum StatMethod <<enum class>> {
+    ROLL
+    POINT_BUY
+    MANUAL
+  }
+  enum QuestStatus <<enum class>> {
+    OPEN
+    ACTIVE
+    RETURNING
+    COMPLETED
+  }
+  enum QuestGoal <<enum class>> {
+    PLAYERS_DECIDE
+    DEFEAT
+    OBTAIN_ITEM
+    SEARCH_PLACE
   }
   enum CharacterRace <<enum class>> {
     DRAGONBORN
@@ -85,6 +74,43 @@ package "Enums" <<Rectangle>> {
     HOSTILE
     UNSET
   }
+  enum StatType <<enum class>> {
+    STRENGTH
+    DEXTERITY
+    CONSTITUTION
+    INTELLIGENCE
+    WISDOM
+    CHARISMA
+    COUNT
+  }
+  enum AbilityKind <<enum class>> {
+    SPELL_ATTACK
+    SAVE
+    ALWAYS_HITS
+    WEAPON
+    HEAL
+    CONDITION
+    EXTRA_ACTION
+  }
+  enum AbilityTarget <<enum class>> {
+    ENEMY
+    ALL_ENEMIES
+    ALLY
+    ALLIES
+    SELF
+  }
+  enum Condition <<enum class>> {
+    NONE
+    RAGING
+    MARKING
+    BLESSED
+    ADVANTAGE
+    DISTRACTED
+    INSPIRED
+    DODGING
+    SHIELDED
+    RECKLESS
+  }
   enum DamageTypes <<enum class>> {
     BLUDGEONING
     PIERCING
@@ -102,28 +128,37 @@ package "Enums" <<Rectangle>> {
     EXPLOSIVE
     TRUE_DAMAGE
   }
-  enum DiceTypes <<enum class>> {
-    D4 = 4
-    D6 = 6
-    D8 = 8
-    D10 = 10
-    D12 = 12
-    D20 = 20
-    D100 = 100
+  enum TravelResult <<enum class>> {
+    NOTHING
+    HURT
+    HEAL
+    INSPIRATION
   }
-  enum ItemType <<enum class>> {
-    WEAPON
-    ARMOR
-    CONSUMABLE
-    EQUIPMENT
-    MATERIAL
-    QUEST_ITEM
-    MISC
+  enum EffectKind <<enum class>> {
+    HEAL
+    DAMAGE
+    STAT_MODIFIER
   }
-  enum WeaponCategory <<enum class>> {
-    MELEE
-    RANGED
-    MAGIC
+  enum EquipmentCategory <<enum class>> {
+    TOOL
+    TOOLKIT
+    LIGHT_SOURCE
+    CONTAINER
+    CLOTHING
+    ACCESSORY
+    MUSICAL_INSTRUMENT
+    CAMPING_GEAR
+    OTHER
+  }
+  enum EquipmentSlot <<enum class>> {
+    HEAD
+    CHEST
+    HANDS
+    FEET
+    BACK
+    BELT
+    ACCESSORY
+    NONE
   }
   enum ArmorSlot <<enum class>> {
     HEAD
@@ -139,26 +174,14 @@ package "Enums" <<Rectangle>> {
     HEAVY
     SHIELD
   }
-  enum EquipmentSlot <<enum class>> {
-    HEAD
-    CHEST
-    HANDS
-    FEET
-    BACK
-    BELT
-    ACCESSORY
-    NONE
-  }
-  enum EquipmentCategory <<enum class>> {
-    TOOL
-    TOOLKIT
-    LIGHT_SOURCE
-    CONTAINER
-    CLOTHING
-    ACCESSORY
-    MUSICAL_INSTRUMENT
-    CAMPING_GEAR
-    OTHER
+  enum ItemType <<enum class>> {
+    WEAPON
+    ARMOR
+    CONSUMABLE
+    EQUIPMENT
+    MATERIAL
+    QUEST_ITEM
+    MISC
   }
   enum MaterialCategory <<enum class>> {
     METAL
@@ -170,6 +193,45 @@ package "Enums" <<Rectangle>> {
     MONSTER_PART
     GEMSTONE
     OTHER
+  }
+  enum MaterialRarity <<enum class>> {
+    COMMON
+    UNCOMMON
+    RARE
+    EPIC
+    LEGENDARY
+  }
+  enum WeaponCategory <<enum class>> {
+    MELEE
+    RANGED
+    MAGIC
+  }
+  enum Skill <<enum class>> {
+    ATHLETICS
+    STEALTH
+    INVESTIGATION
+    SURVIVAL
+    PERSUASION
+    INTIMIDATION
+  }
+  enum Luck <<enum class>> {
+    NORMAL
+    ADVANTAGE
+    DISADVANTAGE
+  }
+  enum DiceTypes <<enum class>> {
+    D4 = 4
+    D6 = 6
+    D8 = 8
+    D10 = 10
+    D12 = 12
+    D20 = 20
+    D100 = 100
+  }
+  enum Surprise <<enum class>> {
+    NOBODY
+    PLAYERS
+    OPPONENTS
   }
   enum BiomeKind <<enum class>> {
     FOREST
@@ -183,17 +245,46 @@ package "Enums" <<Rectangle>> {
     COAST
     VOLCANIC
   }
+  enum InteriorKind <<enum class>> {
+    INN
+    SHOP
+    TEMPLE
+    HOUSE
+    HALL
+    CHAMBER
+    CELLAR
+  }
   enum POIKind <<enum class>> {
     CITY
     CASTLE
     DUNGEON
+    INTERIOR
+    ENEMIES
   }
-  enum MaterialRarity <<enum class>> {
-    COMMON
-    UNCOMMON
-    RARE
-    EPIC
-    LEGENDARY
+  enum HiddenUntil <<enum class>> {
+    VISIBLE
+    EXPLORED
+    QUEST
+    ITEM
+  }
+  enum Way <<enum class>> {
+    MAIN_ROAD
+    DIRT_PATH
+    WILDERNESS
+  }
+  enum PartOfDay <<enum class>> {
+    MORNING
+    AFTERNOON
+    EVENING
+    NIGHT
+  }
+  enum Weather <<enum class>> {
+    CLEAR
+    CLOUDY
+    RAIN
+    FOG
+    SNOW
+    HOT
   }
 }
 
@@ -201,106 +292,225 @@ package "Enums" <<Rectangle>> {
 ' Campaign + persistence
 ' =====================================================================
 class Campaign {
-  - name : std::string
-  - description : std::string
-  - map : Map
-  - ruleset : std::unique_ptr<Ruleset>
-  - quests : std::vector<std::unique_ptr<Quest>>
-  - characters : std::vector<std::unique_ptr<Character>>
-  - players : std::vector<std::unique_ptr<Player>>
-  + Campaign(parent : QObject* = nullptr)
+  + Campaign(parent : QObject * = nullptr)
   + ~Campaign()
   + GetName() : const std::string& <<const>>
   + SetName(newName : const std::string&) : void
   + GetDescription() : const std::string& <<const>>
   + SetDescription(text : const std::string&) : void
+  + GetPrologue() : const std::string& <<const>>
+  + SetPrologue(text : const std::string&) : void
+  + GetPrologueVideo() : const std::string& <<const>>
+  + SetPrologueVideo(video : const std::string&) : void
+  + IsCustom() : bool <<const>>
+  + SetCustom(custom : bool) : void
   + GetMap() : Map&
   + GetMap() : const Map& <<const>>
+  + GetPartyPosition() : Coordinate <<const>>
+  + SetPartyPosition(position : Coordinate) : void
+  + HasPartyPosition() : bool <<const>>
+  + GetPartyPlace() : POI* <<const>>
+  + GetHours() : int <<const>>
+  + PassTime(hours : int) : void
+  + RemovePlace(p : const POI&) : void
   + GetRuleset() : const Ruleset& <<const>>
-  + SetRuleset(ruleset : std::unique_ptr<Ruleset>) : void
+  + SetRuleset(newRuleset : std::unique_ptr<Ruleset>) : void
+  + GetGold() : int <<const>>
+  + AddGold(amount : int) : void
   + AddQuest(q : std::unique_ptr<Quest>) : Quest&
   + GetQuests() : const std::vector<std::unique_ptr<Quest>>& <<const>>
-  + CreatePlayerCharacter(race : CharacterRace, cls : CharacterClass) : PlayerCharacter&
-  + CreateNPC(race : CharacterRace, cls : CharacterClass) : NPC&
-  + CreateEnemy(race : CharacterRace, cls : CharacterClass) : Enemy&
+  + RemoveQuest(q : const Quest&) : void
+  + GetMainQuest() : const Quest* <<const>>
+  + SetMainQuest(q : const Quest*) : void
+  + AddItem(i : std::unique_ptr<Item>) : Item&
+  + GetItems() : const std::vector<std::unique_ptr<Item>>& <<const>>
+  + GetItem(id : ItemID) : const Item* <<const>>
+  + NextItemID() : ItemID <<const>>
+  + RemoveItem(id : ItemID) : void
+  + CreatePlayerCharacter(race : CharacterRace, characterClass : CharacterClass) : PlayerCharacter&
+  + CreateNPC(race : CharacterRace, characterClass : CharacterClass) : NPC&
+  + CreateEnemy(race : CharacterRace, characterClass : CharacterClass) : Enemy&
+  + AddPlayerCharacter(c : std::unique_ptr<PlayerCharacter>) : PlayerCharacter&
   + GetCharacters() : const std::vector<std::unique_ptr<Character>>& <<const>>
+  + RemoveCharacter(c : const Character&) : void
+  + AddGroup(g : std::unique_ptr<EnemyGroup>) : EnemyGroup&
+  + GetGroups() : const std::vector<std::unique_ptr<EnemyGroup>>& <<const>>
+  + RemoveGroup(g : const EnemyGroup&) : void
+  + SpawnGroups() : void
   + AddPlayer(p : std::unique_ptr<Player>) : Player&
   + AddPlayer(p : std::vector<std::unique_ptr<Player>>) : void
   + GetPlayers() : const std::vector<std::unique_ptr<Player>>& <<const>>
-  ' signals
+  + GetLeader() : Player* <<const>>
+  + SetLeader(p : const Player&) : void
+  + GetMinPlayers() : int <<const>>
+  + GetMaxPlayers() : int <<const>>
+  + SetPlayerLimits(min : int, max : int) : void
+  + GetStatMethod() : StatMethod <<const>>
+  + SetStatMethod(method : StatMethod) : void
+  + AddStartingItem(id : ItemID) : void
+  + RemoveStartingItem(id : ItemID) : void
+  + GetStartingItems() : const std::vector<ItemID>& <<const>>
+  - CopyEnemy(original : const Enemy&, name : const std::string&) : Enemy&
+  - map : Map
+  - partyPosition : std::optional<Coordinate>
+  - hours : int = 9
+  - gold : int = 30
+  - players : std::vector<std::unique_ptr<Player>>
+  - leader : int = 0
+  - minPlayers : int = 2
+  - maxPlayers : int = 4
+  - statMethod : StatMethod = StatMethod::ROLL
+  - startingItems : std::vector<ItemID>
+  - name : std::string
+  - description : std::string
+  - prologue : std::string
+  - prologueVideo : std::string
+  - custom : bool = false
+  - ruleset : std::unique_ptr<Ruleset>
+  - quests : std::vector<std::unique_ptr<Quest>>
+  - mainQuest : const Quest* = nullptr
+  - characters : std::vector<std::unique_ptr<Character>>
+  - items : std::vector<std::unique_ptr<Item>>
+  - groups : std::vector<std::unique_ptr<EnemyGroup>>
   + RulesetChanged() : void <<signal>>
 }
-QObject <|-- Campaign
-note right of Campaign : starts with a DnD5eRuleset;\nSetRuleset can switch it;\nthe list AddPlayer only works while\nthere are no players yet
-
 class Player {
-  - character : PlayerCharacter*
   + Player()
   + GetCharacter() : PlayerCharacter* <<const>>
   + SetCharacter(c : PlayerCharacter&) : void
   + HasCharacter() : bool <<const>>
+  + SetName(name : const std::string&) : void
+  + GetName() : const std::string& <<const>>
+  + HasPosition() : bool <<const>>
+  + GetPosition() : Coordinate <<const>>
+  + GetPlace() : POI* <<const>>
+  + MoveTo(position : Coordinate, place : POI*) : void
   + IsComplete() : bool <<const>>
+  - character : PlayerCharacter* = nullptr
+  - name : std::string
+  - position : std::optional<Coordinate>
+  - place : POI* = nullptr
 }
-note bottom of Player : a real person at the table;\ncontrols exactly one PC, which\nthe Campaign owns
-
-abstract class CampaignStorage {
-  + ~CampaignStorage() <<virtual>> = default
-  + Save(campaign : const Campaign&, path : const QString&) : bool {abstract}
-  + Load(path : const QString&) : std::unique_ptr<Campaign> {abstract}
-  + GetFormatName() : std::string <<const>> {abstract}
-}
-
-class JsonCampaignStorage {
-  - {static} FORMAT_VERSION : int = 1 <<constexpr>>
-  + Save(campaign : const Campaign&, path : const QString&) : bool <<override>>
-  + Load(path : const QString&) : std::unique_ptr<Campaign> <<override>>
-  + GetFormatName() : std::string <<const>> <<override>>
-  - CharacterToJson(c : const Character&) : QJsonObject <<const>>
-  - CharacterFromJson(o : const QJsonObject&) : std::unique_ptr<Character>
-  - ItemToJson(i : const Item&) : QJsonObject <<const>>
-  - ItemFromJson(o : const QJsonObject&) : std::unique_ptr<Item>
-  - PoiToJson(p : const POI&) : QJsonObject <<const>>
-  - PoiFromJson(o : const QJsonObject&, map : Map&) : std::unique_ptr<POI>
-}
-CampaignStorage <|-- JsonCampaignStorage
-note bottom of JsonCampaignStorage
-  Writes a versioned JSON file. Each polymorphic object
-  is saved with a "type" tag and rebuilt through a small
-  factory (switch on the tag) on load.
-end note
-
-MainWindow *-- "0..1" Campaign
-MainWindow *-- "1" CampaignStorage
-MainWindow ..> Campaign : edits
-CampaignStorage ..> Campaign : saves / creates
-
-Campaign *-- "1" Map
-Campaign *-- "1" Ruleset
-Campaign *-- "0..*" Character : roster
-Campaign *-- "0..*" Player
-Campaign *-- "0..*" Quest
-Campaign ..> CharacterFactory : creates characters with
 class Quest {
+  + Quest(title : const std::string&, description : const std::string&)
+  + Quest(title : const std::string&)
+  + GetTitle() : const std::string& <<const>>
+  + SetTitle(title : const std::string&) : void
+  + GetDescription() : const std::string& <<const>>
+  + SetDescription(description : const std::string&) : void
+  + GetStatus() : QuestStatus <<const>>
+  + SetStatus(status : QuestStatus) : void
+  + GetGoal() : QuestGoal <<const>>
+  + ClearGoal() : void
+  + SetTargets(targets : const std::vector<const Character*>&) : void
+  + GetTargets() : const std::vector<const Character*>& <<const>>
+  + SetTargetGroup(group : const EnemyGroup*) : void
+  + GetTargetGroup() : const EnemyGroup* <<const>>
+  + SetItem(item : ItemID) : void
+  + GetItem() : ItemID <<const>>
+  + SetPlace(place : const POI*) : void
+  + GetPlace() : const POI* <<const>>
+  + MustReturn() : bool <<const>>
+  + SetMustReturn(mustReturn : bool) : void
   - title : std::string
   - description : std::string
-  + Quest(title : const std::string&, description : const std::string&)
-  + GetTitle() : const std::string& <<const>>
-  + GetDescription() : const std::string& <<const>>
+  - status : QuestStatus = QuestStatus::OPEN
+  - goal : QuestGoal = QuestGoal::PLAYERS_DECIDE
+  - targets : std::vector<const Character*>
+  - targetGroup : const EnemyGroup* = nullptr
+  - item : ItemID = 0
+  - place : const POI* = nullptr
+  - mustReturn : bool = false
 }
-Player o-- "0..1" PlayerCharacter
+abstract class CampaignStorage {
+  + ~CampaignStorage() <<virtual>> = default
+  + Save(campaign : const Campaign&, path : const std::filesystem::path&) : bool <<const>> {abstract}
+  + Load(path : const std::filesystem::path&) : std::unique_ptr<Campaign> <<const>> {abstract}
+  + GetFormatName() : std::string <<const>> {abstract}
+}
+class CForgeStorage <<final>> {
+  + Save(campaign : const Campaign&, path : const std::filesystem::path&) : bool <<const>> <<override>>
+  + Load(path : const std::filesystem::path&) : std::unique_ptr<Campaign> <<const>> <<override>>
+  + GetFormatName() : std::string <<const>> <<override>>
+  + SaveCharacter(character : const PlayerCharacter&, path : const std::filesystem::path&) : bool <<const>>
+  + LoadCharacter(path : const std::filesystem::path&, rules : const Ruleset&) : std::unique_ptr<PlayerCharacter> <<const>>
+}
+QObject <|-- Campaign
+Campaign *-- Map
+Campaign *-- Coordinate
+Campaign *-- "0..*" Player
+Campaign *-- "0..*" Ruleset
+Campaign *-- "0..*" Quest
+Campaign o-- Quest
+Campaign *-- "0..*" Character
+Campaign *-- "0..*" Item
+Campaign *-- "0..*" EnemyGroup
+Player o-- PlayerCharacter
+Player *-- Coordinate
+Player o-- POI
+Quest o-- "0..*" Character
+Quest o-- EnemyGroup
+Quest o-- POI
+CampaignStorage <|-- CForgeStorage
+CampaignStorage ..> Campaign : saves / creates
+Campaign ..> CharacterFactory : creates characters with
+
+' =====================================================================
+' Content
+' =====================================================================
+class DefaultEnemy <<struct>> {
+  + name : std::string
+  + race : CharacterRace
+  + characterClass : CharacterClass
+  + challengeRating : float
+  + health : int
+  + strength : int
+  + dexterity : int
+  + intelligence : int
+  + weapon : std::string
+}
+class TravelEvent <<struct>> {
+  + title : std::string
+  + story : std::string
+  + skill : Skill
+  + needed : int
+  + successText : std::string
+  + success : TravelResult
+  + failureText : std::string
+  + failure : TravelResult
+}
+class "ambience.h" as fn_ambience <<functions>> {
+  + LookOf(place : const POI*, biome : const Biome*) : std::string
+  + AmbientText(place : const POI*, biome : const Biome*, hours : int, number : int) : std::string
+  + StreetTalk(time : PartOfDay, weather : Weather) : std::vector<std::string>
+  + IsUnderRoof(place : const POI*) : bool
+}
+class "defaultoptions.h" as fn_defaultoptions <<functions>> {
+  + DefaultItemNames(type : ItemType) : std::vector<std::string>
+  + CreateDefaultItem(name : const std::string&, id : ItemID) : std::unique_ptr<Item>
+  + DefaultEnemies() : const std::vector<DefaultEnemy>&
+  + DefaultNpcRoles() : const std::vector<std::string>&
+}
+class "travelevents.h" as fn_travelevents <<functions>> {
+  + PickTravelEvent(biome : const Biome*) : TravelEvent
+  + MakeWanderers(biome : const Biome*, players : int, level : int, rules : const Ruleset&) : std::vector<std::unique_ptr<Enemy>>
+}
 
 ' =====================================================================
 ' Mechanics: dice + ruleset
 ' =====================================================================
-class Dice <<utility>> {
+class Check <<struct>> {
+  + roll : int = 0
+  + otherRoll : int = 0
+  + total : int = 0
+  + needed : int = 0
+  + success : bool = false
+}
+class Dice {
   + {static} RollDice(type : DiceTypes) : int
   + {static} RollDice(amount : int, type : DiceTypes) : int
 }
-
-class DiceRoll <<value>> {
-  - count : int
-  - die : DiceTypes
-  - bonus : int
+class DiceRoll {
   + DiceRoll(count : int, die : DiceTypes, bonus : int = 0)
   + Roll() : int <<const>>
   + Min() : int <<const>>
@@ -309,10 +519,27 @@ class DiceRoll <<value>> {
   + GetDie() : DiceTypes <<const>>
   + GetBonus() : int <<const>>
   + ToString() : std::string <<const>>
+  + operator*(factor : int, roll : const DiceRoll&) : DiceRoll <<friend>>
+  - count : int
+  - die : DiceTypes
+  - bonus : int
 }
-DiceRoll ..> Dice : uses
-DiceRoll --> DiceTypes
-
+class DnD5eRuleset <<final>> {
+  + GetName() : std::string <<const>> <<override>>
+  + StatModifier(score : int) : int <<const>> <<override>>
+  + IsValidStat(score : int) : bool <<const>> <<override>>
+  + MaxLevel() : int <<const>> <<override>>
+  + XpForLevel(level : int) : int <<const>> <<override>>
+  + ProficiencyBonus(level : int) : int <<const>> <<override>>
+  + XpForChallenge(cr : float) : int <<const>> <<override>>
+  + MaxHealth(c : const Character&) : int <<const>> <<override>>
+  + LevelUpHealth(c : const Character&) : int <<const>> <<override>>
+  + ArmorClass(c : const Character&) : int <<const>> <<override>>
+  + AttackBonus(attacker : const Character&, weapon : const Weapon&) : int <<const>> <<override>>
+  + SavingThrow(c : const Character&, stat : StatType, dc : int) : bool <<const>> <<override>>
+  - HitDie(cls : CharacterClass) : int <<const>>
+  - {static} XP_TABLE : std::array<int, 20>
+}
 abstract class Ruleset {
   + ~Ruleset() <<virtual>> = default
   + GetName() : std::string <<const>> {abstract}
@@ -331,109 +558,56 @@ abstract class Ruleset {
   + AttackHits(naturalRoll : int, attackBonus : int, targetArmorClass : int) : bool <<const>> <<virtual>>
   + RollInitiative(c : const Character&) : int <<const>> <<virtual>>
 }
-note right of Ruleset : RollInitiative default:\nd20 + DEX modifier
-
-class DnD5eRuleset <<final>> {
-  - {static} XP_TABLE : std::array<int, 20> <<constexpr>>
-  + GetName() : std::string <<const>> <<override>>
-  + StatModifier(score : int) : int <<const>> <<override>>
-  + IsValidStat(score : int) : bool <<const>> <<override>>
-  + MaxLevel() : int <<const>> <<override>>
-  + XpForLevel(level : int) : int <<const>> <<override>>
-  + ProficiencyBonus(level : int) : int <<const>> <<override>>
-  + XpForChallenge(cr : float) : int <<const>> <<override>>
-  + MaxHealth(c : const Character&) : int <<const>> <<override>>
-  + LevelUpHealth(c : const Character&) : int <<const>> <<override>>
-  + ArmorClass(c : const Character&) : int <<const>> <<override>>
-  + AttackBonus(attacker : const Character&, weapon : const Weapon&) : int <<const>> <<override>>
-  + SavingThrow(c : const Character&, stat : StatType, dc : int) : bool <<const>> <<override>>
-  - HitDie(cls : CharacterClass) : int <<const>>
+class CustomRuleset <<planned>> {
 }
-DnD5eRuleset ..> CharacterClass : hit die per class
-
-class CustomRuleset {
-  - name : std::string
-  - xpThresholds : std::vector<int>
-  - statMin : int
-  - statMax : int
-  - baseArmorClass : int
-  + CustomRuleset(name : const std::string&)
-  + {static} FromJson(o : const QJsonObject&) : std::unique_ptr<CustomRuleset>
-  + GetName() : std::string <<const>> <<override>>
-  + StatModifier(score : int) : int <<const>> <<override>>
-  + IsValidStat(score : int) : bool <<const>> <<override>>
-  + MaxLevel() : int <<const>> <<override>>
-  + XpForLevel(level : int) : int <<const>> <<override>>
-  + ProficiencyBonus(level : int) : int <<const>> <<override>>
-  + MaxHealth(c : const Character&) : int <<const>> <<override>>
-  + LevelUpHealth(c : const Character&) : int <<const>> <<override>>
-  + ArmorClass(c : const Character&) : int <<const>> <<override>>
-  + XpForChallenge(cr : float) : int <<const>> <<override>>
-  + RollInitiative(c : const Character&) : int <<const>> <<override>>
+class "check.h" as fn_check <<functions>> {
+  + StatFor(skill : Skill) : StatType
+  + IsTrained(characterClass : CharacterClass, skill : Skill) : bool
+  + SkillBonus(character : const Character&, skill : Skill, rules : const Ruleset&) : int
+  + RollD20(bonus : int, luck : Luck = Luck::NORMAL) : Check
+  + RollCheck(bonus : int, needed : int, luck : Luck = Luck::NORMAL) : Check
 }
-note bottom of CustomRuleset : data-driven, loaded from a file\n(planned, last step of the ruleset milestone)
-
 Ruleset <|-- DnD5eRuleset
 Ruleset <|-- CustomRuleset
-Ruleset ..> Character : queries
-Ruleset ..> Dice : rolls
 
 ' =====================================================================
 ' Characters
 ' =====================================================================
-class CharacterStat {
-  - stats : std::array<int, COUNT>
-  - {static} DEFAULT_STAT : int = 10 <<constexpr>>
-  + CharacterStat()
-  + GetStat(stat : StatType) : int <<const>>
-  + SetStat(stat : StatType, value : int) : void
-}
-note bottom of CharacterStat : storage only; the range is checked\nby Character through the Ruleset
-CharacterStat --> StatType
 class CharacterInfo <<struct>> {
-  + name : std::string
+  + name : std::string = ""
   + age : int = 0
+  + icon : std::string = ""
   + level : int = 1
   + xp : int = 0
   + health : int = 0
   + maxHealth : int = 0
 }
-
-class DamageInstance <<struct>> {
-  + type : DamageTypes = BLUDGEONING
-  + amount : int = 0
-}
-DamageInstance --> DamageTypes
-
 abstract class Character {
-  - race : CharacterRace = UNSET
-  - characterclass : CharacterClass = UNSET
-  - stats : CharacterStat
-  - inventory : Inventory
-  - characterinfo : CharacterInfo
-  - loadout : Loadout
-  + Character(parent : QObject* = nullptr) <<explicit>>
-  --stats, race and class--
+  + Character(parent : QObject * = nullptr)
   + GetStat(stat : StatType) : int <<const>>
   + SetStat(stat : StatType, value : int, rules : const Ruleset&) : void
   + ChangeStat(stat : StatType, amount : int, rules : const Ruleset&) : void
   + GetRace() : CharacterRace <<const>>
   + SetRace(race : CharacterRace) : void
   + GetCharacterClass() : CharacterClass <<const>>
-  + SetCharacterClass(cls : CharacterClass) : void
+  + SetCharacterClass(characterClass : CharacterClass) : void
+  + GetInventory() : const Inventory& <<const>>
+  + GetLoadout() : const Loadout& <<const>>
+  + SetMaxWeight(w : float) : void
+  + AddItem(i : std::unique_ptr<Item>) : bool
+  + AddItem(i : std::vector<std::unique_ptr<Item>>) : bool
+  + RemoveItem(i : ItemID) : void
+  + TakeItem(id : ItemID) : std::unique_ptr<Item>
+  + CopyBelongings(other : const Character&) : void
+  + AddCopy(item : const Item&) : ItemID
+  + UseItem(id : ItemID, rules : const Ruleset&) : void
+  + Equip(id : ItemID) : bool
+  + UnEquip(id : ItemID) : bool
   + GetInfo() : const CharacterInfo& <<const>>
   + SetName(name : const std::string&) : void
   + SetAge(age : int) : void
-  --inventory and loadout (read-only access)--
-  + GetInventory() : const Inventory& <<const>>
-  + GetLoadout() : const Loadout& <<const>>
-  + AddItem(i : std::unique_ptr<Item>) : bool
-  + AddItem(i : std::vector<std::unique_ptr<Item>>) : bool
-  + RemoveItem(id : ItemID) : void
-  + TakeItem(id : ItemID) : std::unique_ptr<Item>
-  + Equip(id : ItemID) : bool
-  + UnEquip(id : ItemID) : bool
-  --health--
+  + SetIcon(icon : const std::string&) : void
+  + GetSummary() : std::string <<const>> {abstract}
   + GetHealth() : int <<const>>
   + SetHealth(h : int) : void
   + GetMaxHealth() : int <<const>>
@@ -441,50 +615,125 @@ abstract class Character {
   + Heal(amount : int) : int
   + TakeDamage(damage : const DamageInstance&) : int <<virtual>>
   + IsAlive() : bool <<const>>
-  --level and XP (no public SetLevel / SetXP)--
+  + GetUses(ability : const std::string&) : int <<const>>
+  + SetUses(ability : const std::string&, uses : int) : void
+  + GetAllUses() : const std::map<std::string, int>& <<const>>
+  + Rest() : void
   + GetLevel() : int <<const>>
-  + GetXP() : int <<const>>
-  + GainXP(xp : int) : void
   + CanLevelUp(rules : const Ruleset&) : bool <<const>>
   + LevelUp(rules : const Ruleset&) : bool
-  --polymorphic behaviour--
-  + GetSummary() : std::string <<const>> {abstract}
+  + GetXP() : int <<const>>
+  + GainXP(xp : int) : void
   + IsHostileTo(other : const Character&) : bool <<const>> {abstract}
   + IsComplete() : bool <<const>> <<virtual>>
   + GetXpReward(rules : const Ruleset&) : int <<const>> <<virtual>>
   + EarnsXp() : bool <<const>> <<virtual>>
   + IsEnemy() : bool <<const>> <<virtual>>
-  --signals (UI)--
   + HealthChanged(h : int, mh : int) : void <<signal>>
   + InventoryChanged() : void <<signal>>
   + LoadoutChanged() : void <<signal>>
-  --protected--
   # CalculateDamage(d : const DamageInstance&) : int <<const>>
+  - race : CharacterRace = CharacterRace::UNSET
+  - characterclass : CharacterClass = CharacterClass::UNSET
+  - stats : CharacterStat
+  - inventory : Inventory
+  - characterinfo : CharacterInfo
+  - loadout : Loadout
+  - usedAbilities : std::map<std::string, int>
 }
-QObject <|-- Character
-Character *-- "1" CharacterStat
-Character *-- "1" CharacterInfo
-Character *-- "1" Inventory
-Character *-- "1" Loadout
-Character --> CharacterRace
-Character --> CharacterClass
-Character ..> DamageInstance : receives
-Character ..> Ruleset : asks rules
-note bottom of Character
-  CharacterFactory sets level 1 health from
-  rules.MaxHealth(). Level and XP only change
-  through GainXP and LevelUp; loading a saved
-  character = GainXP(savedXp), then LevelUp
-  until it returns false.
-  CalculateDamage subtracts the armor resistance
-  of everything in the loadout (TRUE_DAMAGE skips it).
-end note
-
-class PlayerCharacter {
-  - backstory : std::string
-  - inspiration : bool = false
+class CharacterFactory {
+  + {static} CreatePlayerCharacter(race : CharacterRace, characterClass : CharacterClass, rules : const Ruleset&) : std::unique_ptr<PlayerCharacter>
+  + {static} CreateNPC(race : CharacterRace, characterClass : CharacterClass, rules : const Ruleset&) : std::unique_ptr<NPC>
+  + {static} CreateEnemy(race : CharacterRace, characterClass : CharacterClass, rules : const Ruleset&) : std::unique_ptr<Enemy>
+}
+class CharacterStat {
+  + CharacterStat()
+  + GetStat(stat : StatType) : int <<const>>
+  + SetStat(stat : StatType, value : int) : void
+  - stats : std::array<int, static_cast<std::size_t>(StatType::COUNT)>
+  - {static} DEFAULT_STAT : int = 10
+}
+class Enemy {
+  + Enemy(parent : QObject * = nullptr)
+  + SetChallangeRating(cr : float) : void
+  + GetChallangeRating() : float <<const>>
+  + GetXpReward(rules : const Ruleset&) : int <<const>> <<override>>
+  + AddImmunity(type : DamageTypes) : void
+  + RemoveImmunity(type : DamageTypes) : void
+  + IsImmuneTo(type : DamageTypes) : bool <<const>>
+  + GetImmunities() : const std::set<DamageTypes>& <<const>>
+  + SetDrops(drops : const DropTable&) : void
+  + GetDrops() : const DropTable& <<const>>
+  + IsHostileTo(other : const Character&) : bool <<const>> <<override>>
+  + IsEnemy() : bool <<const>> <<override>>
+  + TakeDamage(damage : const DamageInstance&) : int <<override>>
+  + GetSummary() : std::string <<const>> <<override>>
+  + IsComplete() : bool <<const>> <<override>>
+  - challangeRating : float = 0.0f
+  - immunities : std::set<DamageTypes>
+  - drops : DropTable
+}
+class GroupMember <<struct>> {
+  + enemy : const Enemy* = nullptr
+  + amount : int = 1
+}
+class EnemyGroup {
+  + EnemyGroup(name : const std::string&)
+  + GetName() : const std::string& <<const>>
+  + SetName(name : const std::string&) : void
+  + SetAmount(enemy : const Enemy&, amount : int) : void
+  + GetAmount(enemy : const Enemy&) : int <<const>>
+  + GetMembers() : const std::vector<GroupMember>& <<const>>
+  + CountEnemies() : int <<const>>
+  - name : std::string
+  - members : std::vector<GroupMember>
+}
+class Loadout {
+  + {static} MAX_HANDS : int = 2
+  + Loadout() = default
+  + Equip(weapon : const Weapon&) : bool
+  + Equip(armor : const Armor&, stats : const CharacterStat&) : bool
+  + Equip(equipment : const Equipment&) : bool
+  + Unequip(id : ItemID) : bool
+  + IsEquipped(id : ItemID) : bool <<const>>
+  + GetArmor(slot : ArmorSlot) : std::optional<ItemID> <<const>>
+  + GetArmor() : std::vector<std::optional<ItemID>> <<const>>
+  + GetEquipment(slot : EquipmentSlot) : std::optional<ItemID> <<const>>
+  + GetWeapons() : std::vector<ItemID> <<const>>
+  + HandsUsed() : int <<const>>
+  - HasFreeHands(hands : int) : bool <<const>>
+  - armor : std::map<ArmorSlot, ItemID>
+  - equipment : std::map<EquipmentSlot, ItemID>
+  - handItems : std::vector<HandUse>
+}
+class NPC {
+  + NPC(parent : QObject * = nullptr)
+  + IsQuestGiver() : bool <<const>>
+  + SetQuestGiver(q : bool) : void
+  + HasQuest() : bool <<const>>
+  + GetQuests() : const std::vector<Quest*>& <<const>>
+  + AddQuest(q : Quest&) : void
+  + RemoveQuest(q : const Quest&) : void
+  + GetRole() : const std::string& <<const>>
+  + SetRole(r : const std::string&) : void
+  + GetGreeting() : const std::string& <<const>>
+  + SetGreeting(text : const std::string&) : void
+  + GetAttitude() : CharacterAttitude <<const>>
+  + SetAttitude(a : CharacterAttitude) : void
+  + IsHostileTo(other : const Character&) : bool <<const>> <<override>>
+  + IsLocked() : bool <<const>>
+  + Lock() : void
+  + GetSummary() : std::string <<const>> <<override>>
+  + IsComplete() : bool <<const>> <<override>>
+  - quests : std::vector<Quest*>
+  - role : std::string = ""
+  - greeting : std::string = ""
+  - attitude : CharacterAttitude = CharacterAttitude::UNSET
+  - questGiver : bool = false
   - locked : bool = false
-  + PlayerCharacter(parent : QObject* = nullptr) <<explicit>>
+}
+class PlayerCharacter {
+  + PlayerCharacter(parent : QObject * = nullptr)
   + GetBackstory() : const std::string& <<const>>
   + SetBackstory(b : const std::string&) : void
   + HasInspiration() : bool <<const>>
@@ -495,128 +744,74 @@ class PlayerCharacter {
   + IsHostileTo(other : const Character&) : bool <<const>> <<override>>
   + IsComplete() : bool <<const>> <<override>>
   + EarnsXp() : bool <<const>> <<override>>
-}
-
-class NPC {
-  - quests : std::vector<Quest*>
-  - role : std::string
-  - attitude : CharacterAttitude = UNSET
-  - questGiver : bool = false
+  - backstory : std::string = ""
+  - inspiration : bool = false
   - locked : bool = false
-  + NPC(parent : QObject* = nullptr) <<explicit>>
-  + IsQuestGiver() : bool <<const>>
-  + SetQuestGiver(q : bool) : void
-  + HasQuest() : bool <<const>>
-  + GetQuests() : const std::vector<Quest*>& <<const>>
-  + AddQuest(q : Quest&) : void
-  + GetRole() : const std::string& <<const>>
-  + SetRole(r : const std::string&) : void
-  + GetAttitude() : CharacterAttitude <<const>>
-  + SetAttitude(a : CharacterAttitude) : void
-  + IsLocked() : bool <<const>>
-  + Lock() : void
-  + GetSummary() : std::string <<const>> <<override>>
-  + IsHostileTo(other : const Character&) : bool <<const>> <<override>>
-  + IsComplete() : bool <<const>> <<override>>
 }
-
-class Enemy {
-  - challangeRating : float = 0
-  - immunities : std::set<DamageTypes>
-  + Enemy(parent : QObject* = nullptr) <<explicit>>
-  + SetChallangeRating(cr : float) : void
-  + GetChallangeRating() : float <<const>>
-  + GetXpReward(rules : const Ruleset&) : int <<const>> <<override>>
-  + AddImmunity(type : DamageTypes) : void
-  + RemoveImmunity(type : DamageTypes) : void
-  + IsImmuneTo(type : DamageTypes) : bool <<const>>
-  + GetImmunities() : const std::set<DamageTypes>& <<const>>
-  + IsHostileTo(other : const Character&) : bool <<const>> <<override>>
-  + IsEnemy() : bool <<const>> <<override>>
-  + TakeDamage(damage : const DamageInstance&) : int <<override>>
-  + GetSummary() : std::string <<const>> <<override>>
-  + IsComplete() : bool <<const>> <<override>>
-}
-
-Character <|-- PlayerCharacter
-Character <|-- NPC
+QObject <|-- Character
+Character *-- CharacterStat
+Character *-- Inventory
+Character *-- CharacterInfo
+Character *-- Loadout
 Character <|-- Enemy
-NPC --> CharacterAttitude
-NPC o-- "0..*" Quest : quests
-Enemy --> DamageTypes
+Enemy *-- DropTable
+GroupMember o-- Enemy
+EnemyGroup *-- "0..*" GroupMember
+Character <|-- NPC
+NPC o-- "0..*" Quest
+Character <|-- PlayerCharacter
 CharacterFactory ..> Character : builds
 CharacterFactory ..> Ruleset : starting health
-class CharacterFactory <<utility>> {
-  + {static} CreatePlayerCharacter(race : CharacterRace, cls : CharacterClass, rules : const Ruleset&) : std::unique_ptr<PlayerCharacter>
-  + {static} CreateNPC(race : CharacterRace, cls : CharacterClass, rules : const Ruleset&) : std::unique_ptr<NPC>
-  + {static} CreateEnemy(race : CharacterRace, cls : CharacterClass, rules : const Ruleset&) : std::unique_ptr<Enemy>
-}
 
 ' =====================================================================
 ' Items
 ' =====================================================================
-abstract class Item {
-  - id : ItemID
-  - name : std::string
-  - description : std::string
-  - weight : float = 0
-  - value : float = 0
-  + Item(id : ItemID) <<explicit>>
-  + ~Item() <<virtual>> = default
-  + GetID() : ItemID <<const>>
-  + GetName() : const std::string& <<const>>
-  + SetName(n : const std::string&) : void
-  + GetDesc() : const std::string& <<const>>
-  + SetDesc(d : const std::string&) : void
-  + GetWeight() : float <<const>>
-  + SetWeight(w : float) : void
-  + GetValue() : float <<const>>
-  + SetValue(v : float) : void
-  + GetType() : ItemType <<const>> {abstract}
-  + GetSummary() : std::string <<const>> <<virtual>>
-  + IsEquippable() : bool <<const>> <<virtual>>
-  + EquipTo(l : Loadout&, s : const CharacterStat&) : bool <<const>> <<virtual>>
-  + GetResistance(t : DamageTypes) : float <<const>> <<virtual>>
-  + GetArmorClassBonus() : int <<const>> <<virtual>>
-  + Use(target : Character&, rules : const Ruleset&) : void <<virtual>>
-}
-note right of Item : using ItemID = int\nThe id is set once in the constructor (no SetID);\nthe type follows from the subclass (no SetType).\nWeight and value can't be negative.\nEquipTo and GetResistance are virtual so nothing\nneeds a dynamic_cast.
-
-class Weapon {
-  - damage : DiceRoll = 1d4
-  - damageType : DamageTypes = BLUDGEONING
-  - range : int = 0
-  - category : WeaponCategory = MELEE
-  - canDualWield : bool = false
-  - TwoHands : bool = false
-  + Weapon(id : ItemID) <<explicit>>
-  + GetDamage() : const DiceRoll& <<const>>
-  + SetDamage(damage : const DiceRoll&) : void
-  + RollDamage(critical : bool = false) : DamageInstance <<const>>
+class DamageEffect {
+  + DamageEffect(roll : const DiceRoll&, type : DamageTypes)
+  + Apply(target : Character&, rules : const Ruleset&) : void <<const>> <<override>>
+  + Describe() : std::string <<const>> <<override>>
+  + GetKind() : EffectKind <<const>> <<override>>
+  + Clone() : std::unique_ptr<Effect> <<const>> <<override>>
+  + GetRoll() : const DiceRoll& <<const>>
   + GetDamageType() : DamageTypes <<const>>
-  + SetDamageType(t : DamageTypes) : void
-  + GetRange() : int <<const>>
-  + SetRange(range : int) : void
-  + GetCategory() : WeaponCategory <<const>>
-  + SetCategory(c : WeaponCategory) : void
-  + CanDualWield() : bool <<const>>
-  + SetCanDualWield(b : bool) : void
-  + SetHandRequirement(twoHands : bool) : void
-  + TwoHandsRequired() : bool <<const>>
+  - roll : DiceRoll
+  - type : DamageTypes
+}
+abstract class Effect {
+  # Effect() = default
+  + ~Effect() <<virtual>> = default
+  + Apply(target : Character&, rules : const Ruleset&) : void <<const>> {abstract}
+  + Describe() : std::string <<const>> {abstract}
+  + GetKind() : EffectKind <<const>> {abstract}
+  + Clone() : std::unique_ptr<Effect> <<const>> {abstract}
+}
+class HealEffect {
+  + HealEffect(roll : const DiceRoll&)
+  + Apply(target : Character&, rules : const Ruleset&) : void <<const>> <<override>>
+  + Describe() : std::string <<const>> <<override>>
+  + GetKind() : EffectKind <<const>> <<override>>
+  + Clone() : std::unique_ptr<Effect> <<const>> <<override>>
+  + GetRoll() : const DiceRoll& <<const>>
+  - roll : DiceRoll
+}
+class StatModifierEffect {
+  + StatModifierEffect(stat : StatType, amount : int)
+  + Apply(target : Character&, rules : const Ruleset&) : void <<const>> <<override>>
+  + Describe() : std::string <<const>> <<override>>
+  + GetKind() : EffectKind <<const>> <<override>>
+  + Clone() : std::unique_ptr<Effect> <<const>> <<override>>
+  + GetStat() : StatType <<const>>
+  + GetAmount() : int <<const>>
+  - stat : StatType
+  - amount : int
+}
+class Armor {
+  + Armor(id : ItemID)
   + GetType() : ItemType <<const>> <<override>>
   + GetSummary() : std::string <<const>> <<override>>
+  + Clone() : std::unique_ptr<Item> <<const>> <<override>>
   + IsEquippable() : bool <<const>> <<override>>
-  + EquipTo(l : Loadout&, s : const CharacterStat&) : bool <<const>> <<override>>
-}
-
-class Armor {
-  - resistance : std::unordered_map<DamageTypes, float>
-  - armorClassBonus : int = 0
-  - requirements : std::unordered_map<StatType, int>
-  - slot : ArmorSlot = CHEST
-  - category : ArmorCategory = LIGHT
-  + Armor(id : ItemID) <<explicit>>
-  + SetResistance(type : DamageTypes, fraction : float) : void
+  + SetResistance(type : DamageTypes, amount : float) : void
   + RemoveResistance(type : DamageTypes) : void
   + GetResistance(type : DamageTypes) : float <<const>> <<override>>
   + GetResistances() : const std::unordered_map<DamageTypes, float>& <<const>>
@@ -625,353 +820,1035 @@ class Armor {
   + GetSlot() : ArmorSlot <<const>>
   + SetSlot(slot : ArmorSlot) : void
   + GetCategory() : ArmorCategory <<const>>
-  + SetCategory(c : ArmorCategory) : void
-  + SetRequirement(stat : StatType, minimum : int) : void
+  + SetCategory(category : ArmorCategory) : void
+  + SetRequirement(stat : StatType, amount : int) : void
   + RemoveRequirement(stat : StatType) : void
   + GetRequirement(stat : StatType) : int <<const>>
   + GetRequirements() : const std::unordered_map<StatType, int>& <<const>>
   + MeetsRequirements(stats : const CharacterStat&) : bool <<const>>
-  + GetType() : ItemType <<const>> <<override>>
-  + GetSummary() : std::string <<const>> <<override>>
-  + IsEquippable() : bool <<const>> <<override>>
   + EquipTo(l : Loadout&, s : const CharacterStat&) : bool <<const>> <<override>>
+  - resistance : std::unordered_map<DamageTypes, float>
+  - armorClassBonus : int = 0
+  - slot : ArmorSlot = ArmorSlot::CHEST
+  - category : ArmorCategory = ArmorCategory::LIGHT
+  - requirements : std::unordered_map<StatType, int>
 }
-note bottom of Armor : resistance = fraction blocked (0..1, 0.5 = 5e resistance);\na stat requirement is at least 1
-
-class Equipment {
-  - category : EquipmentCategory = OTHER
-  - slot : EquipmentSlot = NONE
-  - requiredHands : int = 0
-  + Equipment(id : ItemID) <<explicit>>
-  + GetCategory() : EquipmentCategory <<const>>
-  + SetCategory(c : EquipmentCategory) : void
-  + GetSlot() : EquipmentSlot <<const>>
-  + SetSlot(slot : EquipmentSlot) : void
-  + GetRequiredHands() : int <<const>>
-  + SetRequiredHands(amount : int) : void
-  + GetType() : ItemType <<const>> <<override>>
-  + GetSummary() : std::string <<const>> <<override>>
-  + IsEquippable() : bool <<const>> <<override>>
-  + EquipTo(l : Loadout&, s : const CharacterStat&) : bool <<const>> <<override>>
-}
-
 class Consumable {
-  - duration : int = 0
-  - uses : int = 1
-  - effects : std::vector<std::unique_ptr<Effect>>
-  + Consumable(id : ItemID) <<explicit>>
+  + Consumable(id : ItemID)
+  + Consumable(other : const Consumable&)
+  + operator=(other : const Consumable&) : Consumable& = delete
+  + GetType() : ItemType <<const>> <<override>>
   + GetDuration() : int <<const>>
   + SetDuration(duration : int) : void
   + GetUses() : int <<const>>
   + SetUses(uses : int) : void
   + AddEffect(effect : std::unique_ptr<Effect>) : void
-  + IsConsumed() : bool <<const>>
-  + GetType() : ItemType <<const>> <<override>>
-  + GetSummary() : std::string <<const>> <<override>>
+  + GetEffects() : const std::vector<std::unique_ptr<Effect>>& <<const>>
   + Use(target : Character&, rules : const Ruleset&) : void <<override>>
+  + IsConsumed() : bool <<const>> <<override>>
+  + GetSummary() : std::string <<const>> <<override>>
+  + Clone() : std::unique_ptr<Item> <<const>> <<override>>
+  - duration : int = 0
+  - uses : int = 1
+  - effects : std::vector<std::unique_ptr<Effect>>
 }
-
-class Material {
-  - category : MaterialCategory = OTHER
-  - rarity : MaterialRarity = COMMON
-  - craftingValue : int = 0
-  + Material(id : ItemID) <<explicit>>
-  + GetCategory() : MaterialCategory <<const>>
-  + SetCategory(c : MaterialCategory) : void
-  + GetRarity() : MaterialRarity <<const>>
-  + SetRarity(r : MaterialRarity) : void
-  + GetCraftingValue() : int <<const>>
-  + SetCraftingValue(value : int) : void
+class ItemDrop <<struct>> {
+  + item : ItemID = 0
+  + chance : unsigned char = 100
+}
+class DropTable {
+  + Add(item : ItemID, chance : int) : void
+  + Contains(item : ItemID) : bool <<const>>
+  + GetDrops() : const std::vector<ItemDrop>& <<const>>
+  + Roll() : std::vector<ItemID> <<const>>
+  - drops : std::vector<ItemDrop>
+}
+class Equipment {
+  + Equipment(id : ItemID)
   + GetType() : ItemType <<const>> <<override>>
   + GetSummary() : std::string <<const>> <<override>>
+  + Clone() : std::unique_ptr<Item> <<const>> <<override>>
+  + IsEquippable() : bool <<const>> <<override>>
+  + GetCategory() : EquipmentCategory <<const>>
+  + SetCategory(category : EquipmentCategory) : void
+  + GetSlot() : EquipmentSlot <<const>>
+  + SetSlot(slot : EquipmentSlot) : void
+  + EquipTo(l : Loadout&, s : const CharacterStat&) : bool <<const>> <<override>>
+  + GetRequiredHands() : int <<const>>
+  + SetRequiredHands(amount : int) : void
+  - category : EquipmentCategory = EquipmentCategory::OTHER
+  - slot : EquipmentSlot = EquipmentSlot::NONE
+  - requiredHands : unsigned char = 0
 }
-
-Item <|-- Consumable
-Item <|-- Material
-Item <|-- Weapon
-Item <|-- Armor
-Item <|-- Equipment
-
-Item --> ItemType
-Weapon --> WeaponCategory
-Armor --> ArmorSlot
-Armor --> ArmorCategory
-Equipment --> EquipmentSlot
-Equipment --> EquipmentCategory
-Material --> MaterialCategory
-Material --> MaterialRarity
-Weapon *-- "1" DiceRoll : damage
-Consumable *-- "0..*" Effect
-Item ..> Character : Use(target)
-Item ..> Loadout : EquipTo
-Item ..> CharacterStat : EquipTo checks requirements
-
-' ----- effects -----
-abstract class Effect {
-  # Effect() = default
-  + ~Effect() <<virtual>> = default
-  + Apply(target : Character&, rules : const Ruleset&) : void <<const>> {abstract}
-  + Describe() : std::string <<const>> {abstract}
-}
-
-class HealEffect {
-  - roll : DiceRoll
-  + HealEffect(roll : const DiceRoll&) <<explicit>>
-  + Apply(target : Character&, rules : const Ruleset&) : void <<const>> <<override>>
-  + Describe() : std::string <<const>> <<override>>
-}
-
-class DamageEffect {
-  - roll : DiceRoll
-  - type : DamageTypes
-  + DamageEffect(roll : const DiceRoll&, type : DamageTypes)
-  + Apply(target : Character&, rules : const Ruleset&) : void <<const>> <<override>>
-  + Describe() : std::string <<const>> <<override>>
-}
-
-class StatModifierEffect {
-  - stat : StatType
-  - amount : int
-  + StatModifierEffect(stat : StatType, amount : int)
-  + Apply(target : Character&, rules : const Ruleset&) : void <<const>> <<override>>
-  + Describe() : std::string <<const>> <<override>>
-}
-
-Effect <|-- HealEffect
-Effect <|-- DamageEffect
-Effect <|-- StatModifierEffect
-HealEffect *-- DiceRoll
-DamageEffect *-- DiceRoll
-DamageEffect --> DamageTypes
-StatModifierEffect --> StatType
-Effect ..> Character : modifies
-Effect ..> Ruleset : asks rules
-
-' ----- inventory + loadout -----
 class Inventory {
-  - items : std::unordered_map<ItemID, std::unique_ptr<Item>>
-  - maxWeight : float = 0
   + Inventory()
-  + AddItem(item : std::unique_ptr<Item>) : bool
-  + TakeItem(id : ItemID) : std::unique_ptr<Item> <<nodiscard>>
-  + RemoveItem(id : ItemID) : void
-  + GetItem(id : ItemID) : const Item* <<const>>
+  + Inventory(other : const Inventory&)
+  + operator=(other : Inventory) : Inventory&
   + CalcWeight() : float <<const>>
   + GetMaxWeight() : float <<const>>
   + SetMaxWeight(w : float) : void
   + IsOverWeight() : bool <<const>>
+  + AddItem(item : std::unique_ptr<Item>) : bool
+  + RemoveItem(id : ItemID) : void
+  + TakeItem(id : ItemID) : std::unique_ptr<Item>
+  + GetItem(id : ItemID) : const Item* <<const>>
+  + GetItem(id : ItemID) : Item*
+  + NextItemID() : ItemID <<const>>
+  + GetItems() : const std::unordered_map<ItemID, std::unique_ptr<Item>>& <<const>>
+  - items : std::unordered_map<ItemID, std::unique_ptr<Item>>
+  - maxWeight : float = 0.0f
 }
+abstract class Item {
+  + Item(id : ItemID)
+  + ~Item() <<virtual>> = default
+  + Use(target : Character&, rules : const Ruleset&) : void <<virtual>>
+  + IsConsumed() : bool <<const>> <<virtual>>
+  + SetName(n : const std::string&) : void
+  + GetName() : const std::string& <<const>>
+  + SetDesc(d : const std::string&) : void
+  + GetDesc() : const std::string& <<const>>
+  + SetIcon(i : const std::string&) : void
+  + GetIcon() : const std::string& <<const>>
+  + SetWeight(w : float) : void
+  + GetWeight() : float <<const>>
+  + SetValue(v : float) : void
+  + GetValue() : float <<const>>
+  + IsEquippable() : bool <<const>> <<virtual>>
+  + EquipTo(l : Loadout&, s : const CharacterStat&) : bool <<const>> <<virtual>>
+  + GetType() : ItemType <<const>> {abstract}
+  + GetResistance(t : DamageTypes) : float <<const>> <<virtual>>
+  + GetArmorClassBonus() : int <<const>> <<virtual>>
+  + GetID() : ItemID <<const>>
+  + GetSummary() : std::string <<const>> <<virtual>>
+  + Clone() : std::unique_ptr<Item> <<const>> {abstract}
+  + CloneWithID(newId : ItemID) : std::unique_ptr<Item> <<const>>
+  - name : std::string
+  - description : std::string
+  - icon : std::string
+  - weight : float = 0.0f
+  - value : float = 0.0f
+  - id : ItemID
+}
+class Material {
+  + Material(id : ItemID)
+  + GetType() : ItemType <<const>> <<override>>
+  + GetSummary() : std::string <<const>> <<override>>
+  + Clone() : std::unique_ptr<Item> <<const>> <<override>>
+  + GetCategory() : MaterialCategory <<const>>
+  + SetCategory(category : MaterialCategory) : void
+  + GetRarity() : MaterialRarity <<const>>
+  + SetRarity(rarity : MaterialRarity) : void
+  + GetCraftingValue() : int <<const>>
+  + SetCraftingValue(value : int) : void
+  - category : MaterialCategory = MaterialCategory::OTHER
+  - rarity : MaterialRarity = MaterialRarity::COMMON
+  - craftingValue : int = 0
+}
+class Weapon {
+  + Weapon(id : ItemID)
+  + GetDamage() : const DiceRoll& <<const>>
+  + SetDamage(damage : const DiceRoll&) : void
+  + RollDamage(critical : bool = false) : DamageInstance <<const>>
+  + GetDamageType() : DamageTypes <<const>>
+  + SetDamageType(damageType : DamageTypes) : void
+  + GetRange() : int <<const>>
+  + SetRange(range : int) : void
+  + GetCategory() : WeaponCategory <<const>>
+  + SetCategory(category : WeaponCategory) : void
+  + CanDualWield() : bool <<const>>
+  + SetCanDualWield(canDualWield : bool) : void
+  + SetHandRequirement(n : bool) : void
+  + TwoHandsRequired() : bool <<const>>
+  + GetType() : ItemType <<const>> <<override>>
+  + GetSummary() : std::string <<const>> <<override>>
+  + Clone() : std::unique_ptr<Item> <<const>> <<override>>
+  + IsEquippable() : bool <<const>> <<override>>
+  + EquipTo(l : Loadout&, s : const CharacterStat&) : bool <<const>> <<override>>
+  - damageType : DamageTypes = DamageTypes::BLUDGEONING
+  - category : WeaponCategory = WeaponCategory::MELEE
+  - damage : DiceRoll
+  - range : int = 0
+  - canDualWield : bool = false
+  - TwoHands : bool = false
+}
+Effect <|-- DamageEffect
+DamageEffect *-- DiceRoll
+Effect <|-- HealEffect
+HealEffect *-- DiceRoll
+Effect <|-- StatModifierEffect
+Item <|-- Armor
+Item <|-- Consumable
+Consumable *-- "0..*" Effect
+DropTable *-- "0..*" ItemDrop
+Item <|-- Equipment
 Inventory *-- "0..*" Item
-note right of Inventory : AddItem refuses a duplicate id;\nTakeItem hands ownership to the caller
-
-class Loadout {
-  + {static} MAX_HANDS : int = 2 <<constexpr>>
-  - armor : std::map<ArmorSlot, ItemID>
-  - equipment : std::map<EquipmentSlot, ItemID>
-  - handItems : std::vector<HandUse>
-  + Loadout() = default
-  + Equip(weapon : const Weapon&) : bool
-  + Equip(armor : const Armor&, stats : const CharacterStat&) : bool
-  + Equip(equipment : const Equipment&) : bool
-  + Unequip(id : ItemID) : bool
-  + IsEquipped(id : ItemID) : bool <<const>>
-  + GetArmor(slot : ArmorSlot) : std::optional<ItemID> <<const>>
-  + GetArmor() : std::vector<std::optional<ItemID>> <<const>>
-  + GetEquipment(slot : EquipmentSlot) : std::optional<ItemID> <<const>>
-  + HandsUsed() : int <<const>>
-  - HasFreeHands(hands : int) : bool <<const>>
-}
-note bottom of Loadout
-  Stores ItemIDs, not pointers: the items stay owned
-  by the Inventory, so nothing can dangle. Armor slots
-  and equipment slots are separate systems, so a
-  chestplate and a backpack can be worn together.
-  A character has two hands (MAX_HANDS): weapons,
-  shields and some equipment use them; a second weapon
-  needs both weapons to allow dual wielding.
-end note
-Loadout o-- "0..*" Item : refers by id
-Loadout ..> CharacterStat : armor requirements
-Character ..> Loadout : resolves ids with its Inventory
+Item <|-- Material
+Item <|-- Weapon
+Weapon *-- DiceRoll
+Item ..> Loadout : EquipTo
+Item ..> Character : Use(target)
+Effect ..> Character : modifies
 
 ' =====================================================================
 ' Combat
 ' =====================================================================
+class Ability <<struct>> {
+  + name : std::string
+  + description : std::string
+  + level : int = 1
+  + uses : int = 0
+  + isBonus : bool = false
+  + kind : AbilityKind = AbilityKind::CONDITION
+  + target : AbilityTarget = AbilityTarget::SELF
+  + dice : DiceRoll
+  + damageType : DamageTypes = DamageTypes::FORCE
+  + stat : StatType = StatType::STRENGTH
+  + saveStat : StatType = StatType::DEXTERITY
+  + condition : Condition = Condition::NONE
+  + hits : int = 1
+}
 class AttackResult <<struct>> {
   + hit : bool = false
   + critical : bool = false
   + damageDealt : int = 0
   + description : std::string
 }
-
+class FightEvent <<struct>> {
+  + actor : const Character* = nullptr
+  + target : const Character* = nullptr
+  + check : Check
+  + critical : bool = false
+  + damage : int = 0
+  + healing : int = 0
+  + healthAfter : int = 0
+  + text : std::string
+}
+class DamageInstance <<struct>> {
+  + type : DamageTypes = DamageTypes::BLUDGEONING
+  + amount : int = 0
+}
 class Encounter {
-  - rules : const Ruleset*
-  - participants : std::vector<Character*>
-  - turnOrder : std::vector<Character*>
-  - currentTurn : std::size_t = 0
-  - round : int = 1
-  - started : bool = false
-  - xpDistributed : bool = false
-  + Encounter(rules : const Ruleset&) <<explicit>>
-  + AddParticipant(c : Character&) : void
+  + Encounter(rules : const Ruleset&)
+  + AddParticipant(character : Character&) : void
+  + SurpriseSide(players : bool) : void
   + Start() : void
   + CurrentActor() : Character& <<const>>
   + NextTurn() : void
   + GetRound() : int <<const>>
   + GetTurnOrder() : const std::vector<Character*>& <<const>>
   + Attack(attacker : Character&, target : Character&, weapon : const Weapon&) : AttackResult
+  + HasAction() : bool <<const>>
+  + HasBonusAction() : bool <<const>>
+  + GetAbilities(character : const Character&) : std::vector<Ability> <<const>>
+  + UsesLeft(character : const Character&, ability : const Ability&) : int <<const>>
+  + WhyNot(ability : const Ability&) : std::string <<const>>
+  + UseAbility(ability : const Ability&, target : Character*) : void
+  + AttackWithWeapons(target : Character&) : void
+  + Dodge() : void
+  + SpendAction() : void
+  + AddCondition(character : const Character&, condition : Condition) : void
+  + GetConditions(character : const Character&) : const std::set<Condition>& <<const>>
+  + IsDying(character : const Character&) : bool <<const>>
+  + IsOut(character : const Character&) : bool <<const>>
+  + GetDeathSaves(character : const Character&, successes : bool) : int <<const>>
+  + RollDeathSave() : void
+  + PlayOpponentTurn() : void
+  + TakeEvents() : std::vector<FightEvent>
+  + GetOpponents(character : const Character&) : std::vector<Character*> <<const>>
+  + GetAllies(character : const Character&) : std::vector<Character*> <<const>>
+  + PickTarget() : Character* <<const>>
   + IsFinished() : bool <<const>>
   + DistributeXp() : int
+  - IsParticipant(character : const Character&) : bool <<const>>
+  - WeaponStrike(attacker : const Character&, weapon : const Weapon&) : Strike <<const>>
+  - RollStrike(attacker : const Character&, target : Character&, strike : const Strike&) : AttackResult
+  - StrikeWithWeapons(target : Character&, extra : const Ability*) : void
+  - DealDamage(target : Character&, type : DamageTypes, amount : int) : int
+  - AddEvent(event : FightEvent) : void
+  - IsPhysical(type : DamageTypes) : bool <<const>>
+  - HasCondition(character : const Character&, condition : Condition) : bool <<const>>
+  - SpendCondition(character : const Character&, condition : Condition) : bool
+  - CanTakeTurn(character : const Character&) : bool <<const>>
+  - StartTurn() : void
+  - MoveToNextFighter() : void
+  - rules : const Ruleset*
+  - participants : std::vector<Character*>
+  - turnOrder : std::vector<Character*>
+  - currentTurn : std::size_t = 0
+  - round : int = 1
+  - conditions : std::map<const Character*, std::set<Condition>>
+  - deathSaves : std::map<const Character*, std::pair<int, int>>
+  - events : std::vector<FightEvent>
+  - actions : int = 1
+  - bonusAction : bool = true
+  - playersSurprised : bool = false
+  - opponentsSurprised : bool = false
+  - started : bool = false
+  - xpDistributed : bool = false
 }
-note bottom of Encounter : transient: not saved with the campaign\nand does not own its participants;\nfinished = nobody alive is hostile\nto anybody else alive
-
-Encounter o-- "2..*" Character : participants
-Encounter o-- "1" Ruleset
+class "ability.h" as fn_ability <<functions>> {
+  + ClassAbilities(characterClass : CharacterClass, level : int) : std::vector<Ability>
+  + MaxUses(ability : const Ability&, level : int) : int
+}
+Ability *-- DiceRoll
+FightEvent o-- Character
+FightEvent *-- Check
+Encounter o-- "0..*" Ruleset
+Encounter o-- "0..*" Character
+Encounter *-- "0..*" FightEvent
 Encounter ..> AttackResult : returns
 Encounter ..> Weapon : attacks with
 Encounter ..> DamageInstance : creates
 
 ' =====================================================================
-' World
+' Places and roads
+' =====================================================================
+class Castle {
+  + Castle(name : const std::string&, position : Coordinate, biome : const Biome*, guardCount : int = 0)
+  + GetGuardCount() : int <<const>>
+  + SetGuardCount(guardCount : int) : void
+  + SetRuler(npc : NPC*) : void
+  + GetRuler() : const NPC* <<const>>
+  + Describe() : std::string <<const>> <<override>>
+  + IsSafeToRest() : bool <<const>> <<override>>
+  + GetKind() : POIKind <<const>> <<override>>
+  + RefersTo(character : const Character&) : bool <<const>> <<override>>
+  - guardCount : int = 0
+  - ruler : NPC* = nullptr
+}
+class City {
+  + City(name : const std::string&, position : Coordinate, biome : const Biome*, population : int = 0)
+  + GetPopulation() : int <<const>>
+  + SetPopulation(population : int) : void
+  + Describe() : std::string <<const>> <<override>>
+  + IsSafeToRest() : bool <<const>> <<override>>
+  + GetKind() : POIKind <<const>> <<override>>
+  - population : int = 0
+}
+class Dungeon {
+  + Dungeon(name : const std::string&, position : Coordinate, biome : const Biome*, difficulty : int = 1)
+  + GetDifficulty() : int <<const>>
+  + SetDifficulty(difficulty : int) : void
+  + Describe() : std::string <<const>> <<override>>
+  + IsSafeToRest() : bool <<const>> <<override>>
+  + GetKind() : POIKind <<const>> <<override>>
+  - difficulty : int = 1
+}
+class EnemySpot {
+  + EnemySpot(name : const std::string&, position : Coordinate, biome : const Biome*)
+  + IsCleared() : bool <<const>>
+  + Describe() : std::string <<const>> <<override>>
+  + IsSafeToRest() : bool <<const>> <<override>>
+  + GetKind() : POIKind <<const>> <<override>>
+}
+class Interior {
+  + Interior(name : const std::string&, position : Coordinate, parent : const POI*, type : InteriorKind)
+  + GetType() : InteriorKind <<const>>
+  + Describe() : std::string <<const>> <<override>>
+  + IsSafeToRest() : bool <<const>> <<override>>
+  + GetKind() : POIKind <<const>> <<override>>
+  - type : InteriorKind
+}
+class Map {
+  + Map()
+  + ~Map() <<override>>
+  + AddBiome(b : std::unique_ptr<Biome>) : Biome&
+  + AddPoi(p : std::unique_ptr<POI>) : POI&
+  + RemoveBiome(b : const Biome&) : void
+  + RemovePoi(p : const POI&) : void
+  + MoveToBack(b : const Biome&) : void
+  + AddRoad(road : const Road&) : void
+  + RemoveRoad(row : int) : void
+  + GetRoads() : const std::vector<Road>& <<const>>
+  + SetMapImage(image : const std::string&) : void
+  + GetMapImage() : const std::string& <<const>>
+  + GetBiomes() : const std::vector<std::unique_ptr<Biome>>& <<const>>
+  + GetPois() : const std::vector<std::unique_ptr<POI>>& <<const>>
+  + GetPlacesInside(outer : const POI*) : std::vector<POI*> <<const>>
+  + GetBiomeAt(c : Coordinate) : const Biome* <<const>>
+  - pois : std::vector<std::unique_ptr<POI>>
+  - biomes : std::vector<std::unique_ptr<Biome>>
+  - roads : std::vector<Road>
+  - mapImage : std::string
+}
+abstract class POI {
+  + ~POI() <<virtual>> = default
+  + Describe() : std::string <<const>> {abstract}
+  + IsSafeToRest() : bool <<const>> {abstract}
+  + GetKind() : POIKind <<const>> {abstract}
+  + GetName() : const std::string& <<const>>
+  + GetCoordinates() : Coordinate <<const>>
+  + GetBiome() : const Biome* <<const>>
+  + SetParent(parent : const POI*) : void
+  + GetParent() : const POI* <<const>>
+  + SetIcon(icon : const std::string&) : void
+  + GetIcon() : const std::string& <<const>>
+  + SetDescription(text : const std::string&) : void
+  + GetDescription() : const std::string& <<const>>
+  + SetMapImage(image : const std::string&) : void
+  + GetMapImage() : const std::string& <<const>>
+  + HideUntilExplored() : void
+  + HideUntilQuest(quest : const Quest&) : void
+  + HideUntilItem(item : ItemID) : void
+  + Reveal() : void
+  + GetHiddenUntil() : HiddenUntil <<const>>
+  + IsHidden() : bool <<const>>
+  + GetRevealQuest() : const Quest* <<const>>
+  + GetRevealItem() : ItemID <<const>>
+  + SetHinted(hinted : bool) : void
+  + IsHinted() : bool <<const>>
+  + SetDrops(drops : const DropTable&) : void
+  + GetDrops() : const DropTable& <<const>>
+  + AddResident(npc : NPC&) : void
+  + RemoveResident(npc : const NPC&) : void
+  + GetResidents() : const std::vector<NPC*>& <<const>>
+  + AddEnemy(enemy : Enemy&) : void
+  + RemoveEnemy(enemy : const Enemy&) : void
+  + GetEnemies() : const std::vector<Enemy*>& <<const>>
+  + AddGroup(group : const EnemyGroup&) : void
+  + RemoveGroup(group : const EnemyGroup&) : void
+  + GetGroups() : const std::vector<const EnemyGroup*>& <<const>>
+  + GetCharacters() : std::vector<Character*> <<const>>
+  + SetName(name : const std::string&) : void
+  + MoveTo(position : Coordinate, biome : const Biome*) : void
+  + RefersTo(character : const Character&) : bool <<const>> <<virtual>>
+  # POI(name : const std::string&, position : Coordinate, biome : const Biome*)
+  # CountEnemies() : int <<const>>
+  - parent : const POI* = nullptr
+  - biome : const Biome* = nullptr
+  - position : Coordinate
+  - name : std::string
+  - icon : std::string
+  - mapImage : std::string
+  - description : std::string
+  - hiddenUntil : HiddenUntil = HiddenUntil::VISIBLE
+  - revealQuest : const Quest* = nullptr
+  - revealItem : ItemID = 0
+  - hinted : bool = false
+  - drops : DropTable
+  - residents : std::vector<NPC*>
+  - enemies : std::vector<Enemy*>
+  - groups : std::vector<const EnemyGroup*>
+}
+class Road <<struct>> {
+  + way : Way = Way::MAIN_ROAD
+  + points : std::vector<Coordinate>
+}
+class Route <<struct>> {
+  + best : Way = Way::WILDERNESS
+  + steps : std::vector<Step>
+  + hours : double = 0
+  + danger : double = 0
+  + toll : int = 0
+}
+class "route.h" as fn_route <<functions>> {
+  + FindRoutes(map : const Map&, from : Coordinate, to : Coordinate) : std::vector<Route>
+  + Distance(a : Coordinate, b : Coordinate) : double
+}
+POI <|-- Castle
+Castle o-- NPC
+POI <|-- City
+POI <|-- Dungeon
+POI <|-- EnemySpot
+POI <|-- Interior
+QObject <|-- Map
+Map *-- "0..*" POI
+Map *-- "0..*" Biome
+Map *-- "0..*" Road
+POI o-- Biome
+POI *-- Coordinate
+POI o-- Quest
+POI *-- DropTable
+POI o-- "0..*" NPC
+POI o-- "0..*" Enemy
+POI o-- "0..*" EnemyGroup
+Road *-- "0..*" Coordinate
+
+' =====================================================================
+' Biomes and time
 ' =====================================================================
 class Coordinate <<struct>> {
   + x : int = 0
   + y : int = 0
 }
-
 class Area {
-  - topLeft : Coordinate
-  - bottomRight : Coordinate
   + Area(topLeft : Coordinate, bottomRight : Coordinate)
   + Contains(c : Coordinate) : bool <<const>>
   + GetWidth() : int <<const>>
   + GetHeight() : int <<const>>
+  + GetTopLeft() : Coordinate <<const>>
+  + GetBottomRight() : Coordinate <<const>>
+  - topLeft : Coordinate
+  - bottomRight : Coordinate
 }
-Area *-- "2" Coordinate
-
 abstract class Biome {
-  - name : std::string
-  - area : Area
-  # Biome(name : const std::string&, area : Area)
   + ~Biome() <<virtual>> = default
   + GetName() : const std::string& <<const>>
+  + SetName(name : const std::string&) : void
   + GetArea() : const Area& <<const>>
+  + GetOutline() : const std::vector<Coordinate>& <<const>>
+  + SetOutline(points : const std::vector<Coordinate>&) : void
+  + Contains(c : Coordinate) : bool <<const>>
   + TravelCostMultiplier() : float <<const>> {abstract}
   + EncounterChance() : float <<const>> {abstract}
   + GetKind() : BiomeKind <<const>> {abstract}
+  # Biome(name : const std::string&, area : Area)
+  - name : std::string
+  - area : Area
+  - outline : std::vector<Coordinate>
 }
-
-class Forest {
-  - density : float = 0.5
-  + Forest(name : const std::string&, area : Area, density : float = 0.5)
-  + GetDensity() : float <<const>>
-  + SetDensity(density : float) : void
-  + TravelCostMultiplier() : float <<const>> <<override>>
-  + EncounterChance() : float <<const>> <<override>>
-  + GetKind() : BiomeKind <<const>> <<override>>
-}
-
-class Mountains {
-  - altitude : int = 1000
-  + Mountains(name : const std::string&, area : Area, altitude : int = 1000)
-  + GetAltitude() : int <<const>>
-  + SetAltitude(altitude : int) : void
-  + TravelCostMultiplier() : float <<const>> <<override>>
-  + EncounterChance() : float <<const>> <<override>>
-  + GetKind() : BiomeKind <<const>> <<override>>
-}
-
-Biome <|-- Forest
 class Caves {
-  - depth : int = 50
   + Caves(name : const std::string&, area : Area, depth : int = 50)
   + GetDepth() : int <<const>>
   + SetDepth(depth : int) : void
   + TravelCostMultiplier() : float <<const>> <<override>>
   + EncounterChance() : float <<const>> <<override>>
   + GetKind() : BiomeKind <<const>> <<override>>
+  - depth : int = 50
 }
-
-Biome <|-- Mountains
+class Coast {
+  + Coast(name : const std::string&, area : Area, tideRange : int = 3)
+  + GetTideRange() : int <<const>>
+  + SetTideRange(tideRange : int) : void
+  + TravelCostMultiplier() : float <<const>> <<override>>
+  + EncounterChance() : float <<const>> <<override>>
+  + GetKind() : BiomeKind <<const>> <<override>>
+  - tideRange : int = 3
+}
+class Desert {
+  + Desert(name : const std::string&, area : Area, dayTemperature : int = 40)
+  + GetDayTemperature() : int <<const>>
+  + SetDayTemperature(dayTemperature : int) : void
+  + TravelCostMultiplier() : float <<const>> <<override>>
+  + EncounterChance() : float <<const>> <<override>>
+  + GetKind() : BiomeKind <<const>> <<override>>
+  - dayTemperature : int = 40
+}
+class Forest {
+  + Forest(name : const std::string&, area : Area, density : float = 0.5f)
+  + GetDensity() : float <<const>>
+  + SetDensity(density : float) : void
+  + TravelCostMultiplier() : float <<const>> <<override>>
+  + EncounterChance() : float <<const>> <<override>>
+  + GetKind() : BiomeKind <<const>> <<override>>
+  - density : float = 0.5f
+}
+class Jungle {
+  + Jungle(name : const std::string&, area : Area, humidity : float = 0.8f)
+  + GetHumidity() : float <<const>>
+  + SetHumidity(humidity : float) : void
+  + TravelCostMultiplier() : float <<const>> <<override>>
+  + EncounterChance() : float <<const>> <<override>>
+  + GetKind() : BiomeKind <<const>> <<override>>
+  - humidity : float = 0.8f
+}
+class Mountains {
+  + Mountains(name : const std::string&, area : Area, altitude : int = 1000)
+  + GetAltitude() : int <<const>>
+  + SetAltitude(altitude : int) : void
+  + TravelCostMultiplier() : float <<const>> <<override>>
+  + EncounterChance() : float <<const>> <<override>>
+  + GetKind() : BiomeKind <<const>> <<override>>
+  - altitude : int = 1000
+}
+class Plains {
+  + Plains(name : const std::string&, area : Area, roadCoverage : float = 0.3f)
+  + GetRoadCoverage() : float <<const>>
+  + SetRoadCoverage(roadCoverage : float) : void
+  + TravelCostMultiplier() : float <<const>> <<override>>
+  + EncounterChance() : float <<const>> <<override>>
+  + GetKind() : BiomeKind <<const>> <<override>>
+  - roadCoverage : float = 0.3f
+}
+class Snow {
+  + Snow(name : const std::string&, area : Area, snowDepth : int = 50)
+  + GetSnowDepth() : int <<const>>
+  + SetSnowDepth(snowDepth : int) : void
+  + TravelCostMultiplier() : float <<const>> <<override>>
+  + EncounterChance() : float <<const>> <<override>>
+  + GetKind() : BiomeKind <<const>> <<override>>
+  - snowDepth : int = 50
+}
+class Swamp {
+  + Swamp(name : const std::string&, area : Area, waterLevel : float = 0.5f)
+  + GetWaterLevel() : float <<const>>
+  + SetWaterLevel(waterLevel : float) : void
+  + TravelCostMultiplier() : float <<const>> <<override>>
+  + EncounterChance() : float <<const>> <<override>>
+  + GetKind() : BiomeKind <<const>> <<override>>
+  - waterLevel : float = 0.5f
+}
+class Volcanic {
+  + Volcanic(name : const std::string&, area : Area, activity : float = 0.3f)
+  + GetActivity() : float <<const>>
+  + SetActivity(activity : float) : void
+  + TravelCostMultiplier() : float <<const>> <<override>>
+  + EncounterChance() : float <<const>> <<override>>
+  + GetKind() : BiomeKind <<const>> <<override>>
+  - activity : float = 0.3f
+}
+class "worldclock.h" as fn_worldclock <<functions>> {
+  + DayOf(hours : int) : int
+  + PartOfDayAt(hours : int) : PartOfDay
+  + HoursUntilMorning(hours : int) : int
+  + WeatherAt(hours : int, biome : const Biome*) : Weather
+}
+Area *-- Coordinate
+Biome *-- Area
+Biome *-- "0..*" Coordinate
 Biome <|-- Caves
-Biome *-- "1" Area
+Biome <|-- Coast
+Biome <|-- Desert
+Biome <|-- Forest
+Biome <|-- Jungle
+Biome <|-- Mountains
+Biome <|-- Plains
+Biome <|-- Snow
+Biome <|-- Swamp
+Biome <|-- Volcanic
+left to right direction
 
-abstract class POI {
-  - name : std::string
-  - position : Coordinate
-  - biome : const Biome*
-  # POI(name : const std::string&, position : Coordinate, biome : const Biome*)
-  + ~POI() <<virtual>> = default
-  + GetName() : const std::string& <<const>>
-  + GetCoordinates() : Coordinate <<const>>
-  + GetBiome() : const Biome* <<const>>
-  + Describe() : std::string <<const>> {abstract}
-  + IsSafeToRest() : bool <<const>> {abstract}
-  + GetKind() : POIKind <<const>> {abstract}
+' =====================================================================
+' Screens: menu and editor
+' =====================================================================
+class MainWindow {
+  + MainWindow(parent : QWidget * = nullptr)
+  + ~MainWindow() <<override>>
+  - ui : Ui::MainWindow *
+  - pages : QStackedWidget* = nullptr
+  - menuPage : QWidget* = nullptr
+  - continuePage : CampaignListPage* = nullptr
+  - startPage : CampaignListPage* = nullptr
+  - editPage : CampaignListPage* = nullptr
+  - playersPage : PlayersPage* = nullptr
+  - playPage : PlayPage* = nullptr
+  - choicePage : QWidget* = nullptr
+  - builderPage : CampaignBuilderPage* = nullptr
 }
-
-class City {
-  - population : int = 0
-  - residents : std::vector<NPC*>
-  + City(name : const std::string&, position : Coordinate, biome : const Biome*, population : int = 0)
-  + GetPopulation() : int <<const>>
-  + SetPopulation(population : int) : void
-  + AddResident(npc : NPC&) : void
-  + GetResidents() : const std::vector<NPC*>& <<const>>
-  + Describe() : std::string <<const>> <<override>>
-  + IsSafeToRest() : bool <<const>> <<override>>
-  + GetKind() : POIKind <<const>> <<override>>
+class CampaignBuilderPage {
+  + CampaignBuilderPage(templatesFolder : const QString&, parent : QWidget* = nullptr)
+  + ~CampaignBuilderPage() <<override>>
+  + StartNew(custom : bool) : void
+  + OpenTemplate(path : const QString&) : void
+  + Saved() : void <<signal>>
+  + BackClicked() : void <<signal>>
+  - templatesFolder : QString
+  - campaign : std::unique_ptr<Campaign>
+  - path : QString
+  - changed : bool = false
+  - title : QLabel* = nullptr
+  - tabs : QTabWidget* = nullptr
+  - nameField : QLineEdit* = nullptr
+  - descriptionField : QPlainTextEdit* = nullptr
+  - prologueField : QPlainTextEdit* = nullptr
+  - videoField : QLineEdit* = nullptr
+  - mainQuestField : QComboBox* = nullptr
+  - minPlayersField : QSpinBox* = nullptr
+  - maxPlayersField : QSpinBox* = nullptr
+  - goldField : QSpinBox* = nullptr
+  - statMethodField : QComboBox* = nullptr
+  - startingItems : QListWidget* = nullptr
+  - listTabs : std::vector<ListTab*>
+  - biomeMap : MapView* = nullptr
+  - placeMap : MapView* = nullptr
+  - roadMap : MapView* = nullptr
+  - openPlace : POI* = nullptr
+  - insideButton : QPushButton* = nullptr
+  - outsideButton : QPushButton* = nullptr
+  - startButton : QPushButton* = nullptr
+  - standardWorldMap : QPushButton* = nullptr
+  - standardPlaceMap : QPushButton* = nullptr
+  - previousButton : QPushButton* = nullptr
+  - nextButton : QPushButton* = nullptr
+  - saveButton : QPushButton* = nullptr
 }
-
-class Castle {
-  - ruler : NPC*
-  - guardCount : int = 0
-  + Castle(name : const std::string&, position : Coordinate, biome : const Biome*, guardCount : int = 0)
-  + GetGuardCount() : int <<const>>
-  + SetGuardCount(guardCount : int) : void
-  + SetRuler(npc : NPC&) : void
-  + GetRuler() : const NPC* <<const>>
-  + Describe() : std::string <<const>> <<override>>
-  + IsSafeToRest() : bool <<const>> <<override>>
-  + GetKind() : POIKind <<const>> <<override>>
+class CampaignListPage {
+  + CampaignListPage(title : const QString&, folder : const QString&, buttonText : const QString&, parent : QWidget* = nullptr)
+  + Refresh() : void
+  + CampaignChosen(path : const QString&) : void <<signal>>
+  + BackClicked() : void <<signal>>
+  - folder : QString
+  - buttonText : QString
+  - rows : QWidget* = nullptr
+  - rowsLayout : QVBoxLayout* = nullptr
 }
-
-class Dungeon {
-  - difficulty : int = 1
-  - enemies : std::vector<Enemy*>
-  + Dungeon(name : const std::string&, position : Coordinate, biome : const Biome*, difficulty : int = 1)
-  + GetDifficulty() : int <<const>>
-  + SetDifficulty(difficulty : int) : void
-  + AddEnemy(e : Enemy&) : void
-  + GetEnemies() : const std::vector<Enemy*>& <<const>>
-  + Describe() : std::string <<const>> <<override>>
-  + IsSafeToRest() : bool <<const>> <<override>>
-  + GetKind() : POIKind <<const>> <<override>>
+class ListTab {
+  + ListTab(hint : const QString&, getRows : std::function<QStringList()>, add : std::function<bool()>, remove : std::function<void(int)>, details : std::function<void(int)>, parent : QWidget* = nullptr)
+  + Refresh() : void
+  + Select(row : int) : void
+  + GetSelected() : int <<const>>
+  + SetIcons(getIcon : std::function<QIcon(int)>) : void
+  + AddButton(button : QPushButton*) : void
+  + SetCards(getCard : std::function<Card(int)>) : void
+  + AddBeside(widget : QWidget*) : void
+  + SetNeeds(isMissing : std::function<bool()>, text : const QString&, buttonText : const QString&, goThere : std::function<void()>) : void
+  + Selected(row : int) : void <<signal>>
+  + Changed() : void <<signal>>
+  - getRows : std::function<QStringList()>
+  - getIcon : std::function<QIcon(int)>
+  - getCard : std::function<Card(int)>
+  - add : std::function<bool()>
+  - remove : std::function<void(int)>
+  - details : std::function<void(int)>
+  - isMissing : std::function<bool()>
+  - list : QListWidget* = nullptr
+  - middle : QHBoxLayout* = nullptr
+  - buttons : QHBoxLayout* = nullptr
+  - needs : QWidget* = nullptr
+  - addButton : QPushButton* = nullptr
+  - picture : QLabel* = nullptr
+  - page : QTextBrowser* = nullptr
 }
-
-POI <|-- City
-POI <|-- Castle
-POI <|-- Dungeon
-POI *-- "1" Coordinate
-POI o-- "1" Biome : lies in
-City o-- "0..*" NPC : residents
-Castle o-- "0..1" NPC : ruler
-Dungeon o-- "0..*" Enemy : inhabitants
-
-class Map {
-  - biomes : std::vector<std::unique_ptr<Biome>>
-  - pois : std::vector<std::unique_ptr<POI>>
-  + Map()
-  + ~Map() <<override>>
-  + AddBiome(b : std::unique_ptr<Biome>) : Biome&
-  + AddPoi(p : std::unique_ptr<POI>) : POI&
-  + GetBiomes() : const std::vector<std::unique_ptr<Biome>>& <<const>>
-  + GetPois() : const std::vector<std::unique_ptr<POI>>& <<const>>
+class PlayersPage {
+  + PlayersPage(campaignsFolder : const QString&, charactersFolder : const QString&, parent : QWidget* = nullptr)
+  + ~PlayersPage() <<override>>
+  + OpenTemplate(path : const QString&) : void
+  + Started(path : const QString&) : void <<signal>>
+  + BackClicked() : void <<signal>>
+  - campaignsFolder : QString
+  - charactersFolder : QString
+  - campaign : std::unique_ptr<Campaign>
+  - characters : std::vector<NewPlayer>
+  - title : QLabel* = nullptr
+  - mainQuest : QLabel* = nullptr
+  - count : QLabel* = nullptr
+  - list : QListWidget* = nullptr
+  - createButton : QPushButton* = nullptr
+  - generateButton : QPushButton* = nullptr
+  - importButton : QPushButton* = nullptr
+  - startButton : QPushButton* = nullptr
 }
-QObject <|-- Map
-note bottom of Map : a QObject so the UI can\nlater listen to map changes
+class "builderforms.h" as fn_builderforms <<functions>> {
+  + GetCharacters(campaign : const Campaign&, enemies : bool) : std::vector<Character*>
+  + GetSortedItems(campaign : const Campaign&) : std::vector<Item*>
+  + GetSortedPlaces(campaign : const Campaign&) : std::vector<POI*>
+  + AddBiomeForm(parent : QWidget*, campaign : Campaign&, outline : const std::vector<Coordinate>&, behind : bool) : bool
+  + GenerateBiomesForm(parent : QWidget*, campaign : Campaign&) : bool
+  + AddPoiForm(parent : QWidget*, campaign : Campaign&, position : Coordinate, outer : const POI*) : bool
+  + AddNpcForm(parent : QWidget*, campaign : Campaign&) : bool
+  + AddEnemyForm(parent : QWidget*, campaign : Campaign&) : bool
+  + AddGroupForm(parent : QWidget*, campaign : Campaign&) : bool
+  + AddItemForm(parent : QWidget*, campaign : Campaign&) : bool
+  + AddQuestForm(parent : QWidget*, campaign : Campaign&) : bool
+  + BiomeDetailsForm(parent : QWidget*, campaign : Campaign&, biome : Biome&) : void
+  + QuestDetailsForm(parent : QWidget*, campaign : Campaign&, quest : Quest&) : void
+  + PoiDetailsForm(parent : QWidget*, campaign : Campaign&, poi : POI&) : void
+  + NpcDetailsForm(parent : QWidget*, campaign : Campaign&, npc : NPC&) : void
+  + EnemyDetailsForm(parent : QWidget*, campaign : Campaign&, enemy : Enemy&) : void
+  + GroupDetailsForm(parent : QWidget*, campaign : Campaign&, group : EnemyGroup&) : void
+  + ItemDetailsForm(parent : QWidget*, campaign : Campaign&, item : Item&) : void
+}
+class "characterform.h" as fn_characterform <<functions>> {
+  + CreateCharacterForm(parent : QWidget*, campaign : const Campaign&, player : std::string&) : std::unique_ptr<PlayerCharacter>
+  + GenerateCharacter(campaign : const Campaign&) : std::unique_ptr<PlayerCharacter>
+}
+QMainWindow <|-- MainWindow
+MainWindow *-- CampaignListPage
+MainWindow *-- PlayersPage
+MainWindow *-- PlayPage
+MainWindow *-- CampaignBuilderPage
+QWidget <|-- CampaignBuilderPage
+CampaignBuilderPage *-- Campaign
+CampaignBuilderPage *-- "0..*" ListTab
+CampaignBuilderPage *-- MapView
+CampaignBuilderPage o-- POI
+QWidget <|-- CampaignListPage
+QWidget <|-- ListTab
+QWidget <|-- PlayersPage
+PlayersPage *-- Campaign
 
-Map *-- "0..*" Biome
-Map *-- "0..*" POI
+' =====================================================================
+' Screens: playing
+' =====================================================================
+class CharacterDialog {
+  + CharacterDialog(character : PlayerCharacter&, others : const std::vector<PlayerCharacter*>&, rules : const Ruleset&, parent : QWidget* = nullptr)
+  - character : PlayerCharacter&
+  - others : std::vector<PlayerCharacter*>
+  - rules : const Ruleset&
+  - shownItems : std::vector<ItemID>
+  - portrait : QLabel* = nullptr
+  - info : QLabel* = nullptr
+  - abilities : QLabel* = nullptr
+  - items : QListWidget* = nullptr
+  - itemDetails : QLabel* = nullptr
+}
+class FightDialog {
+  + FightDialog(fighters : const std::vector<Character*>&, rules : const Ruleset&, scenery : std::optional<BiomeKind>, surprise : Surprise, playedBy : const std::map<const Character*, QString>&, parent : QWidget* = nullptr)
+  + PlayersWon() : bool <<const>>
+  + PlayersLost() : bool <<const>>
+  - encounter : Encounter
+  - rules : const Ruleset&
+  - playedBy : std::map<const Character*, QString>
+  - waiting : std::vector<FightEvent>
+  - isShowing : bool = false
+  - shown : QString
+  - isOver : bool = false
+  - target : Character* = nullptr
+  - view : BattleView* = nullptr
+  - turn : QLabel* = nullptr
+  - actionRow : QHBoxLayout* = nullptr
+  - bonusRow : QHBoxLayout* = nullptr
+  - log : QPlainTextEdit* = nullptr
+  - endTurnButton : QPushButton* = nullptr
+  - leaveButton : QPushButton* = nullptr
+}
+class PlayPage {
+  + PlayPage(parent : QWidget* = nullptr)
+  + ~PlayPage() <<override>>
+  + OpenCampaign(path : const QString&) : void
+  + StartCampaign() : void
+  + StartRound() : void
+  + BackClicked() : void <<signal>>
+  - campaign : std::unique_ptr<Campaign>
+  - path : QString
+  - title : QLabel* = nullptr
+  - players : PartyView* = nullptr
+  - story : QTextBrowser* = nullptr
+  - quests : QListWidget* = nullptr
+  - map : MapView* = nullptr
+  - selectedPlace : int = 0
+  - selectedSpot : Coordinate
+  - searched : std::set<std::pair<const PlayerCharacter*, const POI*>>
+  - asked : std::set<std::pair<const PlayerCharacter*, const NPC*>>
+  - stage : Stage = Stage::PLANNING
+  - current : int = 0
+  - turnNumber : int = 0
+  - isDone : std::vector<bool>
+  - spent : std::vector<int>
+  - roundStart : int = 0
+  - group : std::vector<Player*>
+  - hasLost : bool = false
+  - page : QStringList
+  - lastRound : QStringList
+  - described : std::set<const POI*>
+  - openPlace : int = -1
+  - clock : QLabel* = nullptr
+  - toldTime : QString
+  - placeName : QLabel* = nullptr
+  - faces : QHBoxLayout* = nullptr
+  - placeIcon : QLabel* = nullptr
+  - placeDetails : QLabel* = nullptr
+  - turnSign : QLabel* = nullptr
+  - travelButton : QPushButton* = nullptr
+  - splitButton : QPushButton* = nullptr
+  - restTogetherButton : QPushButton* = nullptr
+  - startTurnsButton : QPushButton* = nullptr
+  - leaderButton : QPushButton* = nullptr
+  - waitButton : QPushButton* = nullptr
+  - endRoundButton : QPushButton* = nullptr
+  - enterButton : QPushButton* = nullptr
+  - leaveButton : QPushButton* = nullptr
+  - prologueButton : QPushButton* = nullptr
+  - fightButton : QPushButton* = nullptr
+  - searchButton : QPushButton* = nullptr
+  - talkButton : QPushButton* = nullptr
+  - restButton : QPushButton* = nullptr
+}
+class Option <<struct>> {
+  + text : QString
+  + icon : QIcon
+}
+class SkillRoll <<struct>> {
+  + who : PlayerCharacter*
+  + success : bool
+}
+class "storydialogs.h" as fn_storydialogs <<functions>> {
+  + AskChoice(parent : QWidget*, title : const QString&, text : const QString&, options : const std::vector<Option>&) : int
+  + Talk(parent : QWidget*, npc : const NPC&, speech : const QString&, options : const std::vector<Option>&) : int
+  + ReadOut(parent : QWidget*, title : const QString&, html : const QString&, picture : const QPixmap&, options : const std::vector<Option>& = {{"Continue", QIcon()}}) : int
+  + AskPlaces(parent : QWidget*, text : const QString&, players : const std::vector<Option>&, places : const std::vector<Option>&, now : const std::vector<int>&) : std::optional<std::vector<int>>
+  + RollSkill(parent : QWidget*, title : const QString&, story : const QString&, skill : Skill, needed : int, characters : const std::vector<PlayerCharacter*>&, rules : const Ruleset&, canCancel : bool) : std::optional<SkillRoll>
+}
+Panel <|-- CharacterDialog
+CharacterDialog o-- PlayerCharacter
+CharacterDialog o-- "0..*" Ruleset
+Panel <|-- FightDialog
+FightDialog *-- Encounter
+FightDialog o-- "0..*" Ruleset
+FightDialog o-- "0..*" Character
+FightDialog *-- "0..*" FightEvent
+FightDialog *-- BattleView
+QWidget <|-- PlayPage
+PlayPage *-- Campaign
+PlayPage *-- PartyView
+PlayPage *-- MapView
+PlayPage *-- Coordinate
+PlayPage o-- "0..*" POI
+PlayPage o-- "0..*" PlayerCharacter
+PlayPage o-- "0..*" NPC
+PlayPage o-- "0..*" Player
+SkillRoll o-- PlayerCharacter
+
+' =====================================================================
+' Widgets
+' =====================================================================
+class BattleView {
+  + BattleView(encounter : const Encounter&, scenery : std::optional<BiomeKind>, parent : QWidget* = nullptr)
+  + SetTarget(target : const Character*) : void
+  + Play(event : const FightEvent&) : void
+  + ShowNow(event : const FightEvent&) : void
+  + SetBanner(text : const QString&) : void
+  + Played() : void <<signal>>
+  + FighterClicked(fighter : const Character*) : void <<signal>>
+  - encounter : const Encounter&
+  - scenery : std::optional<BiomeKind>
+  - background : QPixmap
+  - target : const Character* = nullptr
+  - shownHealth : std::map<const Character*, int>
+  - event : FightEvent
+  - hasEvent : bool = false
+  - animation : QVariantAnimation
+  - banner : QString
+}
+class Card <<struct>> {
+  + picture : QPixmap
+  + html : QString
+}
+class Speed {
+  + {static} IsFast() : bool
+  + {static} SetFast(fast : bool) : void
+  + {static} Milliseconds(normal : int) : int
+  - {static} fast : bool
+}
+class DieView {
+  + DieView(parent : QWidget* = nullptr)
+  + Roll(check : const Check&) : void
+  + Landed() : void <<signal>>
+  - check : Check
+  - animation : QVariantAnimation
+}
+class IconField {
+  + IconField(chosen : const std::string&, current : const QIcon&, parent : QWidget* = nullptr)
+  + GetIconName() : std::string <<const>>
+  - name : QString
+}
+class MapView {
+  + MapView(mode : Mode, parent : QWidget* = nullptr)
+  + SetFilling(filling : bool) : void
+  + SetMap(map : const Map*) : void
+  + OpenPlace(place : const POI*) : void
+  + SetParty(position : std::optional<Coordinate>) : void
+  + SetTravellers(travellers : const std::vector<Traveller>&) : void
+  + SetSpot(position : std::optional<Coordinate>) : void
+  + SetHours(hours : double) : void
+  + SetStreetTalk(lines : const QStringList&) : void
+  + Walk(points : const std::vector<Coordinate>&, fromHours : double, toHours : double) : void
+  + SetSelected(row : int) : void
+  + BiomeDrawn(outline : const std::vector<Coordinate>&) : void <<signal>>
+  + BiomeClicked(row : int) : void <<signal>>
+  + RoadDrawn(points : const std::vector<Coordinate>&) : void <<signal>>
+  + SpaceFilled(position : Coordinate) : void <<signal>>
+  + PlaceClicked(row : int) : void <<signal>>
+  + PlaceMoved(row : int, position : Coordinate) : void <<signal>>
+  + SpotClicked(position : Coordinate) : void <<signal>>
+  + PlaceDoubleClicked(row : int) : void <<signal>>
+  - mode : Mode
+  - filling : bool = false
+  - map : const Map* = nullptr
+  - selected : int = -1
+  - party : std::optional<Coordinate>
+  - spot : std::optional<Coordinate>
+  - travellers : std::vector<Traveller>
+  - openPlace : const POI* = nullptr
+  - parchment : QPixmap
+  - parchmentIsUploaded : bool = false
+  - mapImage : std::string
+  - hours : double = 12
+  - streetTalk : QStringList
+  - heartbeat : QTimer
+  - alive : QElapsedTimer
+  - still : QPixmap
+  - walking : std::optional<QPointF>
+  - scaledParchment : QPixmap
+  - drawing : QPolygonF
+  - pressedAt : QPointF
+  - mouse : QPointF
+  - draggedPlace : int = -1
+  - isPressed : bool = false
+  - isDragging : bool = false
+}
+class Panel {
+  + Panel(title : const QString&, parent : QWidget*)
+  + ~Panel() <<override>>
+  + {static} IsAnyOpen() : bool
+  - shade : QPointer<QWidget>
+  - focusBefore : QPointer<QWidget>
+  - hasOwnSize : bool = false
+  - {static} open : int
+}
+class PartyView {
+  + PartyView(parent : QWidget* = nullptr)
+  + Show(members : const std::vector<Member>&, rules : const Ruleset&) : void
+  + Clicked(row : int) : void <<signal>>
+  - members : std::vector<Member>
+  - rules : const Ruleset* = nullptr
+}
+class "cards.h" as fn_cards <<functions>> {
+  + CharacterCard(character : const Character&, campaign : const Campaign&) : Card
+  + ItemCard(item : const Item&) : Card
+  + QuestCard(quest : const Quest&, campaign : const Campaign&) : Card
+  + StatBoxes(character : const Character&, rules : const Ruleset&) : QString
+  + CardTitle(text : const QString&) : QString
+  + CardLine() : QString
+}
+class "dieview.h" as fn_dieview <<functions>> {
+  + DrawDie(painter : QPainter&, middle : QPointF, radius : double, number : int, spin : double, color : const QColor&) : void
+  + DrawRollingDie(painter : QPainter&, middle : QPointF, radius : double, check : const Check&, progress : double) : void
+}
+class "icons.h" as fn_icons <<functions>> {
+  + IconFor(item : const Item&) : QIcon
+  + IconFor(character : const Character&) : QIcon
+  + IconFor(poi : const POI&) : QIcon
+  + StandardIcon(name : const std::string&) : QIcon
+  + IconNameFor(name : const QString&) : QString
+  + CopyToUploads(file : const QString&) : QString
+  + UploadPicture(parent : QWidget*) : QString
+  + UploadPath(upload : const std::string&) : QString
+}
+class "mapshapes.h" as fn_mapshapes <<functions>> {
+  + CloseAlongEdge(line : std::vector<Coordinate>) : std::vector<Coordinate>
+  + FindEmptySpace(map : const Map&, spot : Coordinate) : std::vector<Coordinate>
+  + MakeRandomOutlines(count : int) : std::vector<std::vector<Coordinate>>
+}
+class "mapview.h" as fn_mapview <<functions>> {
+  + BiomeColor(kind : BiomeKind) : QColor
+}
+class "panel.h" as fn_panel <<functions>> {
+  + ShowMessage(parent : QWidget*, title : const QString&, text : const QString&, picture : const QPixmap& = QPixmap()) : void
+}
+class "portrait.h" as fn_portrait <<functions>> {
+  + PortraitFor(character : const Character&, size : int) : QPixmap
+}
+class "theme.h" as fn_theme <<functions>> {
+  + ApplyTheme(app : QApplication&) : void
+}
+class "uihelpers.h" as fn_uihelpers <<functions>> {
+  + ToQt(text : const std::string&) : QString
+  + ToPath(path : const QString&) : std::filesystem::path
+  + ProjectFolder() : QString
+  + ShowError(parent : QWidget*, text : const QString&) : void
+  + Confirm(parent : QWidget*, question : const QString&) : bool
+  + TitleFont(size : int) : QFont
+  + MakeTitle(text : const QString&) : QLabel*
+  + ClearRow(row : QLayout*) : void
+  + FileNameFor(name : QString) : QString
+  + MakeEnumBox(last : E) : QComboBox*
+  + PickedEnum(box : const QComboBox*) : E
+}
+QWidget <|-- BattleView
+BattleView o-- Encounter
+BattleView o-- Character
+BattleView *-- FightEvent
+QWidget <|-- DieView
+DieView *-- Check
+QPushButton <|-- IconField
+QWidget <|-- MapView
+MapView o-- Map
+MapView *-- Coordinate
+MapView o-- POI
+QDialog <|-- Panel
+QWidget <|-- PartyView
+PartyView o-- "0..*" Ruleset
+left to right direction
 
 @enduml

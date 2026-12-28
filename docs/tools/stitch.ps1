@@ -7,10 +7,11 @@ param(
 Add-Type -AssemblyName System.Drawing
 
 $rows = @(
-    @('p5_characters'),
-    @('p6_items', 'p3_enums'),
+    @('p5_characters', 'p6_items'),
+    @('p8_places', 'p9_biomes'),
     @('p2_campaign', 'p4_mechanics', 'p7_combat'),
-    @('p8_world', 'p1_legend')
+    @('p10_menu', 'p12_widgets'),
+    @('p11_play', 'p3_enums', 'p1_legend')
 )
 $gap = 60          # space between panels
 $margin = 60       # outer margin
@@ -35,7 +36,7 @@ $g.Clear([System.Drawing.Color]::White)
 $g.TextRenderingHint = [System.Drawing.Text.TextRenderingHint]::AntiAlias
 
 $font = New-Object System.Drawing.Font 'Segoe UI', 30, ([System.Drawing.FontStyle]::Bold)
-$g.DrawString('CampaignForge - planned class model', $font, [System.Drawing.Brushes]::Black, $margin, $margin - 20)
+$g.DrawString('CampaignForge - class model', $font, [System.Drawing.Brushes]::Black, $margin, $margin - 20)
 $small = New-Object System.Drawing.Font 'Segoe UI', 14
 $g.DrawString('One panel per area of the design. Empty boxes are classes drawn in full in another panel.', $small, [System.Drawing.Brushes]::DimGray, $margin + 4, $margin + 32)
 

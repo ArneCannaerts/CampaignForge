@@ -22,14 +22,18 @@ const DPI = 70;   // higher values push the widest panels past the server's 4096
 
 // Panels: file name, title, and the section titles (from "' <Title>" headers) they contain.
 const PANELS = [
-  ['p1_legend',     'Legend',                                ['legend']],
-  ['p2_campaign',   'UI, campaign and persistence',          ['Qt', 'UI', 'Campaign + persistence']],
-  ['p3_enums',      'Shared enums',                          ['Shared enums']],
-  ['p4_mechanics',  'Mechanics: dice and rulesets',          ['Mechanics: dice + ruleset']],
-  ['p5_characters', 'Characters',                            ['Characters']],
-  ['p6_items',      'Items, effects, inventory and loadout', ['Items']],
-  ['p7_combat',     'Combat',                                ['Combat']],
-  ['p8_world',      'World',                                 ['World']],
+  ['p1_legend', 'Legend', ['legend']],
+  ['p2_campaign', 'Campaign, persistence and content', ['Campaign + persistence', 'Content']],
+  ['p3_enums', 'Shared enums', ['Shared enums']],
+  ['p4_mechanics', 'Mechanics: dice and rulesets', ['Mechanics: dice + ruleset']],
+  ['p5_characters', 'Characters', ['Characters']],
+  ['p6_items', 'Items, effects and inventory', ['Items']],
+  ['p7_combat', 'Combat', ['Combat']],
+  ['p8_places', 'Places and roads', ['Places and roads']],
+  ['p9_biomes', 'Biomes and time', ['Biomes and time']],
+  ['p10_menu', 'Screens: menu and editor', ['Screens: menu and editor']],
+  ['p11_play', 'Screens: playing', ['Screens: playing']],
+  ['p12_widgets', 'Widgets', ['Widgets']],
 ];
 
 // Split the source into sections keyed by their header title.
