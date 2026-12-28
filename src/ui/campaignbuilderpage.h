@@ -4,11 +4,15 @@
 #include <QString>
 #include <QWidget>
 #include <memory>
+#include <string>
 #include <vector>
+
+#include "world/route.h"
 
 class Campaign;
 class ListTab;
 class MapView;
+class POI;
 class QComboBox;
 class QLabel;
 class QLineEdit;
@@ -40,7 +44,17 @@ private:
     QWidget* BuildPlayersTab();
     void AddListTabs();
     void AddMaps(ListTab* biomes, ListTab* places);
+    void AddRoadsTab(ListTab* roads);   // the map to draw them on
+    void AddRoad(std::vector<Coordinate> points, Way way);
+    QString NearestPlace(Coordinate position) const;
     void MapChanged();
+    void ChooseVideo();
+    void SetStart(Coordinate position);
+    void SelectedPlaceChanged(int row);
+    void ShowPlaceMap(POI* place);    // the map inside this place, nullptr = the world
+    void SetMapImage(const std::string& image, POI* place);   // of the inside of this place, nullptr = the world
+    void ShowMapButtons();
+    int PlaceRow(int mapRow) const;   // the row in the list for a place of the map
 
     void ShowCampaign();        // puts everything of the campaign on the screen
     void ShowStep();            // the Previous and Next buttons for the current tab
@@ -59,14 +73,24 @@ private:
     QTabWidget* tabs = nullptr;
     QLineEdit* nameField = nullptr;
     QPlainTextEdit* descriptionField = nullptr;
+    QPlainTextEdit* prologueField = nullptr;
+    QLineEdit* videoField = nullptr;   // a link, or "uploads/<file>"
     QComboBox* mainQuestField = nullptr;
     QSpinBox* minPlayersField = nullptr;
     QSpinBox* maxPlayersField = nullptr;
+    QSpinBox* goldField = nullptr;
     QComboBox* statMethodField = nullptr;
     QListWidget* startingItems = nullptr;
     std::vector<ListTab*> listTabs;
     MapView* biomeMap = nullptr;   // on the Biomes tab, to draw on
     MapView* placeMap = nullptr;   // on the Places tab
+    MapView* roadMap = nullptr;    // on the Roads tab
+    POI* openPlace = nullptr;      // the place whose inside is on that map, nullptr = the world
+    QPushButton* insideButton = nullptr;
+    QPushButton* outsideButton = nullptr;
+    QPushButton* startButton = nullptr;       // the next click on the map is where the players start
+    QPushButton* standardWorldMap = nullptr;   // to go back from an uploaded map to the parchment
+    QPushButton* standardPlaceMap = nullptr;
     QPushButton* previousButton = nullptr;
     QPushButton* nextButton = nullptr;
     QPushButton* saveButton = nullptr;

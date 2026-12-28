@@ -27,7 +27,7 @@ std::string City::Describe() const
 
 bool City::IsSafeToRest() const
 {
-    return true;
+    return CountEnemies() == 0;
 }
 
 POIKind City::GetKind() const

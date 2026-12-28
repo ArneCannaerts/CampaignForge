@@ -11,7 +11,7 @@
 // The options you can pick from in the dropdowns of a standard campaign.
 // To add one, add it to the list in the .cpp.
 
-std::vector<std::string> DefaultItemNames();
+std::vector<std::string> DefaultItemNames(ItemType type);   // sorted by name
 std::unique_ptr<Item> CreateDefaultItem(const std::string& name, ItemID id);   // throws if the name is unknown
 
 struct DefaultEnemy

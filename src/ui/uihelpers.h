@@ -2,8 +2,11 @@
 #define UIHELPERS_H
 
 #include <QComboBox>
+#include <QCoreApplication>
+#include <QDir>
+#include <QFont>
 #include <QLabel>
-#include <QMessageBox>
+#include <QLayout>
 #include <QString>
 #include <filesystem>
 #include <string>
@@ -21,15 +24,25 @@ inline std::filesystem::path ToPath(const QString& path)
     return std::filesystem::path(path.toStdWString());
 }
 
-inline void ShowError(QWidget* parent, const QString& text)
+// The folder with saves and assets: the project, or the folder of the .exe on another computer
+inline QString ProjectFolder()
 {
-    QMessageBox::warning(parent, "CampaignForge", text);
+    const QString project = PROJECT_FOLDER;   // CMakeLists.txt fills this in when the program is built
+    return QDir(project).exists() ? project : QCoreApplication::applicationDirPath();
 }
 
-// Asks a yes/no question
-inline bool Confirm(QWidget* parent, const QString& question)
+// In panel.cpp: a message with one button, and a yes/no question
+void ShowError(QWidget* parent, const QString& text);
+bool Confirm(QWidget* parent, const QString& question);
+
+// The letters of titles, see theme.cpp
+inline QFont TitleFont(int size)
 {
-    return QMessageBox::question(parent, "CampaignForge", question) == QMessageBox::Yes;
+    QFont font;
+    font.setFamilies({"Cinzel", "Palatino Linotype", "DejaVu Serif"});
+    font.setBold(true);
+    font.setPointSize(size);
+    return font;
 }
 
 // The big title at the top of a screen
@@ -37,10 +50,22 @@ inline QLabel* MakeTitle(const QString& text)
 {
     QLabel* title = new QLabel(text);
     title->setTextFormat(Qt::PlainText);
-    QFont font = title->font();
-    font.setPointSize(20);
-    title->setFont(font);
+    title->setFont(TitleFont(20));
     return title;
+}
+
+// Removes every widget from a row of buttons or portraits
+inline void ClearRow(QLayout* row)
+{
+    while (QLayoutItem* item = row->takeAt(0))
+    {
+        if (item->widget() != nullptr)
+        {
+            item->widget()->hide();
+            item->widget()->deleteLater();   // later, because it can be the button that was just clicked
+        }
+        delete item;
+    }
 }
 
 // Windows doesn't allow these characters in a file name, so they become '_'

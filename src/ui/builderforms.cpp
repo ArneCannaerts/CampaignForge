@@ -2,7 +2,6 @@
 
 #include <QCheckBox>
 #include <QComboBox>
-#include <QDialog>
 #include <QDialogButtonBox>
 #include <QFormLayout>
 #include <QHBoxLayout>
@@ -10,8 +9,10 @@
 #include <QListWidget>
 #include <QPlainTextEdit>
 #include <QPushButton>
+#include <QRandomGenerator>
 #include <QScrollArea>
 #include <QSpinBox>
+#include <QTabWidget>
 #include <QVBoxLayout>
 #include <algorithm>
 #include <functional>
@@ -19,12 +20,18 @@
 
 #include "campaign/campaign.h"
 #include "campaign/quest.h"
+#include "content/ambience.h"
 #include "content/defaultoptions.h"
 #include "effect/healeffect.h"
+#include "effect/statmodifiereffect.h"
 #include "inventory/armor.h"
 #include "inventory/consumable.h"
+#include "inventory/equipment.h"
 #include "inventory/material.h"
 #include "inventory/weapon.h"
+#include "ui/icons.h"
+#include "ui/mapshapes.h"
+#include "ui/panel.h"
 #include "ui/uihelpers.h"
 #include "world/castle.h"
 #include "world/caves.h"
@@ -33,6 +40,8 @@
 #include "world/desert.h"
 #include "world/dungeon.h"
 #include "world/forest.h"
+#include "world/enemyspot.h"
+#include "world/interior.h"
 #include "world/jungle.h"
 #include "world/mountain.h"
 #include "world/plains.h"
@@ -53,19 +62,48 @@ std::vector<Character*> GetCharacters(const Campaign& campaign, bool enemies)
     return result;
 }
 
+std::vector<Item*> GetSortedItems(const Campaign& campaign)
+{
+    std::vector<Item*> result;
+    for (const std::unique_ptr<Item>& i : campaign.GetItems())
+        result.push_back(i.get());
+    std::sort(result.begin(), result.end(), [](const Item* a, const Item* b)
+    {
+        return a->GetType() != b->GetType() ? a->GetType() < b->GetType() : a->GetName() < b->GetName();
+    });
+    return result;
+}
+
+// Adds the places inside 'outer', each followed by the places inside it
+static void AddPlacesInside(const Map& map, const POI* outer, std::vector<POI*>& result)
+{
+    for (POI* place : map.GetPlacesInside(outer))
+    {
+        result.push_back(place);
+        AddPlacesInside(map, place, result);
+    }
+}
+
+std::vector<POI*> GetSortedPlaces(const Campaign& campaign)
+{
+    std::vector<POI*> result;
+    AddPlacesInside(campaign.GetMap(), nullptr, result);
+    return result;
+}
+
 // Shows a form with OK and Cancel. OK calls 'add'; if that throws, the message is shown and the
 // form stays open so the mistake can be fixed.
 static bool RunForm(QWidget* parent, const QString& title, QFormLayout* fields, std::function<void()> add,
                     const QString& okText = "OK")
 {
-    QDialog dialog(parent);
-    dialog.setWindowTitle(title);
+    Panel dialog(title, parent);
     dialog.setMinimumWidth(420);
 
     QDialogButtonBox* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
     buttons->button(QDialogButtonBox::Ok)->setText(okText);
     QVBoxLayout* layout = new QVBoxLayout(&dialog);
-    layout->addLayout(fields);
+    fields->setContentsMargins(0, 0, 0, 0);
+    layout->addWidget(fields->parentWidget());   // every form has its own widget, so no field is ever shown as a loose window
     layout->addWidget(buttons);
 
     QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
@@ -170,7 +208,7 @@ public:
         lines = new QVBoxLayout;
         contentLayout->addLayout(lines);
         contentLayout->addStretch();
-        for (const std::unique_ptr<Item>& item : campaign.GetItems())
+        for (const Item* item : GetSortedItems(campaign))
             AddRow(*item);
         for (const ItemDrop& drop : current.GetDrops())
         {
@@ -229,6 +267,8 @@ private:
         Row row;
         row.id = item.GetID();
         row.drops = new QCheckBox(ToQt(item.GetName()));
+        row.drops->setIcon(IconFor(item));
+        row.drops->setIconSize({24, 24});
         row.chance = MakeNumberField(1, 100, 50);
         row.chance->setSuffix(" %");
         row.chance->setEnabled(false);   // only useful when the item is ticked
@@ -265,7 +305,7 @@ static std::unique_ptr<Biome> MakeBiome(BiomeKind kind, const std::string& name,
     throw std::invalid_argument("Unknown biome");
 }
 
-bool AddBiomeForm(QWidget* parent, Campaign& campaign, const std::vector<Coordinate>& outline)
+bool AddBiomeForm(QWidget* parent, Campaign& campaign, const std::vector<Coordinate>& outline, bool behind)
 {
     const std::vector<std::unique_ptr<Biome>>& biomes = campaign.GetMap().GetBiomes();
 
@@ -276,7 +316,7 @@ bool AddBiomeForm(QWidget* parent, Campaign& campaign, const std::vector<Coordin
     QComboBox* kind = MakeEnumBox(BiomeKind::VOLCANIC);
     QLineEdit* name = new QLineEdit;
 
-    QFormLayout* form = new QFormLayout;
+    QFormLayout* form = new QFormLayout(new QWidget);
     if (!biomes.empty())
         form->addRow("Your drawing is", use);
     form->addRow("Kind", kind);
@@ -294,14 +334,16 @@ bool AddBiomeForm(QWidget* parent, Campaign& campaign, const std::vector<Coordin
             // Any area will do here, SetOutline gives it the real one
             std::unique_ptr<Biome> biome = MakeBiome(PickedEnum<BiomeKind>(kind), ReadName(name), Area({0, 1}, {1, 0}));
             biome->SetOutline(outline);
-            campaign.GetMap().AddBiome(std::move(biome));
+            const Biome& added = campaign.GetMap().AddBiome(std::move(biome));
+            if (behind)
+                campaign.GetMap().MoveToBack(added);
             return;
         }
 
         Biome& biome = *biomes[use->currentIndex() - 1];
         const std::vector<Coordinate> oldOutline = biome.GetOutline();
         biome.SetOutline(outline);
-        for (const std::unique_ptr<POI>& poi : campaign.GetMap().GetPois())
+        for (const POI* poi : campaign.GetMap().GetPlacesInside(nullptr))
         {
             if (poi->GetBiome() == &biome && !biome.Contains(poi->GetCoordinates()))
             {
@@ -309,51 +351,236 @@ bool AddBiomeForm(QWidget* parent, Campaign& campaign, const std::vector<Coordin
                 throw std::logic_error(poi->GetName() + " would lie outside the new shape, move it first");
             }
         }
+        if (behind)
+            campaign.GetMap().MoveToBack(biome);
     });
     if (biomes.empty())
         delete use;   // it was never put in the form
     return ok;
 }
 
-void BiomeDetailsForm(QWidget* parent, Biome& biome)
+static std::string RandomBiomeName(BiomeKind kind)
+{
+    static const std::vector<const char*> FIRST = {"Whispering", "Silent", "Misty", "Ancient", "Broken", "Golden", "Forgotten",
+                                                   "Howling", "Crimson", "Lonely", "Shimmering", "Cursed", "Windy", "Hidden"};
+    std::string last = ToString(kind);
+    switch (kind)
+    {
+    case BiomeKind::FOREST: last = "Woods"; break;
+    case BiomeKind::DESERT: last = "Sands"; break;
+    case BiomeKind::SNOW: last = "Tundra"; break;
+    case BiomeKind::COAST: last = "Shore"; break;
+    case BiomeKind::VOLCANIC: last = "Ashlands"; break;
+    default: break;   // the others sound fine: "Misty Swamp"
+    }
+    return std::string(FIRST[QRandomGenerator::global()->bounded(static_cast<int>(FIRST.size()))]) + " " + last;
+}
+
+bool GenerateBiomesForm(QWidget* parent, Campaign& campaign)
+{
+    Map& map = campaign.GetMap();
+    const bool replaces = !map.GetBiomes().empty();
+
+    QSpinBox* amount = new QSpinBox;
+    amount->setRange(2, 20);
+    amount->setValue(6);
+    QFormLayout* form = new QFormLayout(new QWidget);
+    form->addRow("How many biomes?", amount);
+    if (replaces)
+        form->addRow(new QLabel("They replace the ones you have now, your places stay."));
+    if (!RunForm(parent, "Random biomes", form, []() {}))
+        return false;
+    const int count = amount->value();
+
+    std::vector<const Biome*> old;
+    for (const std::unique_ptr<Biome>& b : map.GetBiomes())
+        old.push_back(b.get());
+
+    for (const std::vector<Coordinate>& outline : MakeRandomOutlines(count))
+    {
+        const BiomeKind kind = static_cast<BiomeKind>(
+            QRandomGenerator::global()->bounded(static_cast<int>(BiomeKind::VOLCANIC) + 1));
+        std::unique_ptr<Biome> biome = MakeBiome(kind, RandomBiomeName(kind), Area({0, 1}, {1, 0}));
+        biome->SetOutline(outline);
+        map.AddBiome(std::move(biome));
+    }
+
+    // The new biomes are on top, so every place gets the new one it lies in
+    for (POI* poi : map.GetPlacesInside(nullptr))
+        poi->MoveTo(poi->GetCoordinates(), map.GetBiomeAt(poi->GetCoordinates()));
+    for (const Biome* b : old)
+    {
+        for (POI* poi : map.GetPlacesInside(nullptr))
+        {
+            if (poi->GetBiome() == b)   // it lies right on the edge of the map, outside every new biome
+                poi->MoveTo(poi->GetCoordinates(), map.GetBiomes().back().get());
+        }
+        map.RemoveBiome(*b);
+    }
+    return true;
+}
+
+// The item "Map of <land>", which can reveal the places in it. Makes it if it isn't there yet.
+static const Item& GetLandMap(Campaign& campaign, const std::string& land)
+{
+    const std::string name = "Map of " + land;
+    for (const std::unique_ptr<Item>& item : campaign.GetItems())
+    {
+        if (item->GetName() == name)
+            return *item;
+    }
+    std::unique_ptr<Material> map = std::make_unique<Material>(campaign.NextItemID());
+    map->SetName(name);
+    map->SetDesc("An old map. Somebody marked places on it that most people forgot.");
+    map->SetIcon("map");
+    map->SetCategory(MaterialCategory::OTHER);
+    map->SetRarity(MaterialRarity::RARE);
+    map->SetValue(10);
+    return campaign.AddItem(std::move(map));
+}
+
+void BiomeDetailsForm(QWidget* parent, Campaign& campaign, Biome& biome)
 {
     QLineEdit* name = new QLineEdit(ToQt(biome.GetName()));
-    QFormLayout* form = new QFormLayout;
+    QComboBox* places = new QComboBox;
+    places->addItems({"Leave them as they are", "Show them all from the start", "Hide them until the players find a map of this land"});
+    QFormLayout* form = new QFormLayout(new QWidget);
     form->addRow("Name", name);
+    form->addRow("The places here", places);
 
-    RunForm(parent, "Details of " + ToQt(biome.GetName()), form, [&]() { biome.SetName(ReadName(name)); },
-            "Save details");
+    bool isNewMap = false;
+    RunForm(parent, "Details of " + ToQt(biome.GetName()), form, [&]()
+    {
+        biome.SetName(ReadName(name));
+        for (POI* p : campaign.GetMap().GetPlacesInside(nullptr))
+        {
+            if (p->GetBiome() != &biome || p->GetKind() == POIKind::ENEMIES || p == campaign.GetPartyPlace())
+                continue;   // the players know the place where they start
+            if (places->currentIndex() == 1)
+                p->Reveal();
+            else if (places->currentIndex() == 2)
+            {
+                p->HideUntilItem(GetLandMap(campaign, biome.GetName()).GetID());
+                isNewMap = true;
+            }
+        }
+    }, "Save details");
+    if (isNewMap)
+        ShowMessage(parent, "Hidden", "The places are hidden until the players have the item \"Map of " + ToQt(biome.GetName())
+                                          + "\". It is on the tab Treasure now. Don't forget to put it in a place, or let a monster drop it.");
 }
 
 // ---- Point of interest ----
 
-bool AddPoiForm(QWidget* parent, Campaign& campaign, Coordinate position)
+static QStringList GroupNames(const Campaign& campaign)
 {
-    const Biome* biome = campaign.GetMap().GetBiomeAt(position);
-    if (biome == nullptr)
+    QStringList names;
+    for (const std::unique_ptr<EnemyGroup>& g : campaign.GetGroups())
+        names.append(ToQt(g->GetName()) + " (" + QString::number(g->CountEnemies()) + " enemies)");
+    return names;
+}
+
+// The groups first, then the enemies: who can stand on the map
+static QStringList FoeNames(const Campaign& campaign)
+{
+    return GroupNames(campaign) + CharacterNames(campaign, true);
+}
+
+bool AddPoiForm(QWidget* parent, Campaign& campaign, Coordinate position, const POI* outer)
+{
+    const Biome* biome = outer == nullptr ? campaign.GetMap().GetBiomeAt(position) : nullptr;
+    if (outer == nullptr && biome == nullptr)
     {
         ShowError(parent, "There is no biome here. Click inside a biome, or draw one first.");
         return false;
     }
 
-    QComboBox* kind = MakeEnumBox(POIKind::DUNGEON);
+    // On the map of the world you put cities and so on, inside a place its rooms and buildings.
+    // Enemies can stand on both, they are always the last row.
+    QComboBox* kind = outer == nullptr ? MakeEnumBox(POIKind::DUNGEON) : MakeEnumBox(InteriorKind::CELLAR);
+    for (int i = 0; i < kind->count(); i++)
+        kind->setItemIcon(i, StandardIcon(kind->itemText(i).toLower().toStdString()));
+    const int enemiesRow = kind->count();
+    kind->addItem(StandardIcon("enemy"), "Enemies");
     QLineEdit* name = new QLineEdit;
 
-    QFormLayout* form = new QFormLayout;
-    form->addRow("Biome", new QLabel(ToQt(biome->GetName())));
+    QComboBox* foe = new QComboBox;
+    foe->addItems(FoeNames(campaign));
+    QWidget* newFoe = new QWidget;
+    QHBoxLayout* newButtons = new QHBoxLayout(newFoe);
+    newButtons->setContentsMargins(0, 0, 0, 0);
+    auto addNewButton = [&](const QString& text, bool (*openForm)(QWidget*, Campaign&), auto rowOfNew)
+    {
+        QPushButton* button = new QPushButton(text);
+        button->setAutoDefault(false);
+        QObject::connect(button, &QPushButton::clicked, button, [&campaign, button, foe, openForm, rowOfNew]()
+        {
+            if (!openForm(button, campaign))
+                return;
+            foe->clear();
+            foe->addItems(FoeNames(campaign));
+            foe->setCurrentIndex(rowOfNew());
+        });
+        newButtons->addWidget(button);
+    };
+    addNewButton("New enemy", &AddEnemyForm, [foe]() { return foe->count() - 1; });
+    addNewButton("New group", &AddGroupForm, [&campaign]() { return static_cast<int>(campaign.GetGroups().size()) - 1; });
+
+    QFormLayout* form = new QFormLayout(new QWidget);
+    form->addRow(outer == nullptr ? "Biome" : "Inside",
+                 new QLabel(ToQt(outer == nullptr ? biome->GetName() : outer->GetName())));
     form->addRow("Kind", kind);
     form->addRow("Name", name);
+    form->addRow("Who", foe);
+    form->addRow("", newFoe);
+    auto showFields = [=]()
+    {
+        const bool enemies = kind->currentIndex() == enemiesRow;
+        form->setRowVisible(name, !enemies);
+        form->setRowVisible(foe, enemies);
+        form->setRowVisible(newFoe, enemies);
+    };
+    QObject::connect(kind, &QComboBox::currentIndexChanged, form, showFields);
+    showFields();
 
     POI* added = nullptr;
-    const bool ok = RunForm(parent, "Add place, step 1 of 2: general", form, [&]()
+    const bool ok = RunForm(parent, "Add to the map, step 1 of 2: general", form, [&]()
     {
-        const std::string poiName = ReadName(name);
         std::unique_ptr<POI> poi;
-        switch (PickedEnum<POIKind>(kind))
+        if (kind->currentIndex() == enemiesRow)
         {
-        case POIKind::CITY: poi = std::make_unique<City>(poiName, position, biome); break;
-        case POIKind::CASTLE: poi = std::make_unique<Castle>(poiName, position, biome); break;
-        case POIKind::DUNGEON: poi = std::make_unique<Dungeon>(poiName, position, biome); break;
+            const int row = foe->currentIndex();
+            if (row < 0)
+                throw std::invalid_argument("There are no enemies yet. Make one with the button.");
+
+            const int groupCount = static_cast<int>(campaign.GetGroups().size());
+            if (row < groupCount)
+            {
+                const EnemyGroup& group = *campaign.GetGroups()[row];
+                poi = std::make_unique<EnemySpot>(group.GetName(), position, biome);
+                poi->AddGroup(group);
+                poi->SetIcon(group.GetMembers().front().enemy->GetInfo().icon);
+            }
+            else
+            {
+                Enemy& enemy = static_cast<Enemy&>(*GetCharacters(campaign, true)[row - groupCount]);
+                poi = std::make_unique<EnemySpot>(enemy.GetInfo().name, position, biome);
+                poi->AddEnemy(enemy);
+                poi->SetIcon(enemy.GetInfo().icon);
+            }
+            poi->SetParent(outer);
+        }
+        else if (outer != nullptr)
+            poi = std::make_unique<Interior>(ReadName(name), position, outer, PickedEnum<InteriorKind>(kind));
+        else
+        {
+            const std::string poiName = ReadName(name);
+            switch (PickedEnum<POIKind>(kind))
+            {
+            case POIKind::CITY: poi = std::make_unique<City>(poiName, position, biome); break;
+            case POIKind::CASTLE: poi = std::make_unique<Castle>(poiName, position, biome); break;
+            default: poi = std::make_unique<Dungeon>(poiName, position, biome); break;
+            }
         }
         added = &campaign.GetMap().AddPoi(std::move(poi));
     }, "Next");
@@ -365,14 +592,55 @@ bool AddPoiForm(QWidget* parent, Campaign& campaign, Coordinate position)
 
 void PoiDetailsForm(QWidget* parent, Campaign& campaign, POI& poi)
 {
-    QFormLayout* form = new QFormLayout;
+    QFormLayout* form = new QFormLayout(new QWidget);
     QLineEdit* name = new QLineEdit(ToQt(poi.GetName()));
     form->addRow("Name", name);
+    IconField* icon = new IconField(poi.GetIcon(), IconFor(poi));
+    form->addRow("Icon", icon);
+    QPlainTextEdit* description = new QPlainTextEdit(ToQt(poi.GetDescription()));
+    description->setPlaceholderText("What the players read when they get here. If you leave it empty: " + ToQt(LookOf(&poi, poi.GetBiome())));
+    description->setFixedHeight(80);
+    form->addRow("Description", description);
+
+    // Hidden places. The list of quests or items only shows when it is needed.
+    QComboBox* hidden = MakeEnumBox(HiddenUntil::ITEM);
+    hidden->setCurrentIndex(static_cast<int>(poi.GetHiddenUntil()));
+    if (poi.GetParent() != nullptr)
+        hidden->setItemText(static_cast<int>(HiddenUntil::EXPLORED), "Hidden until they search " + ToQt(poi.GetParent()->GetName()));
+    QComboBox* revealQuest = new QComboBox;
+    for (const std::unique_ptr<Quest>& q : campaign.GetQuests())
+    {
+        revealQuest->addItem(ToQt(q->GetTitle()));
+        if (q.get() == poi.GetRevealQuest())
+            revealQuest->setCurrentIndex(revealQuest->count() - 1);
+    }
+    QComboBox* revealItem = new QComboBox;
+    auto addRevealItem = [revealItem](const Item& item) { revealItem->addItem(ToQt(item.GetName()), item.GetID()); };
+    for (const Item* item : GetSortedItems(campaign))
+        addRevealItem(*item);
+    revealItem->setCurrentIndex(std::max(0, revealItem->findData(poi.GetRevealItem())));
+    QWidget* itemRow = new QWidget;
+    QHBoxLayout* itemLayout = new QHBoxLayout(itemRow);
+    itemLayout->setContentsMargins(0, 0, 0, 0);
+    QPushButton* newMap = new QPushButton("New map");
+    newMap->setAutoDefault(false);
+    newMap->setToolTip("Makes an item: a map of the land around this place");
+    itemLayout->addWidget(revealItem, 1);
+    itemLayout->addWidget(newMap);
+    form->addRow("On the map", hidden);
+    form->addRow("Which quest", revealQuest);
+    form->addRow("Which item", itemRow);
+    auto showReveal = [=]()
+    {
+        form->setRowVisible(revealQuest, hidden->currentIndex() == static_cast<int>(HiddenUntil::QUEST));
+        form->setRowVisible(itemRow, hidden->currentIndex() == static_cast<int>(HiddenUntil::ITEM));
+    };
+    QObject::connect(hidden, &QComboBox::currentIndexChanged, form, showReveal);
+    showReveal();
 
     // Each kind of place has its own fields, the others stay null
     QSpinBox* number = nullptr;   // population, guards or difficulty
     QComboBox* ruler = nullptr;
-    TickList* enemies = nullptr;
 
     switch (poi.GetKind())
     {
@@ -401,17 +669,11 @@ void PoiDetailsForm(QWidget* parent, Campaign& campaign, POI& poi)
         const Dungeon& dungeon = static_cast<Dungeon&>(poi);
         number = MakeNumberField(1, 30, dungeon.GetDifficulty());
         form->addRow("Difficulty", number);
-        enemies = new TickList("New enemy", [&]() { return CharacterNames(campaign, true); },
-                               [&]() { return AddEnemyForm(enemies, campaign); });
-        const std::vector<Character*> all = GetCharacters(campaign, true);
-        for (int i = 0; i < static_cast<int>(all.size()); i++)
-        {
-            if (dungeon.RefersTo(*all[i]))
-                enemies->Tick(i);
-        }
-        form->addRow("Enemies", enemies);
         break;
     }
+    case POIKind::INTERIOR:
+    case POIKind::ENEMIES:
+        break;   // no fields of their own
     }
 
     TickList* residents = nullptr;
@@ -426,10 +688,43 @@ void PoiDetailsForm(QWidget* parent, Campaign& campaign, POI& poi)
     const std::vector<Character*> npcs = GetCharacters(campaign, false);
     for (const NPC* resident : poi.GetResidents())
         residents->Tick(static_cast<int>(std::find(npcs.begin(), npcs.end(), resident) - npcs.begin()));
-    form->addRow("NPCs", residents);
+
+    TickList* enemies = nullptr;
+    enemies = new TickList("New enemy", [&]() { return CharacterNames(campaign, true); },
+                           [&]() { return AddEnemyForm(enemies, campaign); });
+    const std::vector<Character*> foes = GetCharacters(campaign, true);
+    for (int i = 0; i < static_cast<int>(foes.size()); i++)
+    {
+        if (std::find(poi.GetEnemies().begin(), poi.GetEnemies().end(), foes[i]) != poi.GetEnemies().end())
+            enemies->Tick(i);
+    }
+
+    const std::vector<std::unique_ptr<EnemyGroup>>& allGroups = campaign.GetGroups();
+    TickList* groups = nullptr;
+    groups = new TickList("New group", [&]() { return GroupNames(campaign); }, [&]() { return AddGroupForm(groups, campaign); });
+    for (int i = 0; i < static_cast<int>(allGroups.size()); i++)
+    {
+        if (std::find(poi.GetGroups().begin(), poi.GetGroups().end(), allGroups[i].get()) != poi.GetGroups().end())
+            groups->Tick(i);
+    }
 
     DropsField* drops = new DropsField(campaign, poi.GetDrops());
-    form->addRow("Items to find", drops);
+    QObject::connect(newMap, &QPushButton::clicked, form, [&campaign, &poi, revealItem, addRevealItem]()
+    {
+        const Item& item = GetLandMap(campaign, poi.GetBiome() != nullptr ? poi.GetBiome()->GetName() : poi.GetName());
+        if (revealItem->findData(item.GetID()) < 0)
+            addRevealItem(item);
+        revealItem->setCurrentIndex(revealItem->findData(item.GetID()));
+    });
+
+    // On tabs, because together they are higher than the screen
+    QTabWidget* inside = new QTabWidget;
+    inside->setMinimumWidth(500);
+    inside->addTab(residents, "NPCs");
+    inside->addTab(enemies, "Enemies");
+    inside->addTab(groups, "Enemy groups");
+    inside->addTab(drops, "Items to find");
+    form->addRow(inside);
 
     RunForm(parent, "Details of " + ToQt(poi.GetName()), form, [&]()
     {
@@ -456,18 +751,46 @@ void PoiDetailsForm(QWidget* parent, Campaign& campaign, POI& poi)
         {
             Dungeon& dungeon = static_cast<Dungeon&>(poi);
             dungeon.SetDifficulty(number->value());
-            for (int i = 0; i < static_cast<int>(allEnemies.size()); i++)
-            {
-                Enemy& enemy = static_cast<Enemy&>(*allEnemies[i]);
-                if (enemies->IsTicked(i))
-                    dungeon.AddEnemy(enemy);
-                else
-                    dungeon.RemoveEnemy(enemy);
-            }
             break;
         }
+        case POIKind::INTERIOR:
+        case POIKind::ENEMIES:
+            break;
         }
 
+        switch (PickedEnum<HiddenUntil>(hidden))
+        {
+        case HiddenUntil::VISIBLE: poi.Reveal(); break;
+        case HiddenUntil::EXPLORED: poi.HideUntilExplored(); break;
+        case HiddenUntil::QUEST:
+            if (revealQuest->currentIndex() < 0)
+                throw std::invalid_argument("There are no quests yet. Make one on the tab Quests first.");
+            poi.HideUntilQuest(*campaign.GetQuests()[revealQuest->currentIndex()]);
+            break;
+        case HiddenUntil::ITEM:
+            if (revealItem->currentIndex() < 0)
+                throw std::invalid_argument("Pick an item, or make a map with the button");
+            poi.HideUntilItem(revealItem->currentData().toInt());
+            break;
+        }
+
+        poi.SetIcon(icon->GetIconName());
+        poi.SetDescription(description->toPlainText().trimmed().toStdString());
+        for (int i = 0; i < static_cast<int>(allEnemies.size()); i++)
+        {
+            Enemy& enemy = static_cast<Enemy&>(*allEnemies[i]);
+            if (enemies->IsTicked(i))
+                poi.AddEnemy(enemy);
+            else
+                poi.RemoveEnemy(enemy);
+        }
+        for (int i = 0; i < static_cast<int>(allGroups.size()); i++)
+        {
+            if (groups->IsTicked(i))
+                poi.AddGroup(*allGroups[i]);
+            else
+                poi.RemoveGroup(*allGroups[i]);
+        }
         for (int i = 0; i < static_cast<int>(allNpcs.size()); i++)
         {
             NPC& npc = static_cast<NPC&>(*allNpcs[i]);
@@ -508,7 +831,7 @@ bool AddNpcForm(QWidget* parent, Campaign& campaign)
     QComboBox* role = MakeRoleBox(campaign);
     QComboBox* attitude = MakeEnumBox(CharacterAttitude::HOSTILE);
 
-    QFormLayout* form = new QFormLayout;
+    QFormLayout* form = new QFormLayout(new QWidget);
     form->addRow("Name", name);
     form->addRow("Age", age);
     form->addRow("Race", race);
@@ -562,17 +885,25 @@ void NpcDetailsForm(QWidget* parent, Campaign& campaign, NPC& npc)
     QComboBox* attitude = MakeEnumBox(CharacterAttitude::HOSTILE);
     attitude->setCurrentIndex(static_cast<int>(npc.GetAttitude()));
 
-    QFormLayout* form = new QFormLayout;
+    QFormLayout* form = new QFormLayout(new QWidget);
     form->addRow("Name", name);
+    IconField* icon = new IconField(npc.GetInfo().icon, IconFor(npc));
+    form->addRow("Icon", icon);
     form->addRow("Age", age);
     form->addRow("Health", health);
     form->addRow("Role", role);
     form->addRow("Attitude", attitude);
+    QPlainTextEdit* greeting = new QPlainTextEdit(ToQt(npc.GetGreeting()));
+    greeting->setPlaceholderText("What they say when the players start talking");
+    greeting->setFixedHeight(80);
+    form->addRow("Greeting", greeting);
     form->addRow("Gives quests", quests);
 
     RunForm(parent, "Details of " + ToQt(npc.GetInfo().name), form, [&]()
     {
         npc.SetName(ReadName(name));
+        npc.SetIcon(icon->GetIconName());
+        npc.SetGreeting(greeting->toPlainText().trimmed().toStdString());
         npc.SetAge(age->value());
         npc.SetMaxHealth(health->value());
         npc.SetHealth(health->value());
@@ -608,9 +939,10 @@ bool AddEnemyForm(QWidget* parent, Campaign& campaign)
 
     QComboBox* kind = new QComboBox;
     for (const DefaultEnemy& e : options)
-        kind->addItem(ToQt(e.name) + " (challenge " + QString::number(e.challengeRating) + ")");
+        kind->addItem(StandardIcon(IconNameFor(ToQt(e.name)).toStdString()),
+                      ToQt(e.name) + " (challenge " + QString::number(e.challengeRating) + ")");
     if (campaign.IsCustom())
-        kind->addItem("My own enemy");
+        kind->addItem(StandardIcon("enemy"), "My own enemy");
     QLineEdit* name = new QLineEdit(ToQt(options[0].name));
 
     // Only for your own enemy
@@ -633,7 +965,7 @@ bool AddEnemyForm(QWidget* parent, Campaign& campaign)
         }
     }
 
-    QFormLayout* form = new QFormLayout;
+    QFormLayout* form = new QFormLayout(new QWidget);
     form->addRow("Enemy", kind);
     form->addRow("Name", name);
     const std::vector<std::pair<QString, QWidget*>> ownFields = {
@@ -675,6 +1007,8 @@ bool AddEnemyForm(QWidget* parent, Campaign& campaign)
         Enemy& enemy = campaign.CreateEnemy(option.race, option.characterClass);
         const Ruleset& rules = campaign.GetRuleset();
         enemy.SetName(enemyName);
+        if (!isOwn())
+            enemy.SetIcon(IconNameFor(ToQt(option.name)).toStdString());   // so it stays when the name changes
         enemy.SetChallangeRating(option.challengeRating);
         enemy.SetMaxHealth(option.health);
         enemy.SetHealth(option.health);
@@ -695,146 +1029,372 @@ void EnemyDetailsForm(QWidget* parent, Campaign& campaign, Enemy& enemy)
 {
     QLineEdit* name = new QLineEdit(ToQt(enemy.GetInfo().name));
     QSpinBox* health = MakeNumberField(1, 10000, enemy.GetMaxHealth());
+    IconField* icon = new IconField(enemy.GetInfo().icon, IconFor(enemy));
     DropsField* drops = new DropsField(campaign, enemy.GetDrops());
 
-    QFormLayout* form = new QFormLayout;
+    QFormLayout* form = new QFormLayout(new QWidget);
     form->addRow("Name", name);
+    form->addRow("Icon", icon);
     form->addRow("Health", health);
     form->addRow("Drops when defeated", drops);
 
     RunForm(parent, "Details of " + ToQt(enemy.GetInfo().name), form, [&]()
     {
         enemy.SetName(ReadName(name));
+        enemy.SetIcon(icon->GetIconName());
         enemy.SetMaxHealth(health->value());
         enemy.SetHealth(health->value());
         enemy.SetDrops(drops->GetDrops());
     }, "Save details");
 }
 
+// ---- Enemy group ----
+
+// Every enemy of the campaign with an amount, 0 = not in the group
+class AmountsField : public QWidget
+{
+public:
+    AmountsField(Campaign& campaign, const EnemyGroup* current)
+    {
+        QWidget* content = new QWidget;
+        rows = new QFormLayout(content);
+        for (const Character* c : GetCharacters(campaign, true))
+        {
+            const Enemy& enemy = static_cast<const Enemy&>(*c);
+            AddRow(enemy, current != nullptr ? current->GetAmount(enemy) : 0);
+        }
+        QScrollArea* scroll = new QScrollArea;
+        scroll->setWidget(content);
+        scroll->setWidgetResizable(true);
+        scroll->setMinimumHeight(180);
+
+        QPushButton* button = new QPushButton("New enemy");
+        button->setAutoDefault(false);
+        connect(button, &QPushButton::clicked, this, [this, &campaign]()
+        {
+            if (AddEnemyForm(this, campaign))   // the new one is last
+                AddRow(static_cast<const Enemy&>(*GetCharacters(campaign, true).back()), 1);
+        });
+
+        QVBoxLayout* layout = new QVBoxLayout(this);
+        layout->setContentsMargins(0, 0, 0, 0);
+        layout->addWidget(scroll);
+        layout->addWidget(button);
+    }
+
+    void Fill(EnemyGroup& group) const
+    {
+        for (const auto& [enemy, amount] : amounts)
+            group.SetAmount(*enemy, amount->value());
+    }
+
+    bool IsEmpty() const
+    {
+        return std::all_of(amounts.begin(), amounts.end(), [](const auto& row) { return row.second->value() == 0; });
+    }
+
+private:
+    void AddRow(const Enemy& enemy, int amount)
+    {
+        QSpinBox* box = MakeNumberField(0, 50, amount);
+        amounts.push_back({&enemy, box});
+        rows->addRow(ToQt(enemy.GetInfo().name), box);
+    }
+
+    QFormLayout* rows = nullptr;
+    std::vector<std::pair<const Enemy*, QSpinBox*>> amounts;
+};
+
+// Add and Details use the same form. 'group' is null when a new one is made.
+static bool GroupForm(QWidget* parent, Campaign& campaign, EnemyGroup* group)
+{
+    QLineEdit* name = new QLineEdit(group != nullptr ? ToQt(group->GetName()) : "");
+    AmountsField* amounts = new AmountsField(campaign, group);
+
+    QFormLayout* form = new QFormLayout(new QWidget);
+    form->addRow("Name", name);
+    form->addRow("How many of each", amounts);
+
+    return RunForm(parent, group == nullptr ? "Add enemy group" : "Details of the group", form, [&]()
+    {
+        const std::string text = ReadName(name);
+        if (amounts->IsEmpty())
+            throw std::invalid_argument("Put at least one enemy in the group");
+        EnemyGroup& g = group != nullptr ? *group : campaign.AddGroup(std::make_unique<EnemyGroup>(text));
+        g.SetName(text);
+        amounts->Fill(g);
+    });
+}
+
+bool AddGroupForm(QWidget* parent, Campaign& campaign)
+{
+    return GroupForm(parent, campaign, nullptr);
+}
+
+void GroupDetailsForm(QWidget* parent, Campaign& campaign, EnemyGroup& group)
+{
+    GroupForm(parent, campaign, &group);
+}
+
 // ---- Item ----
+
+static const std::vector<ItemType> ITEM_CATEGORIES = {ItemType::WEAPON, ItemType::ARMOR, ItemType::CONSUMABLE,
+                                                      ItemType::EQUIPMENT, ItemType::MATERIAL};
+
+// The first menu: one big button per category. Returns false if it was cancelled.
+static bool PickItemCategory(QWidget* parent, ItemType& picked)
+{
+    Panel dialog("What kind of item?", parent);
+    QVBoxLayout* layout = new QVBoxLayout(&dialog);
+    for (ItemType type : ITEM_CATEGORIES)
+    {
+        const std::string name = ToString(type);
+        QPushButton* button = new QPushButton(StandardIcon(IconNameFor(ToQt(name)).toStdString()), ToQt(name));
+        button->setIconSize({40, 40});
+        button->setMinimumWidth(260);
+        QObject::connect(button, &QPushButton::clicked, &dialog, [&dialog, &picked, type]()
+        {
+            picked = type;
+            dialog.accept();
+        });
+        layout->addWidget(button);
+    }
+    QPushButton* cancel = new QPushButton("Cancel");
+    QObject::connect(cancel, &QPushButton::clicked, &dialog, &QDialog::reject);
+    layout->addWidget(cancel);
+    return dialog.exec() == QDialog::Accepted;
+}
+
+static void CheckItemName(const Campaign& campaign, const std::string& name, const Item* self)
+{
+    for (const std::unique_ptr<Item>& i : campaign.GetItems())
+    {
+        if (i.get() != self && i->GetName() == name)
+            throw std::invalid_argument("This item is already in the campaign");
+    }
+}
 
 bool AddItemForm(QWidget* parent, Campaign& campaign)
 {
+    ItemType type;
+    if (!PickItemCategory(parent, type))
+        return false;
+
     QComboBox* item = new QComboBox;
-    for (const std::string& name : DefaultItemNames())
-        item->addItem(ToQt(name));
+    for (const std::string& name : DefaultItemNames(type))
+        item->addItem(StandardIcon(IconNameFor(ToQt(name)).toStdString()), ToQt(name));
     const int ownRow = item->count();
+    const QIcon typeIcon = StandardIcon(IconNameFor(ToQt(ToString(type))).toStdString());
     if (campaign.IsCustom())
-        item->addItem("My own item");
+        item->addItem(typeIcon, "My own");
 
-    // Only for your own item
-    QComboBox* kind = new QComboBox;
-    kind->addItems({"Weapon", "Armor", "Healing potion", "Something else"});
-    QLineEdit* name = new QLineEdit;
-    QLineEdit* description = new QLineEdit;
-    QSpinBox* weight = MakeNumberField(0, 1000, 1);
-    QSpinBox* value = MakeNumberField(0, 1000000, 1);
-    QSpinBox* diceCount = MakeNumberField(1, 20, 1);
-    QComboBox* die = new QComboBox;
-    for (DiceTypes d : {DiceTypes::D4, DiceTypes::D6, DiceTypes::D8, DiceTypes::D10, DiceTypes::D12, DiceTypes::D20})
-        die->addItem("d" + QString::number(static_cast<int>(d)), static_cast<int>(d));
-    QSpinBox* bonus = MakeNumberField(0, 20, 0);
-    QComboBox* damageType = MakeEnumBox(DamageTypes::TRUE_DAMAGE);
-    QComboBox* category = MakeEnumBox(WeaponCategory::MAGIC);
-    QCheckBox* twoHands = new QCheckBox;
-    QCheckBox* dualWield = new QCheckBox;
-    QSpinBox* armorClass = MakeNumberField(0, 20, 1);
-    QComboBox* slot = MakeEnumBox(ArmorSlot::SHIELD);
-
-    QFormLayout* form = new QFormLayout;
+    QFormLayout* form = new QFormLayout(new QWidget);
     form->addRow("Item", item);
-    form->addRow("Kind", kind);
-    form->addRow("Name", name);
-    form->addRow("Description", description);
-    form->addRow("Weight", weight);
-    form->addRow("Value", value);
-    form->addRow("Number of dice", diceCount);
-    form->addRow("Dice", die);
-    form->addRow("Bonus", bonus);
-    form->addRow("Damage type", damageType);
-    form->addRow("Category", category);
-    form->addRow("Two-handed", twoHands);
-    form->addRow("Can hold two of them", dualWield);
-    form->addRow("Armor class bonus", armorClass);
-    form->addRow("Worn on", slot);
+
+    // Only for your own item: first what every item has, then what this category has
+    std::vector<QWidget*> ownFields;
+    auto addField = [&](const QString& label, auto* field)
+    {
+        form->addRow(label, field);
+        ownFields.push_back(field);
+        return field;
+    };
+    QLineEdit* name = addField("Name", new QLineEdit);
+    IconField* icon = addField("Icon", new IconField("", typeIcon));
+    QLineEdit* description = addField("Description", new QLineEdit);
+    QSpinBox* weight = addField("Weight", MakeNumberField(0, 1000, 1));
+    QSpinBox* value = addField("Value", MakeNumberField(0, 1000000, 1));
+
+    QComboBox* effect = nullptr;   // the other fields stay null when the category doesn't have them
+    QSpinBox* diceCount = nullptr;
+    QComboBox* die = nullptr;
+    QSpinBox* bonus = nullptr;
+    QComboBox* stat = nullptr;
+    QSpinBox* amount = nullptr;
+    QSpinBox* uses = nullptr;
+    QComboBox* damageType = nullptr;
+    QComboBox* category = nullptr;
+    QSpinBox* range = nullptr;
+    QCheckBox* twoHands = nullptr;
+    QCheckBox* dualWield = nullptr;
+    QSpinBox* armorClass = nullptr;
+    QSpinBox* neededStrength = nullptr;
+    QComboBox* slot = nullptr;
+    QSpinBox* hands = nullptr;
+    QComboBox* rarity = nullptr;
+
+    auto addDice = [&]()
+    {
+        diceCount = addField("Number of dice", MakeNumberField(1, 20, 1));
+        die = addField("Dice", new QComboBox);
+        for (DiceTypes d : {DiceTypes::D4, DiceTypes::D6, DiceTypes::D8, DiceTypes::D10, DiceTypes::D12, DiceTypes::D20})
+            die->addItem("d" + QString::number(static_cast<int>(d)), static_cast<int>(d));
+        bonus = addField("Bonus", MakeNumberField(0, 20, 0));
+    };
+    switch (type)
+    {
+    case ItemType::WEAPON:
+        addDice();
+        damageType = addField("Damage type", MakeEnumBox(DamageTypes::TRUE_DAMAGE));
+        category = addField("Category", MakeEnumBox(WeaponCategory::MAGIC));
+        range = addField("Range in feet", MakeNumberField(0, 1000, 5));
+        twoHands = addField("Two-handed", new QCheckBox);
+        dualWield = addField("Can hold two of them", new QCheckBox);
+        break;
+    case ItemType::ARMOR:
+        armorClass = addField("Armor class bonus", MakeNumberField(0, 20, 1));
+        slot = addField("Worn on", MakeEnumBox(ArmorSlot::SHIELD));
+        category = addField("Category", MakeEnumBox(ArmorCategory::HEAVY));
+        neededStrength = addField("Strength needed", MakeNumberField(0, 20, 0));
+        break;
+    case ItemType::CONSUMABLE:
+        effect = addField("What it does", new QComboBox);
+        effect->addItems({"Heals", "Changes a stat"});
+        addDice();
+        stat = addField("Stat", MakeEnumBox(StatType::CHARISMA));
+        amount = addField("Change", MakeNumberField(-10, 10, 1));
+        uses = addField("Times you can use it", MakeNumberField(1, 100, 1));
+        break;
+    case ItemType::EQUIPMENT:
+        category = addField("Category", MakeEnumBox(EquipmentCategory::OTHER));
+        slot = addField("Worn on", MakeEnumBox(EquipmentSlot::NONE));
+        hands = addField("Hands needed", MakeNumberField(0, 2, 0));
+        break;
+    default:
+        category = addField("Category", MakeEnumBox(MaterialCategory::OTHER));
+        rarity = addField("Rarity", MakeEnumBox(MaterialRarity::LEGENDARY));
+        break;
+    }
 
     auto showFields = [&]()
     {
         const bool own = item->currentIndex() == ownRow;
-        const bool weapon = own && kind->currentIndex() == 0;
-        const bool armor = own && kind->currentIndex() == 1;
-        const bool potion = own && kind->currentIndex() == 2;
-        for (QWidget* field : std::vector<QWidget*>{kind, name, description, weight, value})
+        for (QWidget* field : ownFields)
             form->setRowVisible(field, own);
-        for (QWidget* field : std::vector<QWidget*>{diceCount, die, bonus})
-            form->setRowVisible(field, weapon || potion);
-        for (QWidget* field : std::vector<QWidget*>{damageType, category, twoHands, dualWield})
-            form->setRowVisible(field, weapon);
-        form->setRowVisible(armorClass, armor);
-        form->setRowVisible(slot, armor);
+        if (own && effect != nullptr)
+        {
+            const bool heals = effect->currentIndex() == 0;
+            for (QWidget* field : std::vector<QWidget*>{diceCount, die, bonus})
+                form->setRowVisible(field, heals);
+            for (QWidget* field : std::vector<QWidget*>{stat, amount})
+                form->setRowVisible(field, !heals);
+        }
     };
     QObject::connect(item, &QComboBox::currentIndexChanged, form, showFields);
-    QObject::connect(kind, &QComboBox::currentIndexChanged, form, showFields);
+    if (effect != nullptr)
+        QObject::connect(effect, &QComboBox::currentIndexChanged, form, showFields);
     showFields();
 
+    auto readDice = [&]()
+    {
+        return DiceRoll(diceCount->value(), static_cast<DiceTypes>(die->currentData().toInt()), bonus->value());
+    };
     auto makeOwnItem = [&](ItemID id) -> std::unique_ptr<Item>
     {
-        const DiceRoll dice(diceCount->value(), static_cast<DiceTypes>(die->currentData().toInt()), bonus->value());
-        switch (kind->currentIndex())
+        switch (type)
         {
-        case 0:
+        case ItemType::WEAPON:
         {
             auto weapon = std::make_unique<Weapon>(id);
-            weapon->SetDamage(dice);
+            weapon->SetDamage(readDice());
             weapon->SetDamageType(PickedEnum<DamageTypes>(damageType));
             weapon->SetCategory(PickedEnum<WeaponCategory>(category));
+            weapon->SetRange(range->value());
             weapon->SetHandRequirement(twoHands->isChecked());
             weapon->SetCanDualWield(dualWield->isChecked());
             return weapon;
         }
-        case 1:
+        case ItemType::ARMOR:
         {
             auto armor = std::make_unique<Armor>(id);
             armor->SetArmorClassBonus(armorClass->value());
             armor->SetSlot(PickedEnum<ArmorSlot>(slot));
-            if (armor->GetSlot() == ArmorSlot::SHIELD)
-                armor->SetCategory(ArmorCategory::SHIELD);
+            armor->SetCategory(armor->GetSlot() == ArmorSlot::SHIELD ? ArmorCategory::SHIELD
+                                                                     : PickedEnum<ArmorCategory>(category));
+            if (neededStrength->value() > 0)
+                armor->SetRequirement(StatType::STRENGTH, neededStrength->value());
             return armor;
         }
-        case 2:
+        case ItemType::CONSUMABLE:
         {
             auto potion = std::make_unique<Consumable>(id);
-            potion->AddEffect(std::make_unique<HealEffect>(dice));
+            if (effect->currentIndex() == 0)
+                potion->AddEffect(std::make_unique<HealEffect>(readDice()));
+            else
+                potion->AddEffect(std::make_unique<StatModifierEffect>(PickedEnum<StatType>(stat), amount->value()));
+            potion->SetUses(uses->value());
             return potion;
         }
+        case ItemType::EQUIPMENT:
+        {
+            auto equipment = std::make_unique<Equipment>(id);
+            equipment->SetCategory(PickedEnum<EquipmentCategory>(category));
+            equipment->SetSlot(PickedEnum<EquipmentSlot>(slot));
+            equipment->SetRequiredHands(hands->value());
+            return equipment;
+        }
         default:
-            return std::make_unique<Material>(id);
+        {
+            auto material = std::make_unique<Material>(id);
+            material->SetCategory(PickedEnum<MaterialCategory>(category));
+            material->SetRarity(PickedEnum<MaterialRarity>(rarity));
+            return material;
+        }
         }
     };
 
-    return RunForm(parent, "Add item", form, [&]()
+    return RunForm(parent, "Add " + ToQt(ToString(type)).toLower(), form, [&]()
     {
         const bool own = item->currentIndex() == ownRow;
         const std::string itemName = own ? ReadName(name) : item->currentText().toStdString();
-        for (const std::unique_ptr<Item>& i : campaign.GetItems())
-        {
-            if (i->GetName() == itemName)
-                throw std::invalid_argument("This item is already in the campaign");
-        }
+        CheckItemName(campaign, itemName, nullptr);
 
         const ItemID id = campaign.NextItemID();
         if (!own)
         {
-            campaign.AddItem(CreateDefaultItem(itemName, id));
+            // The icon is saved with it, so it stays when the name changes
+            campaign.AddItem(CreateDefaultItem(itemName, id)).SetIcon(IconNameFor(item->currentText()).toStdString());
             return;
         }
         std::unique_ptr<Item> ownItem = makeOwnItem(id);
         ownItem->SetName(itemName);
+        ownItem->SetIcon(icon->GetIconName());
         ownItem->SetDesc(description->text().toStdString());
         ownItem->SetWeight(static_cast<float>(weight->value()));
         ownItem->SetValue(static_cast<float>(value->value()));
         campaign.AddItem(std::move(ownItem));
     });
+}
+
+void ItemDetailsForm(QWidget* parent, Campaign& campaign, Item& item)
+{
+    QLineEdit* name = new QLineEdit(ToQt(item.GetName()));
+    IconField* icon = new IconField(item.GetIcon(), IconFor(item));
+    QLineEdit* description = new QLineEdit(ToQt(item.GetDesc()));
+    QDoubleSpinBox* weight = new QDoubleSpinBox;   // some default items weigh 0.5
+    weight->setRange(0, 1000);
+    weight->setValue(item.GetWeight());
+    QDoubleSpinBox* value = new QDoubleSpinBox;
+    value->setRange(0, 1000000);
+    value->setValue(item.GetValue());
+
+    QFormLayout* form = new QFormLayout(new QWidget);
+    form->addRow("Name", name);
+    form->addRow("Icon", icon);
+    form->addRow("Description", description);
+    form->addRow("Weight", weight);
+    form->addRow("Value", value);
+
+    RunForm(parent, "Details of " + ToQt(item.GetName()), form, [&]()
+    {
+        const std::string text = ReadName(name);
+        CheckItemName(campaign, text, &item);
+        item.SetName(text);
+        item.SetIcon(icon->GetIconName());
+        item.SetDesc(description->text().toStdString());
+        item.SetWeight(static_cast<float>(weight->value()));
+        item.SetValue(static_cast<float>(value->value()));
+    }, "Save details");
 }
 
 // ---- Quest ----
@@ -845,42 +1405,121 @@ static bool QuestForm(QWidget* parent, Campaign& campaign, Quest* quest)
     QLineEdit* title = new QLineEdit;
     QPlainTextEdit* description = new QPlainTextEdit;
 
-    // Everyone who can be the target: the enemies, and the NPCs that want to fight
+    // Everyone who can be the target: the groups, the enemies, and the NPCs that want to fight
+    const std::vector<std::unique_ptr<EnemyGroup>>& groups = campaign.GetGroups();
+    const std::vector<Item*> items = GetSortedItems(campaign);
+    std::vector<POI*> places = GetSortedPlaces(campaign);
+    places.erase(std::remove_if(places.begin(), places.end(),
+                                [](const POI* p) { return p->GetKind() == POIKind::ENEMIES; }),
+                 places.end());
     std::vector<Character*> targets = GetCharacters(campaign, true);
+    const std::vector<const Character*> current = quest != nullptr ? quest->GetTargets() : std::vector<const Character*>();
     for (Character* c : GetCharacters(campaign, false))
     {
         if (static_cast<NPC*>(c)->GetAttitude() == CharacterAttitude::HOSTILE
-            || (quest != nullptr && quest->GetTarget() == c))
+            || std::find(current.begin(), current.end(), c) != current.end())
             targets.push_back(c);
     }
+
+    QComboBox* goal = MakeEnumBox(QuestGoal::SEARCH_PLACE);
     QComboBox* target = new QComboBox;
-    target->addItem("Nobody, the players decide when it is done");
+    for (const std::unique_ptr<EnemyGroup>& g : groups)
+        target->addItem(StandardIcon("enemy"), "Group: " + ToQt(g->GetName()));
     for (const Character* c : targets)
-        target->addItem(ToQt(c->GetInfo().name));
+        target->addItem(IconFor(*c), ToQt(c->GetInfo().name));
+    QComboBox* item = new QComboBox;
+    for (const Item* i : items)
+        item->addItem(IconFor(*i), ToQt(i->GetName()));
+    QComboBox* place = new QComboBox;
+    for (const POI* p : places)
+        place->addItem(IconFor(*p), ToQt(p->GetName()));
+    QCheckBox* mustReturn = new QCheckBox("Return to who gave the quest");
 
     if (quest != nullptr)
     {
         title->setText(ToQt(quest->GetTitle()));
         description->setPlainText(ToQt(quest->GetDescription()));
+        goal->setCurrentIndex(static_cast<int>(quest->GetGoal()));
+        mustReturn->setChecked(quest->MustReturn());
+        for (std::size_t i = 0; i < groups.size(); i++)
+        {
+            if (groups[i].get() == quest->GetTargetGroup())
+                target->setCurrentIndex(static_cast<int>(i));
+        }
         for (std::size_t i = 0; i < targets.size(); i++)
         {
-            if (targets[i] == quest->GetTarget())
-                target->setCurrentIndex(static_cast<int>(i) + 1);
+            if (!current.empty() && targets[i] == current.front())
+                target->setCurrentIndex(static_cast<int>(groups.size() + i));
+        }
+        for (std::size_t i = 0; i < items.size(); i++)
+        {
+            if (items[i]->GetID() == quest->GetItem())
+                item->setCurrentIndex(static_cast<int>(i));
+        }
+        for (std::size_t i = 0; i < places.size(); i++)
+        {
+            if (places[i] == quest->GetPlace())
+                place->setCurrentIndex(static_cast<int>(i));
         }
     }
 
-    QFormLayout* form = new QFormLayout;
+    QFormLayout* form = new QFormLayout(new QWidget);
     form->addRow("Title", title);
     form->addRow("Description", description);
+    form->addRow("Goal", goal);
     form->addRow("Who to defeat", target);
+    form->addRow("Item to obtain", item);
+    form->addRow("Place to search", place);
+    form->addRow("", mustReturn);
+
+    auto showGoal = [&]()
+    {
+        const QuestGoal picked = PickedEnum<QuestGoal>(goal);
+        form->setRowVisible(target, picked == QuestGoal::DEFEAT);
+        form->setRowVisible(item, picked == QuestGoal::OBTAIN_ITEM);
+        form->setRowVisible(place, picked == QuestGoal::SEARCH_PLACE);
+        form->setRowVisible(mustReturn, picked != QuestGoal::PLAYERS_DECIDE);
+    };
+    QObject::connect(goal, &QComboBox::currentIndexChanged, form, showGoal);
+    showGoal();
 
     return RunForm(parent, quest == nullptr ? "Add quest" : "Details of the quest", form, [&]()
     {
         const std::string text = ReadName(title);
+        const QuestGoal picked = PickedEnum<QuestGoal>(goal);
+        if (picked == QuestGoal::DEFEAT && target->count() == 0)
+            throw std::invalid_argument("There is nobody to defeat yet. Make an enemy or a group first.");
+        if (picked == QuestGoal::OBTAIN_ITEM && items.empty())
+            throw std::invalid_argument("There are no items yet. Make one first.");
+        if (picked == QuestGoal::SEARCH_PLACE && places.empty())
+            throw std::invalid_argument("There are no places yet. Make one first.");
+
         Quest& q = quest != nullptr ? *quest : campaign.AddQuest(std::make_unique<Quest>(text, ""));
         q.SetTitle(text);
         q.SetDescription(description->toPlainText().toStdString());
-        q.SetTarget(target->currentIndex() > 0 ? targets[target->currentIndex() - 1] : nullptr);
+        q.SetMustReturn(picked != QuestGoal::PLAYERS_DECIDE && mustReturn->isChecked());
+        switch (picked)
+        {
+        case QuestGoal::PLAYERS_DECIDE:
+            q.ClearGoal();
+            break;
+        case QuestGoal::DEFEAT:
+        {
+            const int row = target->currentIndex();
+            const int groupCount = static_cast<int>(groups.size());
+            if (row < groupCount)
+                q.SetTargetGroup(groups[row].get());
+            else
+                q.SetTargets({targets[row - groupCount]});
+            break;
+        }
+        case QuestGoal::OBTAIN_ITEM:
+            q.SetItem(items[item->currentIndex()]->GetID());
+            break;
+        case QuestGoal::SEARCH_PLACE:
+            q.SetPlace(places[place->currentIndex()]);
+            break;
+        }
     });
 }
 

@@ -3,6 +3,7 @@
 #include <QHBoxLayout>
 #include <QListWidget>
 #include <QPushButton>
+#include <QTextBrowser>
 #include <QVBoxLayout>
 #include <stdexcept>
 
@@ -21,11 +22,11 @@ ListTab::ListTab(const QString& hint, std::function<QStringList()> getRows, std:
     addButton = new QPushButton("Add");
     QPushButton* removeButton = new QPushButton("Remove");
     connect(addButton, &QPushButton::clicked, this, &ListTab::OnAdd);
-    addButton->setVisible(static_cast<bool>(add));   // without a function there is another way to add
     connect(list, &QListWidget::currentRowChanged, this, &ListTab::Selected);
     connect(removeButton, &QPushButton::clicked, this, &ListTab::OnRemove);
 
-    QHBoxLayout* buttons = new QHBoxLayout;
+    list->setIconSize({32, 32});
+    buttons = new QHBoxLayout;
     buttons->addWidget(addButton);
     if (details)
     {
@@ -43,6 +44,7 @@ ListTab::ListTab(const QString& hint, std::function<QStringList()> getRows, std:
     middle->addWidget(list, 1);
     layout->addLayout(middle, 1);
     layout->addLayout(buttons);
+    addButton->setVisible(static_cast<bool>(add));   // without a function there is another way to add
 }
 
 void ListTab::Refresh()
@@ -50,7 +52,10 @@ void ListTab::Refresh()
     const int row = list->currentRow();
     list->clear();
     list->addItems(getRows());
-    list->setCurrentRow(row);   // nothing happens if that row is gone
+    for (int i = 0; getIcon && i < list->count(); i++)
+        list->item(i)->setIcon(getIcon(i));
+    list->setCurrentRow(page != nullptr && row < 0 ? 0 : row);   // nothing happens if that row is gone
+    ShowCard();
 
     const bool missing = isMissing && isMissing();
     if (needs != nullptr)
@@ -61,6 +66,21 @@ void ListTab::Refresh()
 void ListTab::Select(int row)
 {
     list->setCurrentRow(row);
+}
+
+int ListTab::GetSelected() const
+{
+    return list->currentRow();
+}
+
+void ListTab::SetIcons(std::function<QIcon(int)> function)
+{
+    getIcon = function;
+}
+
+void ListTab::AddButton(QPushButton* button)
+{
+    buttons->insertWidget(buttons->count() - 1, button);   // before the empty space at the end
 }
 
 void ListTab::AddBeside(QWidget* widget)
@@ -119,4 +139,26 @@ void ListTab::OnDetails()
 
     details(row);
     emit Changed();
+}
+
+void ListTab::SetCards(std::function<Card(int)> function)
+{
+    getCard = function;
+    picture = new QLabel;
+    page = new QTextBrowser;
+    QVBoxLayout* card = new QVBoxLayout;
+    card->addWidget(picture, 0, Qt::AlignHCenter);
+    card->addWidget(page, 1);
+    middle->addLayout(card, 1);
+    connect(list, &QListWidget::currentRowChanged, this, &ListTab::ShowCard);
+}
+
+void ListTab::ShowCard()
+{
+    if (page == nullptr)
+        return;
+    const int row = list->currentRow();
+    const Card card = row >= 0 ? getCard(row) : Card{QPixmap(), "<i>Nothing here yet. Click Add, and it gets its own page.</i>"};
+    picture->setPixmap(card.picture);
+    page->setHtml(card.html);
 }

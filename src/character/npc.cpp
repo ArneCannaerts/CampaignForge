@@ -61,6 +61,16 @@ void NPC::SetRole(const std::string& r)
     role = r;
 }
 
+const std::string& NPC::GetGreeting() const
+{
+    return greeting;
+}
+
+void NPC::SetGreeting(const std::string& text)
+{
+    greeting = text;
+}
+
 //attitude
 CharacterAttitude NPC::GetAttitude() const
 {

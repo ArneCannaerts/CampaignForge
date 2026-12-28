@@ -1,28 +1,43 @@
 #include "ui/characterdialog.h"
 
 #include <QHBoxLayout>
-#include <QInputDialog>
 #include <QListWidget>
 #include <QPushButton>
+#include <QTabWidget>
 #include <QVBoxLayout>
 #include <algorithm>
 #include <stdexcept>
 
 #include "character/playercharacter.h"
+#include "combat/ability.h"
+#include "mechanics/check.h"
 #include "mechanics/ruleset/ruleset.h"
+#include "ui/cards.h"
+#include "ui/icons.h"
+#include "ui/portrait.h"
+#include "ui/storydialogs.h"
 #include "ui/uihelpers.h"
 
 CharacterDialog::CharacterDialog(PlayerCharacter& character, const std::vector<PlayerCharacter*>& others,
                                  const Ruleset& rules, QWidget* parent)
-    : QDialog(parent), character(character), others(others), rules(rules)
+    : Panel(ToQt(character.GetInfo().name), parent), character(character), others(others), rules(rules)
 {
-    setWindowTitle(ToQt(character.GetInfo().name));
-    setMinimumSize(560, 460);
+    setMinimumSize(860, 680);
 
     info = new QLabel;
-    info->setTextFormat(Qt::PlainText);
+    info->setTextFormat(Qt::RichText);
     info->setWordWrap(true);
+    portrait = new QLabel;
+    abilities = new QLabel;
+    abilities->setTextFormat(Qt::PlainText);
+    abilities->setWordWrap(true);
+    abilities->setAlignment(Qt::AlignTop);
+    QLabel* backstory = new QLabel(ToQt(character.GetBackstory()));
+    backstory->setTextFormat(Qt::PlainText);
+    backstory->setWordWrap(true);
+    backstory->setAlignment(Qt::AlignTop);
     items = new QListWidget;
+    items->setIconSize({32, 32});
     itemDetails = new QLabel;
     itemDetails->setTextFormat(Qt::PlainText);
     itemDetails->setWordWrap(true);
@@ -32,6 +47,9 @@ CharacterDialog::CharacterDialog(PlayerCharacter& character, const std::vector<P
     QPushButton* giveButton = new QPushButton("Give");
     QPushButton* throwButton = new QPushButton("Throw away");
     QPushButton* closeButton = new QPushButton("Close");
+    QPushButton* pictureButton = new QPushButton("Own picture");
+    pictureButton->setAutoDefault(false);
+    connect(pictureButton, &QPushButton::clicked, this, &CharacterDialog::ChoosePicture);
     giveButton->setEnabled(!others.empty());
 
     connect(items, &QListWidget::currentRowChanged, this, [this]()
@@ -52,39 +70,75 @@ CharacterDialog::CharacterDialog(PlayerCharacter& character, const std::vector<P
         buttons->addWidget(button);
     }
     buttons->addStretch();
-    buttons->addWidget(closeButton);
 
+    QWidget* inventory = new QWidget;
+    QVBoxLayout* inventoryLayout = new QVBoxLayout(inventory);
+    inventoryLayout->addWidget(items, 1);
+    inventoryLayout->addWidget(itemDetails);
+    inventoryLayout->addLayout(buttons);
+
+    QTabWidget* tabs = new QTabWidget;
+    tabs->addTab(inventory, "Inventory");
+    tabs->addTab(abilities, "Abilities");
+    tabs->addTab(backstory, "Backstory");
+    for (QLabel* text : {abilities, backstory})
+        text->setMargin(12);
+
+    QVBoxLayout* picture = new QVBoxLayout;
+    picture->addWidget(portrait);
+    picture->addWidget(pictureButton);
+    QHBoxLayout* top = new QHBoxLayout;
+    top->addLayout(picture);
+    top->addWidget(info, 1);
     QVBoxLayout* layout = new QVBoxLayout(this);
-    layout->addWidget(info);
-    layout->addWidget(new QLabel("Inventory"));
-    layout->addWidget(items, 1);
-    layout->addWidget(itemDetails);
-    layout->addLayout(buttons);
+    layout->addLayout(top);
+    layout->addWidget(tabs, 1);
+    layout->addWidget(closeButton, 0, Qt::AlignRight);
 
     Refresh();
 }
 
 void CharacterDialog::Refresh()
 {
-    QString text = "Level " + QString::number(character.GetLevel()) + " " + ToQt(ToString(character.GetRace())) + " "
-                   + ToQt(ToString(character.GetCharacterClass())) + "\nHealth: "
-                   + QString::number(character.GetHealth()) + "/" + QString::number(character.GetMaxHealth())
-                   + "    Armor class: " + QString::number(rules.ArmorClass(character)) + "    XP: "
-                   + QString::number(character.GetXP());
+    portrait->setPixmap(PortraitFor(character, 180));
+    // The names below come from the rules, so there is nothing to escape
+    auto fact = [](const QString& name, const QString& value)
+    {
+        return "<span style='color:#7a1f12; font-weight:600'>" + name + "</span> " + value;
+    };
+    QString text = "<i>Level " + QString::number(character.GetLevel()) + " " + ToQt(ToString(character.GetRace())) + " "
+                   + ToQt(ToString(character.GetCharacterClass())) + "</i>" + CardLine()
+                   + fact("Armor Class", QString::number(rules.ArmorClass(character))) + " &nbsp; "
+                   + fact("Hit Points", QString::number(character.GetHealth()) + "/" + QString::number(character.GetMaxHealth())) + " &nbsp; "
+                   + fact("Proficiency", "+" + QString::number(rules.ProficiencyBonus(character.GetLevel()))) + " &nbsp; "
+                   + fact("XP", QString::number(character.GetXP()));
     if (character.GetLevel() < rules.MaxLevel())
         text += " (next level at " + QString::number(rules.XpForLevel(character.GetLevel() + 1)) + ")";
-    text += "\n";
-    for (int i = 0; i < static_cast<int>(StatType::COUNT); i++)
+    text += StatBoxes(character, rules);
+    QStringList skills;
+    for (const Skill skill : {Skill::ATHLETICS, Skill::STEALTH, Skill::INVESTIGATION, Skill::SURVIVAL, Skill::PERSUASION, Skill::INTIMIDATION})
     {
-        const StatType stat = static_cast<StatType>(i);
-        const int bonus = rules.StatModifier(character.GetStat(stat));
-        text += ToQt(ToString(stat)) + " " + QString::number(character.GetStat(stat)) + " (" + (bonus >= 0 ? "+" : "")
-                + QString::number(bonus) + ")    ";
+        const int bonus = SkillBonus(character, skill, rules);
+        const QString name = ToQt(ToString(skill)) + " " + (bonus >= 0 ? "+" : "") + QString::number(bonus);
+        skills.append(IsTrained(character.GetCharacterClass(), skill) ? "<b>" + name + "</b>" : name);   // like the filled dots on a sheet
     }
+    text += fact("Skills", skills.join(", "));
     const Inventory& inventory = character.GetInventory();
-    text += "\nCarries " + QString::number(inventory.CalcWeight()) + " of " + QString::number(inventory.GetMaxWeight())
-            + " pounds" + (inventory.IsOverWeight() ? " (too heavy!)" : "");
+    text += "<br>" + fact("Carries", QString::number(inventory.CalcWeight()) + " of " + QString::number(inventory.GetMaxWeight()) + " pounds")
+            + (inventory.IsOverWeight() ? " (too heavy!)" : "") + (character.HasInspiration() ? " &nbsp; <b>Inspired!</b>" : "");
     info->setText(text);
+
+    text.clear();
+    for (const Ability& ability : ClassAbilities(character.GetCharacterClass(), character.GetLevel()))
+    {
+        const int uses = MaxUses(ability, character.GetLevel());
+        text += ToQt(ability.name) + (ability.isBonus ? ", bonus action" : "");
+        if (uses > 0)
+            text += ", " + QString::number(std::max(0, uses - character.GetUses(ability.name))) + " of " + QString::number(uses)
+                    + " left until you rest";
+        text += "\n" + ToQt(ability.description) + "\n\n";
+    }
+    abilities->setText(text);
 
     const int row = items->currentRow();
     shownItems.clear();
@@ -94,8 +148,9 @@ void CharacterDialog::Refresh()
 
     items->clear();
     for (ItemID id : shownItems)
-        items->addItem(ToQt(inventory.GetItem(id)->GetName())
-                       + (character.GetLoadout().IsEquipped(id) ? " (equipped)" : ""));
+        items->addItem(new QListWidgetItem(IconFor(*inventory.GetItem(id)),
+                                           ToQt(inventory.GetItem(id)->GetName())
+                                               + (character.GetLoadout().IsEquipped(id) ? " (equipped)" : "")));
     items->setCurrentRow(std::min(row, items->count() - 1));
 }
 
@@ -148,16 +203,14 @@ void CharacterDialog::Give()
     if (item == nullptr)
         return;
 
-    QStringList names;
+    std::vector<Option> options;
     for (const PlayerCharacter* other : others)
-        names.append(QString::number(names.size() + 1) + ". " + ToQt(other->GetInfo().name));
-
-    bool ok = false;
-    const QString name = QInputDialog::getItem(this, "Give item", "Who gets it?", names, 0, false, &ok);
-    if (!ok)
+        options.push_back({ToQt(other->GetInfo().name), PortraitFor(*other, 40)});
+    const int choice = AskChoice(this, "Give item", "Who gets this: " + ToQt(item->GetName()) + "?", options);
+    if (choice < 0)
         return;
 
-    others[names.indexOf(name)]->AddCopy(*item);
+    others[choice]->AddCopy(*item);
     character.RemoveItem(item->GetID());
     Refresh();
 }
@@ -169,5 +222,14 @@ void CharacterDialog::ThrowAway()
         return;
 
     character.RemoveItem(item->GetID());
+    Refresh();
+}
+
+void CharacterDialog::ChoosePicture()
+{
+    const QString picture = UploadPicture(this);
+    if (picture.isEmpty())
+        return;
+    character.SetIcon(picture.toStdString());
     Refresh();
 }

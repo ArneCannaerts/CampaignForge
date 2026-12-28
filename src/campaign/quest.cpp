@@ -35,12 +35,74 @@ void Quest::SetStatus(QuestStatus s)
     status = s;
 }
 
-const Character* Quest::GetTarget() const
+QuestGoal Quest::GetGoal() const
 {
-    return target;
+    return goal;
 }
 
-void Quest::SetTarget(const Character* t)
+void Quest::ClearGoal()
 {
-    target = t;
+    goal = QuestGoal::PLAYERS_DECIDE;
+    targets.clear();
+    targetGroup = nullptr;
+    item = 0;
+    place = nullptr;
+}
+
+void Quest::SetTargets(const std::vector<const Character*>& t)
+{
+    ClearGoal();
+    goal = QuestGoal::DEFEAT;
+    targets = t;
+}
+
+const std::vector<const Character*>& Quest::GetTargets() const
+{
+    return targets;
+}
+
+void Quest::SetTargetGroup(const EnemyGroup* group)
+{
+    ClearGoal();
+    goal = QuestGoal::DEFEAT;
+    targetGroup = group;
+}
+
+const EnemyGroup* Quest::GetTargetGroup() const
+{
+    return targetGroup;
+}
+
+void Quest::SetItem(ItemID i)
+{
+    ClearGoal();
+    goal = QuestGoal::OBTAIN_ITEM;
+    item = i;
+}
+
+ItemID Quest::GetItem() const
+{
+    return item;
+}
+
+void Quest::SetPlace(const POI* p)
+{
+    ClearGoal();
+    goal = QuestGoal::SEARCH_PLACE;
+    place = p;
+}
+
+const POI* Quest::GetPlace() const
+{
+    return place;
+}
+
+bool Quest::MustReturn() const
+{
+    return mustReturn;
+}
+
+void Quest::SetMustReturn(bool r)
+{
+    mustReturn = r;
 }

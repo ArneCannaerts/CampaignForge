@@ -1,5 +1,6 @@
 #include "campaign/campaign.h"
 #include <algorithm>
+#include <map>
 #include <stdexcept>
 #include "campaign/quest.h"
 #include "mechanics/ruleset/dnd5eruleset.h"
@@ -46,6 +47,41 @@ Map& Campaign::GetMap()
 const Map& Campaign::GetMap() const
 {
     return map;
+}
+
+Coordinate Campaign::GetPartyPosition() const
+{
+    if (partyPosition)
+        return *partyPosition;
+
+    const std::vector<POI*> places = map.GetPlacesInside(nullptr);
+    for (const POI* place : places)
+    {
+        if (place->GetKind() == POIKind::CITY)
+            return place->GetCoordinates();
+    }
+    return places.empty() ? Coordinate{MAP_WIDTH / 2, MAP_HEIGHT / 2} : places.front()->GetCoordinates();
+}
+
+void Campaign::SetPartyPosition(Coordinate position)
+{
+    partyPosition = Coordinate{std::clamp(position.x, 0, MAP_WIDTH), std::clamp(position.y, 0, MAP_HEIGHT)};
+}
+
+bool Campaign::HasPartyPosition() const
+{
+    return partyPosition.has_value();
+}
+
+POI* Campaign::GetPartyPlace() const
+{
+    const Coordinate position = GetPartyPosition();
+    for (POI* place : map.GetPlacesInside(nullptr))
+    {
+        if (place->GetCoordinates().x == position.x && place->GetCoordinates().y == position.y)
+            return place;
+    }
+    return nullptr;
 }
 
 //ruleset
@@ -159,6 +195,24 @@ int Campaign::GetMaxPlayers() const
     return maxPlayers;
 }
 
+Player* Campaign::GetLeader() const
+{
+    return players.empty() ? nullptr : players[leader].get();
+}
+
+void Campaign::SetLeader(const Player& p)
+{
+    for (int i = 0; i < static_cast<int>(players.size()); i++)
+    {
+        if (players[i].get() == &p)
+        {
+            leader = i;
+            return;
+        }
+    }
+    throw std::invalid_argument("The leader must be a player of this campaign");
+}
+
 int Campaign::GetMinPlayers() const
 {
     return minPlayers;
@@ -259,6 +313,11 @@ void Campaign::RemoveQuest(const Quest& q)
         if (std::find(given.begin(), given.end(), &q) != given.end())
             throw std::logic_error(c->GetInfo().name + " still gives this quest");
     }
+    for (const std::unique_ptr<POI>& p : map.GetPois())
+    {
+        if (p->GetRevealQuest() == &q)
+            throw std::logic_error(p->GetName() + " is hidden until the players get this quest");
+    }
     quests.erase(std::remove_if(quests.begin(), quests.end(),
                                 [&q](const std::unique_ptr<Quest>& own) { return own.get() == &q; }),
                  quests.end());
@@ -278,8 +337,17 @@ void Campaign::RemoveCharacter(const Character& c)
     }
     for (const std::unique_ptr<Quest>& q : quests)
     {
-        if (q->GetTarget() == &c)
+        const std::vector<const Character*>& targets = q->GetTargets();
+        if (std::find(targets.begin(), targets.end(), &c) != targets.end())
             throw std::logic_error("The quest " + q->GetTitle() + " is about this character");
+    }
+    if (c.IsEnemy())
+    {
+        for (const std::unique_ptr<EnemyGroup>& g : groups)
+        {
+            if (g->GetAmount(static_cast<const Enemy&>(c)) > 0)
+                throw std::logic_error("The group " + g->GetName() + " still uses this enemy");
+        }
     }
     characters.erase(std::remove_if(characters.begin(), characters.end(),
                                     [&c](const std::unique_ptr<Character>& own) { return own.get() == &c; }),
@@ -295,11 +363,18 @@ void Campaign::RemoveItem(ItemID id)
     {
         if (p->GetDrops().Contains(id))
             throw std::logic_error(p->GetName() + " still drops this item");
+        if (p->GetHiddenUntil() == HiddenUntil::ITEM && p->GetRevealItem() == id)
+            throw std::logic_error(p->GetName() + " is hidden until the players have this item");
     }
     for (const std::unique_ptr<Character>& c : characters)
     {
         if (c->IsEnemy() && static_cast<const Enemy&>(*c).GetDrops().Contains(id))
             throw std::logic_error(c->GetInfo().name + " still drops this item");
+    }
+    for (const std::unique_ptr<Quest>& q : quests)
+    {
+        if (q->GetGoal() == QuestGoal::OBTAIN_ITEM && q->GetItem() == id)
+            throw std::logic_error("The quest " + q->GetTitle() + " is about this item");
     }
     items.erase(std::remove_if(items.begin(), items.end(),
                                [id](const std::unique_ptr<Item>& own) { return own->GetID() == id; }),
@@ -345,4 +420,165 @@ bool Campaign::IsCustom() const
 void Campaign::SetCustom(bool c)
 {
     custom = c;
+}
+
+const std::string& Campaign::GetPrologue() const
+{
+    return prologue;
+}
+
+void Campaign::SetPrologue(const std::string& text)
+{
+    prologue = text;
+}
+
+const std::string& Campaign::GetPrologueVideo() const
+{
+    return prologueVideo;
+}
+
+void Campaign::SetPrologueVideo(const std::string& video)
+{
+    prologueVideo = video;
+}
+
+void Campaign::RemovePlace(const POI& p)
+{
+    for (const std::unique_ptr<Quest>& q : quests)
+    {
+        if (q->GetPlace() == &p)
+            throw std::logic_error("The quest " + q->GetTitle() + " is about this place");
+    }
+    map.RemovePoi(p);
+}
+
+//enemy groups
+EnemyGroup& Campaign::AddGroup(std::unique_ptr<EnemyGroup> g)
+{
+    if (!g)
+    {
+        throw std::invalid_argument("Group cannot be null");
+    }
+    groups.push_back(std::move(g));
+    return *groups.back();
+}
+
+const std::vector<std::unique_ptr<EnemyGroup>>& Campaign::GetGroups() const
+{
+    return groups;
+}
+
+void Campaign::RemoveGroup(const EnemyGroup& g)
+{
+    for (const std::unique_ptr<POI>& p : map.GetPois())
+    {
+        const std::vector<const EnemyGroup*>& used = p->GetGroups();
+        if (std::find(used.begin(), used.end(), &g) != used.end())
+            throw std::logic_error(p->GetName() + " still uses this group");
+    }
+    for (const std::unique_ptr<Quest>& q : quests)
+    {
+        if (q->GetTargetGroup() == &g)
+            throw std::logic_error("The quest " + q->GetTitle() + " is about this group");
+    }
+    groups.erase(std::remove_if(groups.begin(), groups.end(),
+                                [&g](const std::unique_ptr<EnemyGroup>& own) { return own.get() == &g; }),
+                 groups.end());
+}
+
+Enemy& Campaign::CopyEnemy(const Enemy& original, const std::string& name)
+{
+    Enemy& copy = CreateEnemy(original.GetRace(), original.GetCharacterClass());
+    copy.SetName(name);
+    copy.SetAge(original.GetInfo().age);
+    copy.SetIcon(original.GetInfo().icon);
+    for (int i = 0; i < static_cast<int>(StatType::COUNT); i++)
+        copy.SetStat(static_cast<StatType>(i), original.GetStat(static_cast<StatType>(i)), *ruleset);
+    copy.SetMaxHealth(original.GetMaxHealth());
+    copy.SetHealth(original.GetMaxHealth());
+    copy.SetChallangeRating(original.GetChallangeRating());
+    for (DamageTypes type : original.GetImmunities())
+        copy.AddImmunity(type);
+    copy.SetDrops(original.GetDrops());
+
+    copy.SetMaxWeight(original.GetInventory().GetMaxWeight());
+    for (const auto& [id, item] : original.GetInventory().GetItems())
+    {
+        copy.AddItem(item->Clone());   // with the same ID, so the equipped IDs fit too
+        if (original.GetLoadout().IsEquipped(id))
+            copy.Equip(id);
+    }
+    return copy;
+}
+
+void Campaign::SpawnGroups()
+{
+    std::map<const EnemyGroup*, std::vector<const Character*>> spawned;
+    std::map<const Enemy*, int> placed;   // in how many places each enemy stands
+    for (const std::unique_ptr<POI>& p : map.GetPois())
+    {
+        const std::vector<Enemy*> present = p->GetEnemies();   // a copy, because it changes below
+        for (Enemy* enemy : present)
+        {
+            const int number = ++placed[enemy];
+            if (number == 1)
+                continue;
+            Enemy& copy = CopyEnemy(*enemy, enemy->GetInfo().name + " " + std::to_string(number));
+            p->RemoveEnemy(*enemy);
+            p->AddEnemy(copy);
+            for (const std::unique_ptr<Quest>& q : quests)   // a quest about this enemy is about all of them
+            {
+                std::vector<const Character*> targets = q->GetTargets();
+                if (std::find(targets.begin(), targets.end(), enemy) == targets.end())
+                    continue;
+                targets.push_back(&copy);
+                q->SetTargets(targets);
+            }
+        }
+
+        const std::vector<const EnemyGroup*> used = p->GetGroups();   // a copy, because it gets emptied
+        for (const EnemyGroup* group : used)
+        {
+            for (const GroupMember& member : group->GetMembers())
+            {
+                for (int i = 1; i <= member.amount; i++)
+                {
+                    const std::string name = member.enemy->GetInfo().name;
+                    Enemy& enemy = CopyEnemy(*member.enemy, member.amount == 1 ? name : name + " " + std::to_string(i));
+                    p->AddEnemy(enemy);
+                    spawned[group].push_back(&enemy);
+                }
+            }
+            p->RemoveGroup(*group);
+        }
+    }
+    for (const std::unique_ptr<Quest>& q : quests)
+    {
+        if (spawned.count(q->GetTargetGroup()) > 0)
+            q->SetTargets(spawned[q->GetTargetGroup()]);
+    }
+}
+
+int Campaign::GetHours() const
+{
+    return hours;
+}
+
+void Campaign::PassTime(int passed)
+{
+    if (passed < 0)
+        throw std::invalid_argument("Time can't go back");
+    hours += passed;
+}
+
+int Campaign::GetGold() const
+{
+    return gold;
+}
+
+void Campaign::AddGold(int amount)
+{
+    if (gold + amount < 0)
+        throw std::invalid_argument("There is not enough gold");
+    gold += amount;
 }

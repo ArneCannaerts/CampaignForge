@@ -28,6 +28,10 @@ public:
     const std::string& GetRole() const;
     void SetRole(const std::string& r);
 
+    //what they say when the players start talking, may be empty
+    const std::string& GetGreeting() const;
+    void SetGreeting(const std::string& text);
+
     //attitude
     CharacterAttitude GetAttitude() const;
     void SetAttitude(CharacterAttitude a);
@@ -43,6 +47,7 @@ public:
 private:
     std::vector<Quest*> quests;   // non-owning, the Campaign owns every Quest
     std::string role = "";
+    std::string greeting = "";
     CharacterAttitude attitude = CharacterAttitude::UNSET;
     bool questGiver = false;
     bool locked = false;

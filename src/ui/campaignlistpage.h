@@ -23,6 +23,7 @@ signals:
 
 private:
     void AddRow(const QString& path);
+    void Delete(const QString& path, const QString& name);
 
     QString folder;
     QString buttonText;

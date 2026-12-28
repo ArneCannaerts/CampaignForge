@@ -1,5 +1,6 @@
 #include "content/defaultoptions.h"
 
+#include <algorithm>
 #include <stdexcept>
 
 #include "effect/healeffect.h"
@@ -98,19 +99,25 @@ static const std::vector<MaterialOption> MATERIALS = {
     {"Ruby",       MaterialCategory::GEMSTONE, MaterialRarity::EPIC,     0, 500},
 };
 
-std::vector<std::string> DefaultItemNames()
+std::vector<std::string> DefaultItemNames(ItemType type)
 {
     std::vector<std::string> names;
-    for (const WeaponOption& o : WEAPONS)
-        names.push_back(o.name);
-    for (const ArmorOption& o : ARMORS)
-        names.push_back(o.name);
-    for (const PotionOption& o : POTIONS)
-        names.push_back(o.name);
-    for (const EquipmentOption& o : EQUIPMENT)
-        names.push_back(o.name);
-    for (const MaterialOption& o : MATERIALS)
-        names.push_back(o.name);
+    auto addNames = [&names](const auto& options)
+    {
+        for (const auto& o : options)
+            names.push_back(o.name);
+    };
+    switch (type)
+    {
+    case ItemType::WEAPON: addNames(WEAPONS); break;
+    case ItemType::ARMOR: addNames(ARMORS); break;
+    case ItemType::CONSUMABLE: addNames(POTIONS); break;
+    case ItemType::EQUIPMENT: addNames(EQUIPMENT); break;
+    case ItemType::MATERIAL: addNames(MATERIALS); break;
+    case ItemType::QUEST_ITEM:
+    case ItemType::MISC: break;   // there are none
+    }
+    std::sort(names.begin(), names.end());
     return names;
 }
 

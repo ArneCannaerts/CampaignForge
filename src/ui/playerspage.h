@@ -4,6 +4,7 @@
 #include <QString>
 #include <QWidget>
 #include <memory>
+#include <string>
 #include <vector>
 
 class Campaign;
@@ -31,6 +32,7 @@ signals:
 private:
     void ShowPlayers();
     void CreateCharacter();
+    void GenerateCharacters();   // asks the names of the players and makes a character for each
     void ImportCharacter();
     void SaveCharacter();
     void RemovePlayer();
@@ -43,13 +45,19 @@ private:
 
     // One character per player. They only move into the campaign when it starts, so a player can
     // still be removed here.
-    std::vector<std::unique_ptr<PlayerCharacter>> characters;
+    struct NewPlayer
+    {
+        std::unique_ptr<PlayerCharacter> character;
+        std::string name;   // of the person who plays, empty if it wasn't asked
+    };
+    std::vector<NewPlayer> characters;
 
     QLabel* title = nullptr;
     QLabel* mainQuest = nullptr;
     QLabel* count = nullptr;
     QListWidget* list = nullptr;
     QPushButton* createButton = nullptr;
+    QPushButton* generateButton = nullptr;
     QPushButton* importButton = nullptr;
     QPushButton* startButton = nullptr;
 };

@@ -1,19 +1,19 @@
 #ifndef CHARACTERDIALOG_H
 #define CHARACTERDIALOG_H
 
-#include <QDialog>
 #include <vector>
 
 #include "inventory/item.h"
+#include "ui/panel.h"
 
 class PlayerCharacter;
 class Ruleset;
 class QLabel;
 class QListWidget;
 
-// Shows one character while playing: the stats and the inventory. Items can be equipped, used, given
+// Shows one character while playing: the portrait, stats, inventory, abilities and backstory. Items can be equipped, used, given
 // to another player or thrown away.
-class CharacterDialog : public QDialog
+class CharacterDialog : public Panel
 {
     Q_OBJECT
 
@@ -30,13 +30,16 @@ private:
     void Use();
     void Give();
     void ThrowAway();
+    void ChoosePicture();
 
     PlayerCharacter& character;
     std::vector<PlayerCharacter*> others;
     const Ruleset& rules;
 
     std::vector<ItemID> shownItems;   // the item of every row in the list
+    QLabel* portrait = nullptr;
     QLabel* info = nullptr;
+    QLabel* abilities = nullptr;
     QListWidget* items = nullptr;
     QLabel* itemDetails = nullptr;
 };

@@ -64,6 +64,10 @@ public:
     void SetDesc(const std::string& d);
     const std::string& GetDesc() const;
 
+    // The name of a picture in assets/icons ("dagger") or an uploaded one ("uploads/me.png"). Empty = the standard one.
+    void SetIcon(const std::string& i);
+    const std::string& GetIcon() const;
+
     void SetWeight(float w);
     float GetWeight() const;
 
@@ -101,6 +105,7 @@ public:
 private:
     std::string name;
     std::string description;
+    std::string icon;
     float weight = 0.0f;
     float value = 0.0f;
     ItemID id;   // set by the constructor, only a new copy can get another one

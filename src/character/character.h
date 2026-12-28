@@ -3,6 +3,7 @@
 #define CHARACTER_H
 
 #include <QObject>
+#include <map>
 #include <string>
 
 #include "character_enums.h"
@@ -17,6 +18,7 @@ struct CharacterInfo
 {
     std::string name = "";
     int age = 0;
+    std::string icon = "";   // see Item::SetIcon
 
     int level = 1;
     int xp = 0;
@@ -73,6 +75,7 @@ public:
     const CharacterInfo& GetInfo() const;
     void SetName(const std::string& name);   // must not be empty
     void SetAge(int age);                    // not negative
+    void SetIcon(const std::string& icon);
     virtual std::string GetSummary() const = 0;
 
     // Health
@@ -83,6 +86,12 @@ public:
     int Heal(int amount);           // returns health after healing
     virtual int TakeDamage(const DamageInstance& damage);   // returns health after damage
     bool IsAlive() const;           // true while health > 0
+
+    // Class abilities that were used since the last rest (see combat/ability.h)
+    int GetUses(const std::string& ability) const;
+    void SetUses(const std::string& ability, int uses);
+    const std::map<std::string, int>& GetAllUses() const;
+    void Rest();   // back to full health, and every ability can be used again
 
     // Level and XP
     // No setters on purpose: level and XP only change through GainXP and LevelUp.
@@ -135,6 +144,7 @@ private:
     Inventory inventory;
     CharacterInfo characterinfo;
     Loadout loadout;
+    std::map<std::string, int> usedAbilities;
 };
 
 #endif // CHARACTER_H

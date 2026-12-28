@@ -3,8 +3,8 @@
 #include <QDir>
 #include <QFile>
 #include <QHBoxLayout>
-#include <QInputDialog>
 #include <QListWidget>
+#include <QPlainTextEdit>
 #include <QPushButton>
 #include <QVBoxLayout>
 #include <stdexcept>
@@ -13,6 +13,9 @@
 #include "campaign/quest.h"
 #include "persistence/cforgestorage.h"
 #include "ui/characterform.h"
+#include "ui/panel.h"
+#include "ui/portrait.h"
+#include "ui/storydialogs.h"
 #include "ui/uihelpers.h"
 
 static const QString CHARACTER_EXTENSION = ".cfchar";
@@ -29,9 +32,11 @@ PlayersPage::PlayersPage(const QString& campaignsFolder, const QString& characte
     mainQuest->setWordWrap(true);
     count = new QLabel;
     list = new QListWidget;
+    list->setIconSize({64, 64});
     list->setMaximumHeight(260);   // so the inn stays visible
 
     createButton = new QPushButton("Create character");
+    generateButton = new QPushButton("Generate characters");
     importButton = new QPushButton("Import character");
     QPushButton* saveButton = new QPushButton("Save character");
     QPushButton* removeButton = new QPushButton("Remove player");
@@ -39,6 +44,7 @@ PlayersPage::PlayersPage(const QString& campaignsFolder, const QString& characte
     startButton = new QPushButton("Start campaign");
 
     connect(createButton, &QPushButton::clicked, this, &PlayersPage::CreateCharacter);
+    connect(generateButton, &QPushButton::clicked, this, &PlayersPage::GenerateCharacters);
     connect(importButton, &QPushButton::clicked, this, &PlayersPage::ImportCharacter);
     connect(saveButton, &QPushButton::clicked, this, &PlayersPage::SaveCharacter);
     connect(removeButton, &QPushButton::clicked, this, &PlayersPage::RemovePlayer);
@@ -47,6 +53,7 @@ PlayersPage::PlayersPage(const QString& campaignsFolder, const QString& characte
 
     QHBoxLayout* playerButtons = new QHBoxLayout;
     playerButtons->addWidget(createButton);
+    playerButtons->addWidget(generateButton);
     playerButtons->addWidget(importButton);
     playerButtons->addStretch();
     playerButtons->addWidget(saveButton);
@@ -87,10 +94,11 @@ void PlayersPage::ShowPlayers()
     list->clear();
     for (std::size_t i = 0; i < characters.size(); i++)
     {
-        const PlayerCharacter& c = *characters[i];
-        list->addItem("Player " + QString::number(i + 1) + ": " + ToQt(c.GetInfo().name) + ", level "
+        const PlayerCharacter& c = *characters[i].character;
+        const std::string& player = characters[i].name;
+        list->addItem(new QListWidgetItem(PortraitFor(c, 64), (player.empty() ? "Player " + QString::number(i + 1) : ToQt(player)) + ": " + ToQt(c.GetInfo().name) + ", level "
                       + QString::number(c.GetLevel()) + " " + ToQt(ToString(c.GetRace())) + " "
-                      + ToQt(ToString(c.GetCharacterClass())));
+                      + ToQt(ToString(c.GetCharacterClass()))));
     }
 
     const int players = static_cast<int>(characters.size());
@@ -99,18 +107,60 @@ void PlayersPage::ShowPlayers()
     count->setText(QString::number(players) + " players (minimum " + QString::number(min) + ", maximum "
                    + QString::number(max) + ")");
     createButton->setEnabled(players < max);
+    generateButton->setEnabled(players < max);
     importButton->setEnabled(players < max);
     startButton->setEnabled(players >= min && players <= max);
 }
 
 void PlayersPage::CreateCharacter()
 {
-    std::unique_ptr<PlayerCharacter> c = CreateCharacterForm(this, *campaign);
+    std::string player;
+    std::unique_ptr<PlayerCharacter> c = CreateCharacterForm(this, *campaign, player);
     if (!c)
         return;   // cancelled
 
-    characters.push_back(std::move(c));
+    characters.push_back({std::move(c), player});
     ShowPlayers();
+}
+
+void PlayersPage::GenerateCharacters()
+{
+    const int room = campaign->GetMaxPlayers() - static_cast<int>(characters.size());
+    Panel panel("Who is playing?", this);
+    panel.setMinimumWidth(460);
+    QPlainTextEdit* field = new QPlainTextEdit;
+    field->setTabChangesFocus(true);
+    QPushButton* ok = new QPushButton("Create their characters");
+    QPushButton* cancel = new QPushButton("Cancel");
+    connect(ok, &QPushButton::clicked, &panel, &QDialog::accept);
+    connect(cancel, &QPushButton::clicked, &panel, &QDialog::reject);
+    QHBoxLayout* buttons = new QHBoxLayout;
+    buttons->addStretch();
+    buttons->addWidget(ok);
+    buttons->addWidget(cancel);
+    QVBoxLayout* layout = new QVBoxLayout(&panel);
+    layout->addWidget(new QLabel("One name on each line, at most " + QString::number(room) + "."));
+    layout->addWidget(field);
+    layout->addLayout(buttons);
+
+    while (panel.exec() == QDialog::Accepted)
+    {
+        QStringList names;
+        for (const QString& line : field->toPlainText().split('\n'))
+        {
+            if (!line.trimmed().isEmpty())
+                names.append(line.trimmed());
+        }
+        if (names.size() > room)
+        {
+            ShowError(this, "There is only room for " + QString::number(room) + " more.");
+            continue;   // ask again, with the names still filled in
+        }
+        for (const QString& name : names)
+            characters.push_back({GenerateCharacter(*campaign), name.toStdString()});
+        ShowPlayers();
+        return;
+    }
 }
 
 void PlayersPage::ImportCharacter()
@@ -122,19 +172,17 @@ void PlayersPage::ImportCharacter()
         return;
     }
 
-    QStringList names;
+    std::vector<Option> options;
     for (const QString& file : files)
-        names.append(file.chopped(CHARACTER_EXTENSION.size()));
-
-    bool ok = false;
-    const QString name = QInputDialog::getItem(this, "Import character", "Character:", names, 0, false, &ok);
-    if (!ok)
+        options.push_back({file.chopped(CHARACTER_EXTENSION.size()), QIcon()});
+    const int choice = AskChoice(this, "Import character", "Who joins the party?", options);
+    if (choice < 0)
         return;
 
     try
     {
-        const QString file = charactersFolder + "/" + name + CHARACTER_EXTENSION;
-        characters.push_back(CForgeStorage().LoadCharacter(ToPath(file), campaign->GetRuleset()));
+        const QString file = charactersFolder + "/" + files[choice];
+        characters.push_back({CForgeStorage().LoadCharacter(ToPath(file), campaign->GetRuleset()), ""});
     }
     catch (const std::runtime_error& error)
     {
@@ -153,13 +201,13 @@ void PlayersPage::SaveCharacter()
         return;
     }
 
-    const PlayerCharacter& c = *characters[row];
+    const PlayerCharacter& c = *characters[row].character;
     const QString file = charactersFolder + "/" + FileNameFor(ToQt(c.GetInfo().name)) + CHARACTER_EXTENSION;
     if (QFile::exists(file) && !Confirm(this, "There is already a saved character with this name. Replace it?"))
         return;
 
     if (CForgeStorage().SaveCharacter(c, ToPath(file)))
-        QMessageBox::information(this, "CampaignForge", "The character was saved.");
+        ShowMessage(this, "Saved", "The character was saved.");
     else
         ShowError(this, "The character could not be saved to " + file);
 }
@@ -178,13 +226,16 @@ void PlayersPage::Start()
 {
     // The players join the campaign now. If saving failed before, they are already in and
     // 'characters' is empty, so nobody joins twice.
-    for (std::unique_ptr<PlayerCharacter>& c : characters)
+    for (NewPlayer& p : characters)
     {
-        PlayerCharacter& character = campaign->AddPlayerCharacter(std::move(c));
+        PlayerCharacter& character = campaign->AddPlayerCharacter(std::move(p.character));
         character.Lock();   // the backstory can't change once the campaign has started
-        campaign->AddPlayer(std::make_unique<Player>()).SetCharacter(character);
+        Player& player = campaign->AddPlayer(std::make_unique<Player>());
+        player.SetName(p.name);
+        player.SetCharacter(character);
     }
     characters.clear();
+    campaign->SpawnGroups();
 
     // The same template can be played more than once: "Name", "Name (2)", "Name (3)", ...
     const QString templateName = ToQt(campaign->GetName());

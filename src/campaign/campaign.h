@@ -3,12 +3,14 @@
 
 #include <QObject>
 #include <memory>
+#include <optional>
 #include <vector>
 
 #include "world/map.h"
 #include "campaign/player.h"
 #include "mechanics/ruleset/ruleset.h"
 #include "character/characterfactory.h"
+#include "character/enemygroup.h"
 #include "inventory/item.h"
 
 class Quest;
@@ -45,6 +47,13 @@ public:
     const std::string& GetDescription() const;
     void SetDescription(const std::string& text);
 
+    // The story before the campaign starts: a text, and a video that is a link or "uploads/<file>".
+    // Both can be empty.
+    const std::string& GetPrologue() const;
+    void SetPrologue(const std::string& text);
+    const std::string& GetPrologueVideo() const;
+    void SetPrologueVideo(const std::string& video);
+
     // In a custom campaign the editor also lets you make your own items and enemies
     bool IsCustom() const;
     void SetCustom(bool custom);
@@ -52,10 +61,23 @@ public:
     //map
     Map& GetMap();
     const Map& GetMap() const;
+    // Where the players are on the map of the world, also in the wild. In a template it is where they start.
+    // Without a chosen start it is the first city, or else the first place.
+    Coordinate GetPartyPosition() const;
+    void SetPartyPosition(Coordinate position);   // stays inside the map
+    bool HasPartyPosition() const;                // false if nobody chose it yet
+    POI* GetPartyPlace() const;                   // the place they are in, nullptr = in the wild
+    int GetHours() const;         // the time in the world, see world/worldclock.h
+    void PassTime(int hours);
+    void RemovePlace(const POI& p);   // throws if a quest is about it or another place lies inside
 
     //ruleset
     const Ruleset& GetRuleset() const;
     void SetRuleset(std::unique_ptr<Ruleset> newRuleset);
+
+    // What the players have together. In a template it is what they start with.
+    int GetGold() const;
+    void AddGold(int amount);   // less than 0 to pay, throws if they don't have enough
 
     //quests (the campaign owns every quest, others only hold a reference)
     Quest& AddQuest(std::unique_ptr<Quest> q);
@@ -71,7 +93,7 @@ public:
     const std::vector<std::unique_ptr<Item>>& GetItems() const;
     const Item* GetItem(ItemID id) const;     // null if it doesn't exist
     ItemID NextItemID() const;                // an ID that is still free
-    void RemoveItem(ItemID id);               // throws if something still drops it or it is a starting item
+    void RemoveItem(ItemID id);               // throws if a drop, a quest or the starting items still use it
 
     //characters (the campaign owns every character, created through the CharacterFactory
     //with this campaign's ruleset so they start with valid health)
@@ -80,12 +102,23 @@ public:
     Enemy& CreateEnemy(CharacterRace race, CharacterClass characterClass);
     PlayerCharacter& AddPlayerCharacter(std::unique_ptr<PlayerCharacter> c);   // one that was made or imported
     const std::vector<std::unique_ptr<Character>>& GetCharacters() const;
-    void RemoveCharacter(const Character& c);   // throws if a place, player or quest still uses it
+    void RemoveCharacter(const Character& c);   // throws if a place, player, group or quest still uses it
+
+    //enemy groups
+    EnemyGroup& AddGroup(std::unique_ptr<EnemyGroup> g);
+    const std::vector<std::unique_ptr<EnemyGroup>>& GetGroups() const;
+    void RemoveGroup(const EnemyGroup& g);      // throws if a place or quest still uses it
+    // When a campaign starts: puts real enemies in the places instead of the groups, and gives every
+    // place its own copy of an enemy that stands in more than one place
+    void SpawnGroups();
 
     //players
     Player& AddPlayer(std::unique_ptr<Player> p);
     void AddPlayer(std::vector<std::unique_ptr<Player>> p); //only works when players are empty
     const std::vector<std::unique_ptr<Player>>& GetPlayers() const;
+    // The game leader decides for the group and plays along. Without a choice it is the first player.
+    Player* GetLeader() const;   // nullptr = there are no players
+    void SetLeader(const Player& p);   // must be a player of this campaign
     int GetMinPlayers() const;
     int GetMaxPlayers() const;
     void SetPlayerLimits(int min, int max);   // min at least 1, max not below min or the players already in
@@ -98,14 +131,22 @@ public:
     const std::vector<ItemID>& GetStartingItems() const;
 
 private:
+    Enemy& CopyEnemy(const Enemy& original, const std::string& name);
+
     Map map;
+    std::optional<Coordinate> partyPosition;
+    int hours = 9;   // since midnight of the first day
+    int gold = 30;
     std::vector<std::unique_ptr<Player>> players;
-    int minPlayers = 1;
+    int leader = 0;   // position in players
+    int minPlayers = 2;   // it is a game for a group
     int maxPlayers = 4;
     StatMethod statMethod = StatMethod::ROLL;
     std::vector<ItemID> startingItems;   // every new character gets a copy of these
     std::string name;
     std::string description;
+    std::string prologue;
+    std::string prologueVideo;
     bool custom = false;
     // Vereiste 6: useful and correct object composition (explain why)
     // Object composition (owns): de Campaign is eigenaar van zijn actieve ruleset via unique_ptr.
@@ -116,6 +157,7 @@ private:
     const Quest* mainQuest = nullptr;   // points into quests
     std::vector<std::unique_ptr<Character>> characters;
     std::vector<std::unique_ptr<Item>> items;
+    std::vector<std::unique_ptr<EnemyGroup>> groups;
 
 signals:
 

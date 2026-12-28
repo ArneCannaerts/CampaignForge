@@ -318,6 +318,32 @@ bool Character::IsAlive() const
     return characterinfo.health > 0;
 }
 
+// Abilities
+int Character::GetUses(const std::string& ability) const
+{
+    const auto it = usedAbilities.find(ability);
+    return it == usedAbilities.end() ? 0 : it->second;
+}
+
+void Character::SetUses(const std::string& ability, int uses)
+{
+    if (!IsValidValue(uses))
+        throw std::invalid_argument("An ability can't be used less than 0 times");
+
+    usedAbilities[ability] = uses;
+}
+
+const std::map<std::string, int>& Character::GetAllUses() const
+{
+    return usedAbilities;
+}
+
+void Character::Rest()
+{
+    usedAbilities.clear();
+    SetHealth(characterinfo.maxHealth);
+}
+
 // Level and XP
 int Character::GetLevel() const
 {
@@ -398,4 +424,9 @@ bool Character::EarnsXp() const
 bool Character::IsEnemy() const
 {
     return false;
+}
+
+void Character::SetIcon(const std::string& icon)
+{
+    characterinfo.icon = icon;
 }

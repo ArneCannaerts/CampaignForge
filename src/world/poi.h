@@ -8,7 +8,10 @@
 
 class Biome;
 class Character;
+class Enemy;
+class EnemyGroup;
 class NPC;
+class Quest;
 
 // Vereiste 8: useful and correct abstract base class
 // POI is abstract door Describe() en IsSafeToRest(). Elk soort plek (City, Castle, Dungeon)
@@ -20,7 +23,9 @@ enum class POIKind
 {
     CITY,
     CASTLE,
-    DUNGEON
+    DUNGEON,
+    INTERIOR,  // a place inside another place, such as an inn in a city
+    ENEMIES    // no building, only enemies that stand on the map
 };
 
 inline std::string ToString(POIKind value)
@@ -30,6 +35,29 @@ inline std::string ToString(POIKind value)
     case POIKind::CITY: return "City";
     case POIKind::CASTLE: return "Castle";
     case POIKind::DUNGEON: return "Dungeon";
+    case POIKind::INTERIOR: return "Interior";
+    case POIKind::ENEMIES: return "Enemies";
+    }
+    return "Unknown";
+}
+
+// When this place appears on the map of the players
+enum class HiddenUntil
+{
+    VISIBLE,    // it is there from the start, or it was revealed
+    EXPLORED,   // they come close to it, or search the place that it lies in
+    QUEST,      // they accept a quest
+    ITEM        // they have an item, such as a map of this area
+};
+
+inline std::string ToString(HiddenUntil value)
+{
+    switch (value)
+    {
+    case HiddenUntil::VISIBLE: return "Always on the map";
+    case HiddenUntil::EXPLORED: return "Hidden until the players explore there";
+    case HiddenUntil::QUEST: return "Hidden until they accept a quest";
+    case HiddenUntil::ITEM: return "Hidden until they have an item or a map";
     }
     return "Unknown";
 }
@@ -47,8 +75,37 @@ public:
 
     //getters
     const std::string& GetName() const;
-    Coordinate GetCoordinates() const;
+    Coordinate GetCoordinates() const;   // on the map of the place it lies in, or on the map of the world
     const Biome* GetBiome() const;
+
+    // The place that this one lies in (nullptr = it lies on the map itself)
+    void SetParent(const POI* parent);
+    const POI* GetParent() const;
+
+    void SetIcon(const std::string& icon);   // see Item::SetIcon
+    const std::string& GetIcon() const;
+
+    // What the players see when they get here, written by the creator. May be empty.
+    void SetDescription(const std::string& text);
+    const std::string& GetDescription() const;
+
+    // Every place has its own map with the places inside it. This is the picture of that map:
+    // "uploads/<file>", or empty for the standard parchment.
+    void SetMapImage(const std::string& image);
+    const std::string& GetMapImage() const;
+
+    // The players don't see a hidden place. The game calls Reveal as soon as they reached what it asks for.
+    void HideUntilExplored();
+    void HideUntilQuest(const Quest& quest);
+    void HideUntilItem(ItemID item);
+    void Reveal();
+    HiddenUntil GetHiddenUntil() const;
+    bool IsHidden() const;
+    const Quest* GetRevealQuest() const;   // nullptr if it doesn't wait for a quest
+    ItemID GetRevealItem() const;
+    // The players heard about something here, so their map shows a question mark
+    void SetHinted(bool hinted);
+    bool IsHinted() const;
 
     // Items that can be found here
     void SetDrops(const DropTable& drops);
@@ -59,8 +116,15 @@ public:
     void RemoveResident(const NPC& npc);
     const std::vector<NPC*>& GetResidents() const;
 
-    // Every character in this place: the residents, and in a dungeon also the enemies
-    virtual std::vector<Character*> GetCharacters() const;
+    // Enemies and groups are owned elsewhere too. The groups become real enemies when a campaign starts.
+    void AddEnemy(Enemy& enemy);
+    void RemoveEnemy(const Enemy& enemy);
+    const std::vector<Enemy*>& GetEnemies() const;
+    void AddGroup(const EnemyGroup& group);
+    void RemoveGroup(const EnemyGroup& group);
+    const std::vector<const EnemyGroup*>& GetGroups() const;
+
+    std::vector<Character*> GetCharacters() const;   // the residents and the enemies
 
     void SetName(const std::string& name);
     void MoveTo(Coordinate position, const Biome* biome);   // the biome that lies there
@@ -72,12 +136,24 @@ public:
 protected:
     POI(const std::string& name, Coordinate position, const Biome* biome);
 
+    int CountEnemies() const;   // the living ones, and everyone in the groups
+
 private:
+    const POI* parent = nullptr;
     const Biome* biome = nullptr;
     Coordinate position;
     std::string name;
+    std::string icon;
+    std::string mapImage;
+    std::string description;
+    HiddenUntil hiddenUntil = HiddenUntil::VISIBLE;
+    const Quest* revealQuest = nullptr;
+    ItemID revealItem = 0;
+    bool hinted = false;
     DropTable drops;
     std::vector<NPC*> residents;
+    std::vector<Enemy*> enemies;
+    std::vector<const EnemyGroup*> groups;
 };
 
 #endif // POI_H

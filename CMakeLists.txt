@@ -99,6 +99,8 @@ qt_add_executable(dnd
     src/character/loadout.h src/character/loadout.cpp
     src/combat/encounter.h src/combat/encounter.cpp
     src/combat/attackresult.h
+    src/combat/ability.h src/combat/ability.cpp
+    src/mechanics/check.h src/mechanics/check.cpp
     src/persistence/campaignstorage.h src/persistence/campaignstorage.cpp
     src/persistence/cforgestorage.h src/persistence/cforgestorage.cpp
 
@@ -115,9 +117,25 @@ qt_add_executable(dnd
     src/ui/uihelpers.h
     src/ui/mapview.h src/ui/mapview.cpp
     src/ui/theme.h src/ui/theme.cpp
+    src/ui/mapshapes.h src/ui/mapshapes.cpp
+    src/ui/icons.h src/ui/icons.cpp
+    src/ui/panel.h src/ui/panel.cpp
+    src/ui/portrait.h src/ui/portrait.cpp
+    src/ui/dieview.h src/ui/dieview.cpp
+    src/ui/battleview.h src/ui/battleview.cpp
+    src/ui/partyview.h src/ui/partyview.cpp
+    src/ui/storydialogs.h src/ui/storydialogs.cpp
+    src/character/enemygroup.h src/character/enemygroup.cpp
+    src/world/interior.h src/world/interior.cpp
+    src/world/enemyspot.h src/world/enemyspot.cpp
 
     # Default options and drops
     src/content/defaultoptions.h src/content/defaultoptions.cpp
+    src/content/travelevents.h src/content/travelevents.cpp
+    src/content/ambience.h src/content/ambience.cpp
+    src/world/worldclock.h src/world/worldclock.cpp
+    src/world/route.h src/world/route.cpp
+    src/ui/cards.h src/ui/cards.cpp
     src/inventory/droptable.h src/inventory/droptable.cpp
 )
 
@@ -131,7 +149,15 @@ qt_add_resources(dnd "assets"
         assets/wood.png
         assets/sign.png
         assets/sign_hover.png
+        assets/fonts/Cinzel-Bold.ttf
+        assets/fonts/CrimsonText-Regular.ttf
+        assets/fonts/CrimsonText-Italic.ttf
+        assets/fonts/CrimsonText-SemiBold.ttf
 )
+
+# Every picture in assets/icons can be used as an icon. After adding one, run CMake again.
+file(GLOB ICONS RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} CONFIGURE_DEPENDS assets/icons/*.png)
+qt_add_resources(dnd "icons" PREFIX "/" BASE assets FILES ${ICONS})
 
 # Include directories
 target_include_directories(dnd PRIVATE

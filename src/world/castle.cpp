@@ -38,7 +38,7 @@ std::string Castle::Describe() const
 
 bool Castle::IsSafeToRest() const
 {
-    return guardCount > 0;
+    return guardCount > 0 && CountEnemies() == 0;
 }
 
 POIKind Castle::GetKind() const

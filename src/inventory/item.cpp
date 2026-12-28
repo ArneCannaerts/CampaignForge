@@ -104,3 +104,13 @@ int Item::GetArmorClassBonus() const
 {
     return 0;   // only armor protects
 }
+
+void Item::SetIcon(const std::string& i)
+{
+    icon = i;
+}
+
+const std::string& Item::GetIcon() const
+{
+    return icon;
+}

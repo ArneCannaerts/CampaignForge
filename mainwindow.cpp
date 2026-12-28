@@ -1,7 +1,6 @@
 #include "mainwindow.h"
 #include "ui_mainwindow.h"
 
-#include <QCoreApplication>
 #include <QDir>
 #include <QLabel>
 #include <QMenuBar>
@@ -16,6 +15,7 @@
 #include "ui/campaignlistpage.h"
 #include "ui/playerspage.h"
 #include "ui/playpage.h"
+#include "ui/uihelpers.h"
 
 // A page with a title and buttons under each other, used by the menu and the standard/custom choice
 static QWidget* BuildButtonPage(const QString& title, const QList<QPushButton*>& buttons)
@@ -54,6 +54,7 @@ MainWindow::MainWindow(QWidget *parent)
     menuBar()->hide();   // both are empty and would cover the background
     statusBar()->hide();
     resize(1280, 800);
+    setMinimumSize(1024, 700);   // smaller, and the game screen does not fit any more
 
     CreateSaveFolders();
     const QString campaigns = SavesFolder() + "/campaigns";
@@ -90,7 +91,12 @@ MainWindow::MainWindow(QWidget *parent)
 
     connect(continuePage, &CampaignListPage::CampaignChosen, this, &MainWindow::PlayCampaign);
     connect(startPage, &CampaignListPage::CampaignChosen, this, &MainWindow::PlayTemplate);
-    connect(playersPage, &PlayersPage::Started, this, &MainWindow::PlayCampaign);
+    connect(playersPage, &PlayersPage::Started, this, [this](const QString& path)
+    {
+        OpenPage(playPage, [&]() { playPage->OpenCampaign(path); });
+        if (pages->currentWidget() == playPage)
+            playPage->StartCampaign();
+    });
     connect(editPage, &CampaignListPage::CampaignChosen, this, &MainWindow::EditTemplate);
     connect(builderPage, &CampaignBuilderPage::Saved, this, [this]() { ShowList(editPage); });
 }
@@ -102,12 +108,7 @@ MainWindow::~MainWindow()
 
 QString MainWindow::SavesFolder() const
 {
-    // CMakeLists.txt fills in PROJECT_FOLDER when the program is built
-    const QString project = PROJECT_FOLDER;
-    if (QDir(project).exists())
-        return project + "/saves";
-
-    return QCoreApplication::applicationDirPath() + "/saves";   // the folder of the .exe
+    return ProjectFolder() + "/saves";
 }
 
 void MainWindow::CreateSaveFolders()
@@ -179,6 +180,8 @@ void MainWindow::PlayTemplate(const QString& path)
 void MainWindow::PlayCampaign(const QString& path)
 {
     OpenPage(playPage, [&]() { playPage->OpenCampaign(path); });
+    if (pages->currentWidget() == playPage)   // the file could be opened
+        playPage->StartRound();
 }
 
 void MainWindow::OpenPage(QWidget* page, const std::function<void()>& open)
@@ -189,7 +192,7 @@ void MainWindow::OpenPage(QWidget* page, const std::function<void()>& open)
     }
     catch (const std::runtime_error& error)   // the file was changed or removed in the meantime
     {
-        QMessageBox::warning(this, "CampaignForge", QString::fromStdString(error.what()));
+        ShowError(this, QString::fromStdString(error.what()));
         return;
     }
     pages->setCurrentWidget(page);

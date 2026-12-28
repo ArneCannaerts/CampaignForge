@@ -1,6 +1,7 @@
 #include "ui/campaignlistpage.h"
 
 #include <QDir>
+#include <QFile>
 #include <QFrame>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -12,6 +13,7 @@
 
 #include "campaign/campaign.h"
 #include "persistence/cforgestorage.h"
+#include "ui/uihelpers.h"
 
 CampaignListPage::CampaignListPage(const QString& title, const QString& folder, const QString& buttonText, QWidget* parent)
     : QWidget(parent), folder(folder), buttonText(buttonText)
@@ -97,10 +99,27 @@ void CampaignListPage::AddRow(const QString& path)
     button->setEnabled(canOpen);
     connect(button, &QPushButton::clicked, this, [this, path]() { emit CampaignChosen(path); });
 
+    QPushButton* deleteButton = new QPushButton("Delete");
+    connect(deleteButton, &QPushButton::clicked, this, [this, path, name]() { Delete(path, name); });
+
     QFrame* row = new QFrame;
     row->setObjectName("notice");   // looks like a notice on the wall
     QHBoxLayout* rowLayout = new QHBoxLayout(row);
     rowLayout->addLayout(texts, 1);
     rowLayout->addWidget(button);
+    rowLayout->addWidget(deleteButton);
     rowsLayout->addWidget(row);
+}
+
+void CampaignListPage::Delete(const QString& path, const QString& name)
+{
+    if (!Confirm(this, "Delete \"" + name + "\"? The file goes to the recycle bin."))
+        return;
+    if (!QFile::moveToTrash(path))
+    {
+        ShowError(this, "The file could not be deleted: " + path);
+        return;
+    }
+    // Later, because Refresh also deletes the button that was just clicked
+    QMetaObject::invokeMethod(this, &CampaignListPage::Refresh, Qt::QueuedConnection);
 }

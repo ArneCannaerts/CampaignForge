@@ -194,6 +194,8 @@ The progression foundation must let a character retain their progression state w
 - [x] Add armor and defensive calculations through the active ruleset.
 - [x] Add initiative and turn order.
 - [x] Add saving throws and other combat checks.
+- [x] Add class abilities and spells with an action, a bonus action and a limited number of uses until the next rest.
+- [x] Add advantage and disadvantage, conditions, surprise and death saves.
 
 ## 14. Campaign editor and persistence
 
@@ -208,17 +210,46 @@ The progression foundation must let a character retain their progression state w
 - [x] Add drops with a percentage chance to enemies and places.
 - [x] Add a play screen (places, searching, resting, talking) that saves after every action.
 - [x] Add a fight screen on top of `Encounter`, with XP, level-ups and loot.
-- [ ] Let items be edited after they are added to a campaign.
+- [ ] Let the damage, armor and effects of an item be edited after it is added (name, icon, description, weight and value can be edited).
 - [x] Let the creator draw biomes on a parchment map and put places on it, and show that map to the players.
+- [x] Close biomes along the edge of the map, fill empty space, and generate random biomes.
 - [x] Give the program an inn theme.
+- [x] Add icons for items, characters and places, and let the creator upload their own.
+- [x] Pick an item category first when adding an item.
+- [x] Add groups of enemies with an amount per enemy.
+- [x] Let places lie inside other places (an inn in a village, a chamber in ruins).
+- [x] Add a prologue with text and a video.
+- [x] Give every place its own map, with the buildings, rooms and enemies inside it.
+- [x] Put enemies and groups on the map itself.
+- [x] Let the creator upload their own map, for the world and for the inside of a place.
+- [x] Generate characters from the names of the players.
+- [x] Let templates and saved campaigns be deleted.
+- [x] Show the characters: drawn portraits, a party that is always on screen, and fights as a scene with visible dice.
+- [x] Let the creator set the start location, in a place or in the wild.
+- [x] Let the players travel over the map, with events and ambushes on the way.
+- [x] Add skill checks for searching, sneaking, scaring off and asking for help.
+- [x] Give places a description and NPCs a greeting.
+- [x] Show every message, choice and form inside the game window, without flashing windows.
+- [x] Give the pages the look of a D&D book: stat blocks for enemies and NPCs, and a real character sheet.
+- [x] Make the world live: time of day, weather, travellers, people who react to what the players did.
+- [x] Play in rounds for a group: talk about it, a game leader who decides, and a turn for every player.
+- [x] Let the group split up, with everybody in their own place.
+- [x] Read out what happens on a big page in the middle of the screen.
+- [x] Give the world main roads (safe, with toll), dirt paths and wilderness, drawn by the creator, and let the players choose their route.
+- [x] Hide places until the players explore, accept a quest or find a map, with hints and question marks on the map.
+- [x] Describe every place when the players enter it, also when the creator wrote nothing.
+- [x] Give the group gold: from quests, fights and discoveries, for the toll.
 - [ ] Test the whole workflow on Windows.
 
 ## 15. Later features
 
-- [x] Quest and objective management (main quest, side quests, an enemy to defeat as objective)
-- [ ] Dialogue and encounter management (NPCs can only offer quests for now)
-- [ ] Travel and random encounters (using the travel cost and encounter chance of the biomes)
-- [ ] Spell and ability systems
+- [x] Quest and objective management (main quest, side quests; defeat someone, obtain an item, search a place, return to the giver)
+- [x] Dialogue (greeting, quests, rumours, asking for help)
+- [ ] Let the creator write their own dialogue options
+- [x] Travel and random encounters (using the travel cost and encounter chance of the biomes)
+- [ ] Let the creator write their own travel events
+- [ ] Spend and earn gold in shops (now it is only for the toll)
+- [x] Spell and ability systems (a simple version, 3 per class)
 - [ ] Crafting recipes and material requirements
 - [ ] Campaign sharing and export
 - [ ] Additional rulesets and customization tools

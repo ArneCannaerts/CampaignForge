@@ -94,3 +94,6 @@ CMakeLists.txt.user
 .claude/
 CLAUDE.md
 CLAUDE.local.md
+
+# Icons and videos that were uploaded in the campaign editor
+/assets/uploads/

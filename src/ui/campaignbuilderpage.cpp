@@ -1,7 +1,9 @@
 #include "ui/campaignbuilderpage.h"
 
+#include <QButtonGroup>
 #include <QComboBox>
 #include <QFile>
+#include <QFileDialog>
 #include <QFormLayout>
 #include <QHBoxLayout>
 #include <QLineEdit>
@@ -18,8 +20,11 @@
 #include "campaign/quest.h"
 #include "persistence/cforgestorage.h"
 #include "ui/builderforms.h"
+#include "ui/icons.h"
 #include "ui/listtab.h"
+#include "ui/mapshapes.h"
 #include "ui/mapview.h"
+#include "ui/portrait.h"
 #include "ui/uihelpers.h"
 #include "world/biome.h"
 #include "world/poi.h"
@@ -30,9 +35,9 @@ CampaignBuilderPage::CampaignBuilderPage(const QString& templatesFolder, QWidget
     title = MakeTitle("");
 
     tabs = new QTabWidget;
-    tabs->addTab(BuildGeneralTab(), "General");
+    tabs->addTab(BuildGeneralTab(), "The story");
     AddListTabs();
-    tabs->addTab(BuildPlayersTab(), "Players");
+    tabs->addTab(BuildPlayersTab(), "Heroes");
     for (int i = 0; i < tabs->count(); i++)
         tabs->setTabText(i, QString::number(i + 1) + ". " + tabs->tabText(i));
 
@@ -45,7 +50,6 @@ CampaignBuilderPage::CampaignBuilderPage(const QString& templatesFolder, QWidget
     connect(previousButton, &QPushButton::clicked, this, [this]() { tabs->setCurrentIndex(tabs->currentIndex() - 1); });
     connect(nextButton, &QPushButton::clicked, this, [this]() { tabs->setCurrentIndex(tabs->currentIndex() + 1); });
     connect(tabs, &QTabWidget::currentChanged, this, &CampaignBuilderPage::ShowStep);
-    ShowStep();
 
     QHBoxLayout* buttons = new QHBoxLayout;
     buttons->addWidget(back);
@@ -58,6 +62,7 @@ CampaignBuilderPage::CampaignBuilderPage(const QString& templatesFolder, QWidget
     layout->addWidget(title);
     layout->addWidget(tabs);
     layout->addLayout(buttons);
+    ShowStep();
 }
 
 CampaignBuilderPage::~CampaignBuilderPage() = default;
@@ -68,12 +73,22 @@ QWidget* CampaignBuilderPage::BuildGeneralTab()
 {
     nameField = new QLineEdit;
     nameField->setMaxLength(100);   // the name is also used as the file name
+    nameField->setFont(TitleFont(15));   // like on the cover
     descriptionField = new QPlainTextEdit;
+    descriptionField->setMaximumHeight(90);
+    prologueField = new QPlainTextEdit;
+    prologueField->setPlaceholderText("The story that the players read before the campaign starts");
+    videoField = new QLineEdit;
+    videoField->setPlaceholderText("Paste a link, or upload a video");
+    QPushButton* uploadVideo = new QPushButton("Upload video");
     mainQuestField = new QComboBox;
     QPushButton* newQuest = new QPushButton("New quest");
 
     connect(nameField, &QLineEdit::textChanged, this, [this]() { changed = true; });
     connect(descriptionField, &QPlainTextEdit::textChanged, this, [this]() { changed = true; });
+    connect(prologueField, &QPlainTextEdit::textChanged, this, [this]() { changed = true; });
+    connect(videoField, &QLineEdit::textChanged, this, [this]() { changed = true; });
+    connect(uploadVideo, &QPushButton::clicked, this, &CampaignBuilderPage::ChooseVideo);
     connect(mainQuestField, &QComboBox::currentIndexChanged, this, [this](int row)
     {
         campaign->SetMainQuest(row > 0 ? campaign->GetQuests()[row - 1].get() : nullptr);   // row 0 is "None"
@@ -93,6 +108,11 @@ QWidget* CampaignBuilderPage::BuildGeneralTab()
     QFormLayout* form = new QFormLayout(tab);
     form->addRow("Name", nameField);
     form->addRow("Description", descriptionField);
+    form->addRow("Prologue", prologueField);
+    QHBoxLayout* videoRow = new QHBoxLayout;
+    videoRow->addWidget(videoField, 1);
+    videoRow->addWidget(uploadVideo);
+    form->addRow("Prologue video", videoRow);
     QHBoxLayout* questRow = new QHBoxLayout;
     questRow->addWidget(mainQuestField, 1);
     questRow->addWidget(newQuest);
@@ -106,17 +126,24 @@ QWidget* CampaignBuilderPage::BuildPlayersTab()
     minPlayersField->setRange(1, 99);
     maxPlayersField = new QSpinBox;
     maxPlayersField->setRange(1, 99);
+    goldField = new QSpinBox;
+    goldField->setRange(0, 100000);
     statMethodField = MakeEnumBox(StatMethod::MANUAL);
     startingItems = new QListWidget;
 
     connect(minPlayersField, &QSpinBox::valueChanged, this, [this]() { changed = true; });
     connect(maxPlayersField, &QSpinBox::valueChanged, this, [this]() { changed = true; });
+    connect(goldField, &QSpinBox::valueChanged, this, [this](int gold)
+    {
+        campaign->AddGold(gold - campaign->GetGold());
+        changed = true;
+    });
     connect(statMethodField, &QComboBox::currentIndexChanged, this, [this]() { changed = true; });
 
     // Ticking an item goes straight to the campaign, so it knows the item is in use
     connect(startingItems, &QListWidget::itemChanged, this, [this](QListWidgetItem* row)
     {
-        const ItemID id = campaign->GetItems()[startingItems->row(row)]->GetID();
+        const ItemID id = row->data(Qt::UserRole).toInt();
         if (row->checkState() == Qt::Checked)
             campaign->AddStartingItem(id);
         else
@@ -128,6 +155,7 @@ QWidget* CampaignBuilderPage::BuildPlayersTab()
     QFormLayout* form = new QFormLayout(tab);
     form->addRow("Minimum players", minPlayersField);
     form->addRow("Maximum players", maxPlayersField);
+    form->addRow("Gold of the group", goldField);
     form->addRow("How players get their stats", statMethodField);
     form->addRow("New characters start with", startingItems);
     return tab;
@@ -150,7 +178,7 @@ void CampaignBuilderPage::AddListTabs()
         return tab;
     };
 
-    ListTab* biomes = addTab("Biomes", "Draw the areas of your map, such as a forest or a desert: hold the mouse button and draw around the area.",
+    ListTab* biomes = addTab("Lands", "Draw the areas of your map, such as a forest or a desert: hold the mouse button and draw around the area. A line from edge to edge fills the smallest side. With the fill tool, a click fills the empty space around it. On your own map the players don't see the colors.",
         [this]()
         {
             QStringList rows;
@@ -160,26 +188,45 @@ void CampaignBuilderPage::AddListTabs()
         },
         nullptr,   // you add them on the map
         [this](int row) { campaign->GetMap().RemoveBiome(*campaign->GetMap().GetBiomes()[row]); },
-        [this](int row) { BiomeDetailsForm(this, *campaign->GetMap().GetBiomes()[row]); });
+        [this](int row) { BiomeDetailsForm(this, *campaign, *campaign->GetMap().GetBiomes()[row]); });
 
-    ListTab* places = addTab("Places", "Click inside a biome to put a city, castle or dungeon there, or drag a place to move it. In the details you add NPCs, enemies and items.",
+    ListTab* places = addTab("Places", "Click inside a biome to put a city, castle, dungeon or enemies there, or drag them to move them. Every place has its own map: double-click it, or select it and click Go inside, to put buildings, rooms and enemies in it. In the details you add NPCs, enemies and items, and you can hide the place until the players discover it. The banner is where the players start, Set start moves it, also into the wild.",
         [this]()
         {
             QStringList rows;
-            for (const std::unique_ptr<POI>& p : campaign->GetMap().GetPois())
-                rows.append(ToQt(p->GetName() + " (" + ToString(p->GetKind()) + "): " + p->Describe()) + " NPCs: "
-                            + QString::number(p->GetResidents().size()));
+            for (const POI* p : GetSortedPlaces(*campaign))
+            {
+                QString arrows;   // one for every place around it
+                for (const POI* outer = p->GetParent(); outer != nullptr; outer = outer->GetParent())
+                    arrows += "- ";
+                rows.append(arrows + ToQt(p->Describe()) + " NPCs: "
+                            + QString::number(p->GetResidents().size()) + (p->IsHidden() ? " (hidden)" : ""));
+            }
             return rows;
         },
         nullptr,
-        [this](int row) { campaign->GetMap().RemovePoi(*campaign->GetMap().GetPois()[row]); },
-        [this](int row) { PoiDetailsForm(this, *campaign, *campaign->GetMap().GetPois()[row]); });
+        [this](int row) { campaign->RemovePlace(*GetSortedPlaces(*campaign)[row]); },
+        [this](int row) { PoiDetailsForm(this, *campaign, *GetSortedPlaces(*campaign)[row]); });
+    places->SetIcons([this](int row) { return IconFor(*GetSortedPlaces(*campaign)[row]); });
     places->SetNeeds([this]() { return campaign->GetMap().GetBiomes().empty(); },
                      "A place needs a biome to lie in.", "Create a biome first",
                      [this, biomes]() { tabs->setCurrentWidget(biomes); });
     AddMaps(biomes, places);
 
-    addTab("NPCs", "Everyone in your campaign who isn't a player or an enemy. In the details you choose their quests.",
+    ListTab* roads = addTab("Roads", "Choose a kind of road, hold the mouse button and draw it from place to place. A main road is fast and always safe, but the players pay toll. A dirt path is free, but slower and less safe. Without a road they go through the wilderness: slow and dangerous, but the only way to find hidden places.",
+        [this]()
+        {
+            QStringList rows;
+            for (const Road& r : campaign->GetMap().GetRoads())
+                rows.append(ToQt(ToString(r.way)) + ": " + NearestPlace(r.points.front()) + " to " + NearestPlace(r.points.back()));
+            return rows;
+        },
+        nullptr,   // you draw them on the map
+        [this](int row) { campaign->GetMap().RemoveRoad(row); },
+        nullptr);
+    AddRoadsTab(roads);
+
+    ListTab* npcs = addTab("People", "Everyone in your campaign who isn't a player or an enemy. In the details you choose their quests.",
         [this]()
         {
             QStringList rows;
@@ -190,8 +237,10 @@ void CampaignBuilderPage::AddListTabs()
         [this]() { return AddNpcForm(this, *campaign); },
         [this](int row) { campaign->RemoveCharacter(*GetCharacters(*campaign, false)[row]); },
         [this](int row) { NpcDetailsForm(this, *campaign, static_cast<NPC&>(*GetCharacters(*campaign, false)[row])); });
+    npcs->SetIcons([this](int row) { return QIcon(PortraitFor(*GetCharacters(*campaign, false)[row], 48)); });
+    npcs->SetCards([this](int row) { return CharacterCard(*GetCharacters(*campaign, false)[row], *campaign); });
 
-    addTab("Enemies", "Who the players fight. In the details you choose what they drop.",
+    ListTab* enemies = addTab("Monsters", "Who the players fight. In the details you choose what they drop.",
         [this]()
         {
             QStringList rows;
@@ -206,8 +255,27 @@ void CampaignBuilderPage::AddListTabs()
         [this]() { return AddEnemyForm(this, *campaign); },
         [this](int row) { campaign->RemoveCharacter(*GetCharacters(*campaign, true)[row]); },
         [this](int row) { EnemyDetailsForm(this, *campaign, static_cast<Enemy&>(*GetCharacters(*campaign, true)[row])); });
+    enemies->SetIcons([this](int row) { return IconFor(*GetCharacters(*campaign, true)[row]); });
+    enemies->SetCards([this](int row) { return CharacterCard(*GetCharacters(*campaign, true)[row], *campaign); });
 
-    addTab("Quests", "The quests in your campaign. NPCs give them to the players. You choose the main quest in General.",
+    addTab("Groups", "Groups of enemies, such as 10 goblins and their leader. You put a group in a place, just like one enemy.",
+        [this]()
+        {
+            QStringList rows;
+            for (const std::unique_ptr<EnemyGroup>& g : campaign->GetGroups())
+            {
+                QStringList members;
+                for (const GroupMember& m : g->GetMembers())
+                    members.append(QString::number(m.amount) + " x " + ToQt(m.enemy->GetInfo().name));
+                rows.append(ToQt(g->GetName()) + ": " + members.join(", "));
+            }
+            return rows;
+        },
+        [this]() { return AddGroupForm(this, *campaign); },
+        [this](int row) { campaign->RemoveGroup(*campaign->GetGroups()[row]); },
+        [this](int row) { GroupDetailsForm(this, *campaign, *campaign->GetGroups()[row]); });
+
+    ListTab* quests = addTab("Quests", "The quests in your campaign. NPCs give them to the players. You choose the main quest in The story.",
         [this]()
         {
             QStringList rows;
@@ -219,17 +287,21 @@ void CampaignBuilderPage::AddListTabs()
         [this](int row) { campaign->RemoveQuest(*campaign->GetQuests()[row]); },
         [this](int row) { QuestDetailsForm(this, *campaign, *campaign->GetQuests()[row]); });
 
-    addTab("Items", "The items in your campaign. Places and enemies can drop them, and new characters can start with them.",
+    quests->SetCards([this](int row) { return QuestCard(*campaign->GetQuests()[row], *campaign); });
+
+    ListTab* items = addTab("Treasure", "The items in your campaign. Places and enemies can drop them, and new characters can start with them.",
         [this]()
         {
             QStringList rows;
-            for (const std::unique_ptr<Item>& i : campaign->GetItems())
-                rows.append(ToQt(i->GetName() + " (" + ToString(i->GetType()) + ")"));
+            for (const Item* i : GetSortedItems(*campaign))
+                rows.append(ToQt(ToString(i->GetType()) + ": " + i->GetName()));
             return rows;
         },
         [this]() { return AddItemForm(this, *campaign); },
-        [this](int row) { campaign->RemoveItem(campaign->GetItems()[row]->GetID()); },
-        nullptr);
+        [this](int row) { campaign->RemoveItem(GetSortedItems(*campaign)[row]->GetID()); },
+        [this](int row) { ItemDetailsForm(this, *campaign, *GetSortedItems(*campaign)[row]); });
+    items->SetIcons([this](int row) { return IconFor(*GetSortedItems(*campaign)[row]); });
+    items->SetCards([this](int row) { return ItemCard(*GetSortedItems(*campaign)[row]); });
 }
 
 void CampaignBuilderPage::AddMaps(ListTab* biomes, ListTab* places)
@@ -240,30 +312,259 @@ void CampaignBuilderPage::AddMaps(ListTab* biomes, ListTab* places)
     connect(biomeMap, &MapView::BiomeClicked, biomes, &ListTab::Select);
     connect(biomeMap, &MapView::BiomeDrawn, this, [this](const std::vector<Coordinate>& outline)
     {
-        if (AddBiomeForm(this, *campaign, outline))
+        if (AddBiomeForm(this, *campaign, outline, false))
+            MapChanged();
+    });
+    connect(biomeMap, &MapView::SpaceFilled, this, [this](Coordinate position)
+    {
+        const std::vector<Coordinate> outline = FindEmptySpace(campaign->GetMap(), position);
+        if (!outline.empty() && AddBiomeForm(this, *campaign, outline, true))
             MapChanged();
     });
 
+    QPushButton* fill = new QPushButton("Fill tool");
+    fill->setCheckable(true);
+    connect(fill, &QPushButton::toggled, biomeMap, &MapView::SetFilling);
+    biomes->AddButton(fill);
+    QPushButton* random = new QPushButton("Random biomes");
+    connect(random, &QPushButton::clicked, this, [this]()
+    {
+        if (GenerateBiomesForm(this, *campaign))
+            MapChanged();
+    });
+    biomes->AddButton(random);
+
+    QPushButton* uploadWorldMap = new QPushButton("Upload map");
+    standardWorldMap = new QPushButton("Standard map");
+    connect(uploadWorldMap, &QPushButton::clicked, this, [this]()
+    {
+        const QString image = UploadPicture(this);
+        if (!image.isEmpty())
+            SetMapImage(image.toStdString(), nullptr);
+    });
+    connect(standardWorldMap, &QPushButton::clicked, this, [this]() { SetMapImage("", nullptr); });
+    biomes->AddButton(uploadWorldMap);
+    biomes->AddButton(standardWorldMap);
+
     placeMap = new MapView(MapView::Mode::PLACE_POIS);
     places->AddBeside(placeMap);
-    connect(places, &ListTab::Selected, placeMap, &MapView::SetSelected);
-    connect(placeMap, &MapView::PlaceClicked, places, &ListTab::Select);
-    connect(placeMap, &MapView::SpotClicked, this, [this](Coordinate position)
+    connect(places, &ListTab::Selected, this, &CampaignBuilderPage::SelectedPlaceChanged);
+    connect(placeMap, &MapView::PlaceClicked, this, [this, places](int row)
     {
-        if (AddPoiForm(this, *campaign, position))
-            MapChanged();
+        if (startButton->isChecked())
+            SetStart(campaign->GetMap().GetPois()[row]->GetCoordinates());
+        else
+            places->Select(PlaceRow(row));
+    });
+    connect(placeMap, &MapView::PlaceDoubleClicked, this, [this]() { insideButton->click(); });
+
+    startButton = new QPushButton("Set start");
+    startButton->setCheckable(true);
+    startButton->setToolTip("Click this, and then a place or any other spot on the map. The banner shows where the players start.");
+    places->AddButton(startButton);
+
+    insideButton = new QPushButton("Go inside");
+    outsideButton = new QPushButton("Go back");
+    connect(insideButton, &QPushButton::clicked, this, [this, places]()
+    {
+        if (places->GetSelected() < 0)
+        {
+            ShowError(this, "Select a place first.");
+            return;
+        }
+        POI* place = GetSortedPlaces(*campaign)[places->GetSelected()];
+        if (place->GetKind() != POIKind::ENEMIES)   // they have no inside
+            ShowPlaceMap(place);
+    });
+    connect(outsideButton, &QPushButton::clicked, this, [this, places]()
+    {
+        const POI* left = openPlace;
+        ShowPlaceMap(nullptr);
+        const std::vector<POI*> sorted = GetSortedPlaces(*campaign);
+        const int row = static_cast<int>(std::find(sorted.begin(), sorted.end(), left) - sorted.begin());
+        places->Select(row);
+        SelectedPlaceChanged(row);   // it can already be selected, then the list doesn't tell it again
+    });
+    places->AddButton(insideButton);
+    places->AddButton(outsideButton);
+
+    QPushButton* uploadPlaceMap = new QPushButton("Upload map");
+    standardPlaceMap = new QPushButton("Standard map");
+    connect(uploadPlaceMap, &QPushButton::clicked, this, [this]()
+    {
+        const QString image = UploadPicture(this);
+        if (!image.isEmpty())
+            SetMapImage(image.toStdString(), openPlace);
+    });
+    connect(standardPlaceMap, &QPushButton::clicked, this, [this]() { SetMapImage("", openPlace); });
+    places->AddButton(uploadPlaceMap);
+    places->AddButton(standardPlaceMap);
+
+    connect(placeMap, &MapView::SpotClicked, this, [this, places](Coordinate position)
+    {
+        if (startButton->isChecked())
+        {
+            SetStart(position);   // in the wild
+            return;
+        }
+        if (!AddPoiForm(this, *campaign, position, openPlace))
+            return;
+        MapChanged();
+        places->Select(PlaceRow(static_cast<int>(campaign->GetMap().GetPois().size()) - 1));   // the new one is last
     });
     connect(placeMap, &MapView::PlaceMoved, this, [this](int row, Coordinate position)
     {
         const Biome* biome = campaign->GetMap().GetBiomeAt(position);
-        if (biome == nullptr)
+        if (openPlace == nullptr && biome == nullptr)
         {
             ShowError(this, "A place has to lie inside a biome.");
             return;
         }
-        campaign->GetMap().GetPois()[row]->MoveTo(position, biome);
+        POI& place = *campaign->GetMap().GetPois()[row];
+        const bool isStart = campaign->HasPartyPosition() && campaign->GetPartyPlace() == &place;
+        place.MoveTo(position, openPlace == nullptr ? biome : nullptr);
+        if (isStart)
+            campaign->SetPartyPosition(position);   // the players still start in this place
         MapChanged();
     });
+}
+
+void CampaignBuilderPage::AddRoadsTab(ListTab* roads)
+{
+    roadMap = new MapView(MapView::Mode::DRAW_ROADS);
+    roads->AddBeside(roadMap);
+    connect(roads, &ListTab::Selected, roadMap, &MapView::SetSelected);
+
+    QPushButton* mainRoad = new QPushButton("Main road");
+    QPushButton* dirtPath = new QPushButton("Dirt path");
+    QButtonGroup* kinds = new QButtonGroup(roads);   // one of them is always on
+    for (QPushButton* button : {mainRoad, dirtPath})
+    {
+        button->setCheckable(true);
+        kinds->addButton(button);
+        roads->AddButton(button);
+    }
+    mainRoad->setChecked(true);
+    connect(roadMap, &MapView::RoadDrawn, this, [this, mainRoad](const std::vector<Coordinate>& points)
+    {
+        AddRoad(points, mainRoad->isChecked() ? Way::MAIN_ROAD : Way::DIRT_PATH);
+        MapChanged();
+    });
+}
+
+void CampaignBuilderPage::AddRoad(std::vector<Coordinate> points, Way way)
+{
+    // A road that ends close to a place or to another road is connected to it
+    for (Coordinate* end : {&points.front(), &points.back()})
+    {
+        double nearest = 30;
+        const Coordinate drawn = *end;
+        auto connectTo = [&](Coordinate c)
+        {
+            if (Distance(c, drawn) < nearest)
+            {
+                nearest = Distance(c, drawn);
+                *end = c;
+            }
+        };
+        for (const Road& road : campaign->GetMap().GetRoads())
+        {
+            for (const Coordinate c : road.points)
+                connectTo(c);
+        }
+        nearest = std::max(nearest, 25.0);   // a place is more important than a road
+        for (const POI* p : campaign->GetMap().GetPlacesInside(nullptr))
+            connectTo(p->GetCoordinates());
+    }
+    campaign->GetMap().AddRoad({way, points});
+}
+
+QString CampaignBuilderPage::NearestPlace(Coordinate position) const
+{
+    for (const POI* p : campaign->GetMap().GetPlacesInside(nullptr))
+    {
+        if (Distance(p->GetCoordinates(), position) < 5)
+            return ToQt(p->GetName());
+    }
+    return "the wild";
+}
+
+void CampaignBuilderPage::SetStart(Coordinate position)
+{
+    campaign->SetPartyPosition(position);
+    startButton->setChecked(false);
+    MapChanged();
+}
+
+void CampaignBuilderPage::SelectedPlaceChanged(int row)
+{
+    POI* place = row < 0 ? nullptr : GetSortedPlaces(*campaign)[row];
+    if (place != nullptr && place != openPlace && place->GetParent() != openPlace)
+    {
+        // It lies on another map, so show that one
+        for (const std::unique_ptr<POI>& p : campaign->GetMap().GetPois())
+        {
+            if (p.get() == place->GetParent())
+                ShowPlaceMap(p.get());
+        }
+        if (place->GetParent() == nullptr)
+            ShowPlaceMap(nullptr);
+    }
+
+    placeMap->SetSelected(-1);
+    const std::vector<std::unique_ptr<POI>>& all = campaign->GetMap().GetPois();
+    for (int i = 0; i < static_cast<int>(all.size()); i++)
+    {
+        if (all[i].get() == place)
+            placeMap->SetSelected(i);
+    }
+}
+
+void CampaignBuilderPage::ShowPlaceMap(POI* place)
+{
+    openPlace = place;
+    placeMap->OpenPlace(place);
+    ShowMapButtons();
+}
+
+void CampaignBuilderPage::SetMapImage(const std::string& image, POI* place)
+{
+    if (place != nullptr)
+        place->SetMapImage(image);
+    else
+        campaign->GetMap().SetMapImage(image);
+    MapChanged();
+}
+
+void CampaignBuilderPage::ShowMapButtons()
+{
+    outsideButton->setVisible(openPlace != nullptr);
+    startButton->setVisible(openPlace == nullptr);   // the players start on the map of the world
+    if (openPlace != nullptr)
+        startButton->setChecked(false);
+    standardWorldMap->setVisible(!campaign->GetMap().GetMapImage().empty());
+    standardPlaceMap->setVisible(
+        !(openPlace != nullptr ? openPlace->GetMapImage() : campaign->GetMap().GetMapImage()).empty());
+}
+
+int CampaignBuilderPage::PlaceRow(int mapRow) const
+{
+    const std::vector<POI*> sorted = GetSortedPlaces(*campaign);
+    const POI* place = campaign->GetMap().GetPois()[mapRow].get();
+    return static_cast<int>(std::find(sorted.begin(), sorted.end(), place) - sorted.begin());
+}
+
+void CampaignBuilderPage::ChooseVideo()
+{
+    const QString file = QFileDialog::getOpenFileName(this, "Choose a video", "", "Videos (*.mp4 *.mov *.avi *.mkv *.webm *.wmv)");
+    if (file.isEmpty())
+        return;
+
+    const QString copy = CopyToUploads(file);
+    if (copy.isEmpty())
+        ShowError(this, "The video could not be copied to assets/uploads.");
+    else
+        videoField->setText(copy);
 }
 
 void CampaignBuilderPage::MapChanged()
@@ -283,10 +584,20 @@ void CampaignBuilderPage::ShowStep()
 
 void CampaignBuilderPage::RefreshTabs()
 {
+    // The place that was open can be removed
+    const std::vector<POI*> places = GetSortedPlaces(*campaign);
+    if (std::find(places.begin(), places.end(), openPlace) == places.end())
+        ShowPlaceMap(nullptr);
+
     for (ListTab* tab : listTabs)
         tab->Refresh();
     biomeMap->update();
-    placeMap->update();
+    roadMap->update();
+    if (campaign->HasPartyPosition() || !campaign->GetMap().GetPois().empty())
+        placeMap->SetParty(campaign->GetPartyPosition());
+    else
+        placeMap->SetParty(std::nullopt);
+    ShowMapButtons();
     ShowMainQuest();
     ShowStartingItems();
 }
@@ -316,11 +627,16 @@ void CampaignBuilderPage::ShowCampaign()
 {
     nameField->setText(ToQt(campaign->GetName()));
     descriptionField->setPlainText(ToQt(campaign->GetDescription()));
+    prologueField->setPlainText(ToQt(campaign->GetPrologue()));
+    videoField->setText(ToQt(campaign->GetPrologueVideo()));
     minPlayersField->setValue(campaign->GetMinPlayers());
+    goldField->setValue(campaign->GetGold());
     maxPlayersField->setValue(campaign->GetMaxPlayers());
     statMethodField->setCurrentIndex(static_cast<int>(campaign->GetStatMethod()));
     biomeMap->SetMap(&campaign->GetMap());
     placeMap->SetMap(&campaign->GetMap());
+    roadMap->SetMap(&campaign->GetMap());
+    ShowPlaceMap(nullptr);
     RefreshTabs();
 
     tabs->setCurrentIndex(0);
@@ -347,10 +663,11 @@ void CampaignBuilderPage::ShowStartingItems()
 
     startingItems->blockSignals(true);   // filling the list isn't the same as ticking
     startingItems->clear();
-    for (const std::unique_ptr<Item>& i : campaign->GetItems())
+    for (const Item* i : GetSortedItems(*campaign))
     {
         const bool isChosen = std::find(chosen.begin(), chosen.end(), i->GetID()) != chosen.end();
-        QListWidgetItem* row = new QListWidgetItem(ToQt(i->GetName()), startingItems);
+        QListWidgetItem* row = new QListWidgetItem(IconFor(*i), ToQt(i->GetName()), startingItems);
+        row->setData(Qt::UserRole, i->GetID());
         row->setCheckState(isChosen ? Qt::Checked : Qt::Unchecked);
     }
     startingItems->blockSignals(false);
@@ -362,6 +679,13 @@ void CampaignBuilderPage::Save()
     if (name.isEmpty())
     {
         ShowError(this, "Give the campaign a name first.");
+        return;
+    }
+
+    const QString video = videoField->text().trimmed();
+    if (!video.isEmpty() && !video.startsWith("uploads/") && !video.startsWith("https://") && !video.startsWith("http://"))
+    {
+        ShowError(this, "The prologue video has to be a link that starts with https://, or an uploaded video.");
         return;
     }
 
@@ -381,6 +705,8 @@ void CampaignBuilderPage::Save()
     {
         campaign->SetName(name.toStdString());
         campaign->SetDescription(descriptionField->toPlainText().toStdString());
+        campaign->SetPrologue(prologueField->toPlainText().toStdString());
+        campaign->SetPrologueVideo(video.toStdString());
         campaign->SetPlayerLimits(minPlayersField->value(), maxPlayersField->value());
         campaign->SetStatMethod(PickedEnum<StatMethod>(statMethodField));
     }
