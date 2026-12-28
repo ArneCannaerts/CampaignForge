@@ -64,6 +64,13 @@ build\dnd.exe
 
 Don't move or delete the project folder after building: the program reads and writes its campaigns in `saves/` inside that folder.
 
+## Running the tests
+
+The unit tests check the game rules (dice, drop chances, inventory, routes and saving) with Qt Test. They are in `tests/tst_dnd.cpp`.
+
+* **Qt Creator:** build the project, then choose **Tools > Tests > Run All Tests**.
+* **Command line:** after building, run `ctest --test-dir build --output-on-failure` in the same Qt terminal.
+
 ## Class diagram
 
 The UML class diagram shows the core of the project: characters, items, rules, combat, the world and the campaign. It was made as the design for these classes, so the newest classes and the screens are not in it yet.

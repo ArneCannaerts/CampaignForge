@@ -175,6 +175,27 @@ target_link_libraries(dnd
         Qt::Widgets
 )
 
+# Unit tests (vereiste 53): the game rules without the screens
+enable_testing()
+find_package(Qt6 REQUIRED COMPONENTS Test)
+file(GLOB_RECURSE GAME_SOURCES CONFIGURE_DEPENDS
+    src/campaign/*.cpp src/campaign/*.h
+    src/character/*.cpp src/character/*.h
+    src/combat/*.cpp src/combat/*.h
+    src/content/*.cpp src/content/*.h
+    src/effect/*.cpp src/effect/*.h
+    src/inventory/*.cpp src/inventory/*.h
+    src/mechanics/*.cpp src/mechanics/*.h
+    src/persistence/*.cpp src/persistence/*.h
+    src/world/*.cpp src/world/*.h
+)
+qt_add_executable(dnd_tests tests/tst_dnd.cpp ${GAME_SOURCES})
+set_target_properties(dnd_tests PROPERTIES WIN32_EXECUTABLE FALSE MACOSX_BUNDLE FALSE)
+target_include_directories(dnd_tests PRIVATE src third_party)
+target_compile_definitions(dnd_tests PRIVATE PROJECT_FOLDER="${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(dnd_tests PRIVATE Qt::Core Qt::Test)
+add_test(NAME dnd_tests COMMAND dnd_tests)
+
 # Installation
 include(GNUInstallDirs)
 
