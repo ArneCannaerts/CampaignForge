@@ -18,7 +18,7 @@ CampaignForge is a C++/Qt desktop application for creating and playing tabletop 
 | *The Bell of Mirefield* | 2 to 4 | A short adventure for one evening |
 | *The Drowned Crown* | 2 to 6 | A long story in six chapters, with 91 places on the world map, cities and dungeons with their own maps, 33 quests and 29 puzzles |
 
-*The Drowned Crown* is purely a showcase: it is there to show what is possible with the campaign builder. Open it with **Edit campaign** to see how everything in it is set up.
+*The Drowned Crown* is mostly a showcase but fully playable if you don't want to create your own just yet: it is there to show what is possible with the campaign builder. Open it with **Edit campaign** to see how everything in it is set up.
 
 Eight ready-made characters are waiting under **Import character**, so you can start right away. Enemies get more or less health depending on the number of players.
 
