@@ -1,7 +1,9 @@
 #ifndef DICE_H
 #define DICE_H
 
-enum class DiceTypes
+// Vereiste 37: useful unsigned chars or memory-efficient types
+// De hoogste dobbelsteen is 100, dus de enum past in een byte in plaats van in een int.
+enum class DiceTypes : unsigned char
 {
     D4 = 4,
     D6 = 6,

@@ -36,7 +36,9 @@ public:
 private:
     EquipmentCategory category = EquipmentCategory::OTHER;
     EquipmentSlot slot = EquipmentSlot::NONE;
-    int requiredHands = 0;
+    // Vereiste 37: useful unsigned chars or memory-efficient types
+    // Altijd 0, 1 of 2 (SetRequiredHands() controleert dat), dus een byte is genoeg.
+    unsigned char requiredHands = 0;
 };
 
 #endif // EQUIPMENT_H

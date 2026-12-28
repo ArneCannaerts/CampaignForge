@@ -41,7 +41,7 @@ void Equipment::SetRequiredHands(int amount)
     if (amount < 0 || amount > 2)
         throw std::invalid_argument("Required hands must be 0, 1 or 2");
 
-    requiredHands = amount;
+    requiredHands = static_cast<unsigned char>(amount);
 }
 
 // Type

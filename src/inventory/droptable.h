@@ -8,7 +8,9 @@
 struct ItemDrop
 {
     ItemID item = 0;    // an item in the campaign's item list
-    int chance = 100;   // percent, 1 to 100
+    // Vereiste 37: useful unsigned chars or memory-efficient types
+    // Een kans is 1 tot 100 procent (Add() controleert dat), dus een byte is genoeg.
+    unsigned char chance = 100;
 };
 
 // The items an enemy or a place can drop. It only knows the item IDs, the campaign owns the items.

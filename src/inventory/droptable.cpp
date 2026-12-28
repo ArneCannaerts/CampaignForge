@@ -9,7 +9,7 @@ void DropTable::Add(ItemID item, int chance)
     if (Contains(item))
         throw std::invalid_argument("This item is already in the drops");
 
-    drops.push_back({item, chance});
+    drops.push_back({item, static_cast<unsigned char>(chance)});
 }
 
 bool DropTable::Contains(ItemID item) const
