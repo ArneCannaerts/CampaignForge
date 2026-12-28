@@ -1,5 +1,8 @@
 #include "campaign/quest.h"
 
+#include <algorithm>
+#include <stdexcept>
+
 namespace cforge
 {
 
@@ -113,6 +116,51 @@ bool Quest::MustReturn() const
 void Quest::SetMustReturn(bool r)
 {
     mustReturn = r;
+}
+
+bool Quest::WaitsFor(const Quest& quest) const
+{
+    return std::any_of(after.begin(), after.end(), [&quest](const Quest* q) { return q == &quest || q->WaitsFor(quest); });
+}
+
+void Quest::SetAfter(const std::vector<const Quest*>& quests)
+{
+    for (const Quest* q : quests)
+    {
+        if (q == this || q->WaitsFor(*this))
+            throw std::invalid_argument("\"" + q->GetTitle() + "\" already waits for \"" + title + "\", so they would wait for each other");
+    }
+    after = quests;
+}
+
+const std::vector<const Quest*>& Quest::GetAfter() const
+{
+    return after;
+}
+
+bool Quest::IsAvailable() const
+{
+    return std::all_of(after.begin(), after.end(), [](const Quest* q) { return q->GetStatus() == QuestStatus::COMPLETED; });
+}
+
+bool Quest::StartsByItself() const
+{
+    return startsByItself;
+}
+
+void Quest::SetStartsByItself(bool starts)
+{
+    startsByItself = starts;
+}
+
+const std::string& Quest::GetEnding() const
+{
+    return ending;
+}
+
+void Quest::SetEnding(const std::string& text)
+{
+    ending = text;
 }
 
 } // namespace cforge

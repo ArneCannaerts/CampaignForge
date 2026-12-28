@@ -593,6 +593,127 @@ bool AddPoiForm(QWidget* parent, Campaign& campaign, Coordinate position, const 
     return ok;
 }
 
+// One text on every line, without the empty lines
+static std::vector<std::string> ReadLines(const QPlainTextEdit* field)
+{
+    std::vector<std::string> lines;
+    for (const QString& line : field->toPlainText().split('\n'))
+    {
+        if (!line.trimmed().isEmpty())
+            lines.push_back(line.trimmed().toStdString());
+    }
+    return lines;
+}
+
+static QString ToLines(const std::vector<std::string>& texts)
+{
+    QStringList lines;
+    for (const std::string& text : texts)
+        lines.append(ToQt(text));
+    return lines.join("\n");
+}
+
+// The puzzle of a place. Only shows the fields that the chosen kind of puzzle needs.
+class PuzzleField : public QWidget
+{
+public:
+    explicit PuzzleField(const std::optional<Puzzle>& puzzle)
+    {
+        kind = new QComboBox;
+        kind->addItem("No puzzle");
+        for (int i = 0; i <= static_cast<int>(PuzzleKind::MOSAIC); i++)
+            kind->addItem(ToQt(ToString(static_cast<PuzzleKind>(i))));
+        story = MakeField("What the players see and read");
+        hint = MakeField("For who looks closely, may be empty");
+        answers = MakeField("");
+        pieces = MakeField("Everything they can choose, one on each line. A piece with the name of an icon, such as Skeleton, also shows it.");
+        size = MakeNumberField(2, 6, 3);
+        pictureButton = new QPushButton("Choose a picture");
+        pictureButton->setAutoDefault(false);
+        connect(pictureButton, &QPushButton::clicked, this, [this]()
+        {
+            const QString chosen = UploadPicture(this);
+            if (chosen.isEmpty())
+                return;
+            picture = chosen.toStdString();
+            pictureButton->setText(chosen);
+        });
+
+        if (puzzle)
+        {
+            kind->setCurrentIndex(static_cast<int>(puzzle->GetKind()) + 1);
+            story->setPlainText(ToQt(puzzle->GetStory()));
+            hint->setPlainText(ToQt(puzzle->GetHint()));
+            answers->setPlainText(ToLines(puzzle->GetAnswers()));
+            pieces->setPlainText(ToLines(puzzle->GetPieces()));
+            size->setValue(puzzle->GetSize());
+            picture = puzzle->GetPicture();
+            if (!picture.empty())
+                pictureButton->setText(ToQt(picture));
+        }
+
+        form = new QFormLayout(this);
+        form->addRow("Kind", kind);
+        form->addRow("Story", story);
+        form->addRow("Hint", hint);
+        form->addRow("Pieces", pieces);
+        form->addRow("Answer", answers);
+        form->addRow("On each side", size);
+        form->addRow("Picture", pictureButton);
+        connect(kind, &QComboBox::currentIndexChanged, this, &PuzzleField::ShowFields);
+        ShowFields();
+    }
+
+    std::optional<Puzzle> GetPuzzle() const
+    {
+        if (kind->currentIndex() == 0)
+            return std::nullopt;
+        Puzzle puzzle(static_cast<PuzzleKind>(kind->currentIndex() - 1));
+        puzzle.SetStory(story->toPlainText().trimmed().toStdString());
+        puzzle.SetHint(hint->toPlainText().trimmed().toStdString());
+        puzzle.SetAnswers(ReadLines(answers));
+        puzzle.SetPieces(ReadLines(pieces));
+        puzzle.SetSize(size->value());
+        puzzle.SetPicture(picture);
+        return puzzle;
+    }
+
+private:
+    static QPlainTextEdit* MakeField(const QString& help)
+    {
+        QPlainTextEdit* field = new QPlainTextEdit;
+        field->setPlaceholderText(help);
+        field->setFixedHeight(48);
+        field->setTabChangesFocus(true);
+        return field;
+    }
+
+    void ShowFields()
+    {
+        const bool any = kind->currentIndex() > 0;
+        const PuzzleKind now = static_cast<PuzzleKind>(kind->currentIndex() - 1);
+        const bool isGrid = now == PuzzleKind::LIGHTS || now == PuzzleKind::MOSAIC;
+        form->setRowVisible(story, any);
+        form->setRowVisible(hint, any);
+        form->setRowVisible(answers, any && !isGrid);
+        form->setRowVisible(pieces, any && !isGrid && now != PuzzleKind::RIDDLE);
+        form->setRowVisible(size, any && isGrid);
+        form->setRowVisible(pictureButton, any && now == PuzzleKind::MOSAIC);
+        answers->setPlaceholderText(now == PuzzleKind::RIDDLE ? "Every answer that is right, one on each line"
+                                                              : "The right pieces from first to last, one on each line");
+    }
+
+    QFormLayout* form = nullptr;
+    QComboBox* kind = nullptr;
+    QPlainTextEdit* story = nullptr;
+    QPlainTextEdit* hint = nullptr;
+    QPlainTextEdit* answers = nullptr;
+    QPlainTextEdit* pieces = nullptr;
+    QSpinBox* size = nullptr;
+    QPushButton* pictureButton = nullptr;
+    std::string picture;
+};
+
 void PoiDetailsForm(QWidget* parent, Campaign& campaign, POI& poi)
 {
     QFormLayout* form = new QFormLayout(new QWidget);
@@ -606,7 +727,7 @@ void PoiDetailsForm(QWidget* parent, Campaign& campaign, POI& poi)
     form->addRow("Description", description);
 
     // Hidden places. The list of quests or items only shows when it is needed.
-    QComboBox* hidden = MakeEnumBox(HiddenUntil::ITEM);
+    QComboBox* hidden = MakeEnumBox(HiddenUntil::TOLD);
     hidden->setCurrentIndex(static_cast<int>(poi.GetHiddenUntil()));
     if (poi.GetParent() != nullptr)
         hidden->setItemText(static_cast<int>(HiddenUntil::EXPLORED), "Hidden until they search " + ToQt(poi.GetParent()->GetName()));
@@ -622,6 +743,17 @@ void PoiDetailsForm(QWidget* parent, Campaign& campaign, POI& poi)
     for (const Item* item : GetSortedItems(campaign))
         addRevealItem(*item);
     revealItem->setCurrentIndex(std::max(0, revealItem->findData(poi.GetRevealItem())));
+    QComboBox* revealPlace = new QComboBox;
+    std::vector<const POI*> puzzlePlaces;
+    for (const POI* p : GetSortedPlaces(campaign))
+    {
+        if (!p->GetPuzzle() || p == &poi)
+            continue;
+        puzzlePlaces.push_back(p);
+        revealPlace->addItem(ToQt(p->GetName()));
+        if (p == poi.GetRevealPlace())
+            revealPlace->setCurrentIndex(revealPlace->count() - 1);
+    }
     QWidget* itemRow = new QWidget;
     QHBoxLayout* itemLayout = new QHBoxLayout(itemRow);
     itemLayout->setContentsMargins(0, 0, 0, 0);
@@ -633,10 +765,12 @@ void PoiDetailsForm(QWidget* parent, Campaign& campaign, POI& poi)
     form->addRow("On the map", hidden);
     form->addRow("Which quest", revealQuest);
     form->addRow("Which item", itemRow);
+    form->addRow("The puzzle in", revealPlace);
     auto showReveal = [=]()
     {
         form->setRowVisible(revealQuest, hidden->currentIndex() == static_cast<int>(HiddenUntil::QUEST));
         form->setRowVisible(itemRow, hidden->currentIndex() == static_cast<int>(HiddenUntil::ITEM));
+        form->setRowVisible(revealPlace, hidden->currentIndex() == static_cast<int>(HiddenUntil::PUZZLE));
     };
     QObject::connect(hidden, &QComboBox::currentIndexChanged, form, showReveal);
     showReveal();
@@ -727,11 +861,14 @@ void PoiDetailsForm(QWidget* parent, Campaign& campaign, POI& poi)
     inside->addTab(enemies, "Enemies");
     inside->addTab(groups, "Enemy groups");
     inside->addTab(drops, "Items to find");
+    PuzzleField* puzzle = new PuzzleField(poi.GetPuzzle());
+    inside->addTab(puzzle, "Puzzle");
     form->addRow(inside);
 
     RunForm(parent, "Details of " + ToQt(poi.GetName()), form, [&]()
     {
         poi.SetName(ReadName(name));
+        poi.SetPuzzle(puzzle->GetPuzzle());
 
         // Ask again, because new ones may have been made from this form
         const std::vector<Character*> allNpcs = GetCharacters(campaign, false);
@@ -765,6 +902,7 @@ void PoiDetailsForm(QWidget* parent, Campaign& campaign, POI& poi)
         {
         case HiddenUntil::VISIBLE: poi.Reveal(); break;
         case HiddenUntil::EXPLORED: poi.HideUntilExplored(); break;
+        case HiddenUntil::TOLD: poi.HideUntilTold(); break;
         case HiddenUntil::QUEST:
             if (revealQuest->currentIndex() < 0)
                 throw std::invalid_argument("There are no quests yet. Make one on the tab Quests first.");
@@ -774,6 +912,11 @@ void PoiDetailsForm(QWidget* parent, Campaign& campaign, POI& poi)
             if (revealItem->currentIndex() < 0)
                 throw std::invalid_argument("Pick an item, or make a map with the button");
             poi.HideUntilItem(revealItem->currentData().toInt());
+            break;
+        case HiddenUntil::PUZZLE:
+            if (revealPlace->currentIndex() < 0)
+                throw std::invalid_argument("There is no other place with a puzzle yet. Give one a puzzle first.");
+            poi.HideUntilPuzzle(*puzzlePlaces[revealPlace->currentIndex()]);
             break;
         }
 
@@ -860,6 +1003,95 @@ bool AddNpcForm(QWidget* parent, Campaign& campaign)
     return ok;
 }
 
+// What the players can ask an NPC: a list with buttons to add, change and remove a question
+class TopicsField : public QWidget
+{
+public:
+    TopicsField(const Campaign& campaign, const std::vector<Topic>& current)
+        : campaign(campaign), topics(current)
+    {
+        list = new QListWidget;
+        list->setMaximumHeight(110);
+        QPushButton* add = new QPushButton("New question");
+        QPushButton* change = new QPushButton("Change");
+        QPushButton* remove = new QPushButton("Remove");
+        QHBoxLayout* buttons = new QHBoxLayout;
+        for (QPushButton* button : {add, change, remove})
+        {
+            button->setAutoDefault(false);
+            buttons->addWidget(button);
+        }
+        connect(add, &QPushButton::clicked, this, [this]()
+        {
+            Topic topic;
+            if (Edit(topic))
+                topics.push_back(topic);
+            Show();
+        });
+        connect(change, &QPushButton::clicked, this, [this]()
+        {
+            if (list->currentRow() >= 0)
+                Edit(topics[list->currentRow()]);
+            Show();
+        });
+        connect(remove, &QPushButton::clicked, this, [this]()
+        {
+            if (list->currentRow() >= 0)
+                topics.erase(topics.begin() + list->currentRow());
+            Show();
+        });
+        QVBoxLayout* layout = new QVBoxLayout(this);
+        layout->addWidget(list);
+        layout->addLayout(buttons);
+        Show();
+    }
+
+    const std::vector<Topic>& GetTopics() const
+    {
+        return topics;
+    }
+
+private:
+    bool Edit(Topic& topic)
+    {
+        QLineEdit* question = new QLineEdit(ToQt(topic.question));
+        question->setPlaceholderText("Such as: What happened to the old mill?");
+        QPlainTextEdit* answer = new QPlainTextEdit(ToQt(topic.answer));
+        QComboBox* place = new QComboBox;
+        place->addItem("Nothing");
+        const std::vector<POI*> places = GetSortedPlaces(campaign);
+        for (const POI* p : places)
+        {
+            place->addItem(IconFor(*p), ToQt(p->GetName()));
+            if (p == topic.place)
+                place->setCurrentIndex(place->count() - 1);
+        }
+        QFormLayout* form = new QFormLayout(new QWidget);
+        form->addRow("Question", question);
+        form->addRow("Answer", answer);
+        form->addRow("Shows on the map", place);
+        return RunForm(this, "Something to ask about", form, [&]()
+        {
+            const Topic filled{question->text().trimmed().toStdString(), answer->toPlainText().trimmed().toStdString(),
+                               place->currentIndex() > 0 ? places[place->currentIndex() - 1] : nullptr};
+            if (filled.question.empty() || filled.answer.empty())
+                throw std::invalid_argument("Fill in a question and an answer first");
+            topic = filled;
+        });
+    }
+
+    void Show()
+    {
+        list->clear();
+        for (const Topic& topic : topics)
+            list->addItem(ToQt(topic.question));
+    }
+
+    const Campaign& campaign;
+    std::vector<Topic> topics;
+    QListWidget* list = nullptr;
+};
+
 void NpcDetailsForm(QWidget* parent, Campaign& campaign, NPC& npc)
 {
     const std::vector<std::unique_ptr<Quest>>& all = campaign.GetQuests();
@@ -900,13 +1132,18 @@ void NpcDetailsForm(QWidget* parent, Campaign& campaign, NPC& npc)
     greeting->setPlaceholderText("What they say when the players start talking");
     greeting->setFixedHeight(80);
     form->addRow("Greeting", greeting);
-    form->addRow("Gives quests", quests);
+    TopicsField* topics = new TopicsField(campaign, npc.GetTopics());
+    QTabWidget* tabs = new QTabWidget;
+    tabs->addTab(quests, "Gives quests");
+    tabs->addTab(topics, "Questions for them");
+    form->addRow(tabs);
 
     RunForm(parent, "Details of " + ToQt(npc.GetInfo().name), form, [&]()
     {
         npc.SetName(ReadName(name));
         npc.SetIcon(icon->GetIconName());
         npc.SetGreeting(greeting->toPlainText().trimmed().toStdString());
+        npc.SetTopics(topics->GetTopics());
         npc.SetAge(age->value());
         npc.SetMaxHealth(health->value());
         npc.SetHealth(health->value());
@@ -1437,6 +1674,25 @@ static bool QuestForm(QWidget* parent, Campaign& campaign, Quest* quest)
     for (const POI* p : places)
         place->addItem(IconFor(*p), ToQt(p->GetName()));
     QCheckBox* mustReturn = new QCheckBox("Return to who gave the quest");
+    QPlainTextEdit* ending = new QPlainTextEdit;
+    ending->setPlaceholderText("What the players read when they completed it, may be empty");
+    description->setMaximumHeight(100);
+    ending->setMaximumHeight(70);
+
+    // The quests that have to be completed first
+    std::vector<Quest*> others;
+    QListWidget* after = new QListWidget;
+    after->setMaximumHeight(100);
+    for (const std::unique_ptr<Quest>& q : campaign.GetQuests())
+    {
+        if (q.get() == quest)
+            continue;
+        others.push_back(q.get());
+        QListWidgetItem* row = new QListWidgetItem(ToQt(q->GetTitle()), after);
+        const bool isFirst = quest != nullptr && std::find(quest->GetAfter().begin(), quest->GetAfter().end(), q.get()) != quest->GetAfter().end();
+        row->setCheckState(isFirst ? Qt::Checked : Qt::Unchecked);
+    }
+    QCheckBox* startsByItself = new QCheckBox("Starts by itself, nobody has to give it");
 
     if (quest != nullptr)
     {
@@ -1444,6 +1700,8 @@ static bool QuestForm(QWidget* parent, Campaign& campaign, Quest* quest)
         description->setPlainText(ToQt(quest->GetDescription()));
         goal->setCurrentIndex(static_cast<int>(quest->GetGoal()));
         mustReturn->setChecked(quest->MustReturn());
+        startsByItself->setChecked(quest->StartsByItself());
+        ending->setPlainText(ToQt(quest->GetEnding()));
         for (std::size_t i = 0; i < groups.size(); i++)
         {
             if (groups[i].get() == quest->GetTargetGroup())
@@ -1474,6 +1732,10 @@ static bool QuestForm(QWidget* parent, Campaign& campaign, Quest* quest)
     form->addRow("Item to obtain", item);
     form->addRow("Place to search", place);
     form->addRow("", mustReturn);
+    form->addRow("Text at the end", ending);
+    form->addRow("Only after", after);
+    form->addRow("", startsByItself);
+    form->setRowVisible(after, !others.empty());
 
     auto showGoal = [&]()
     {
@@ -1489,6 +1751,14 @@ static bool QuestForm(QWidget* parent, Campaign& campaign, Quest* quest)
     return RunForm(parent, quest == nullptr ? "Add quest" : "Details of the quest", form, [&]()
     {
         const std::string text = ReadName(title);
+        std::vector<const Quest*> first;
+        for (std::size_t i = 0; i < others.size(); i++)
+        {
+            if (after->item(static_cast<int>(i))->checkState() == Qt::Checked)
+                first.push_back(others[i]);
+        }
+        if (quest != nullptr)   // before anything changes, because this can refuse it
+            quest->SetAfter(first);
         const QuestGoal picked = PickedEnum<QuestGoal>(goal);
         if (picked == QuestGoal::DEFEAT && target->count() == 0)
             throw std::invalid_argument("There is nobody to defeat yet. Make an enemy or a group first.");
@@ -1499,8 +1769,11 @@ static bool QuestForm(QWidget* parent, Campaign& campaign, Quest* quest)
 
         Quest& q = quest != nullptr ? *quest : campaign.AddQuest(std::make_unique<Quest>(text));
         q.SetTitle(text);
+        q.SetAfter(first);
         q.SetDescription(description->toPlainText().toStdString());
         q.SetMustReturn(picked != QuestGoal::PLAYERS_DECIDE && mustReturn->isChecked());
+        q.SetStartsByItself(startsByItself->isChecked());
+        q.SetEnding(ending->toPlainText().trimmed().toStdString());
         switch (picked)
         {
         case QuestGoal::PLAYERS_DECIDE:

@@ -1,0 +1,94 @@
+{
+    "age": 27,
+    "backstory": "Her great-great-grandfather was a famous astronomer who went north and never wrote home. Seraphine has all of his books, and in the last one a page is missing. She has already set fire to two libraries while she was looking for it. Both times it was an accident.",
+    "class": "Wizard",
+    "health": 7,
+    "icon": "",
+    "inspiration": false,
+    "inventory": {
+        "items": [
+            {
+                "canDualWield": false,
+                "category": "Magic",
+                "damage": {
+                    "bonus": 0,
+                    "count": 1,
+                    "die": 10
+                },
+                "damageType": "Fire",
+                "description": "",
+                "icon": "",
+                "id": 1,
+                "name": "Fire wand",
+                "range": 120,
+                "twoHands": false,
+                "type": "Weapon",
+                "value": 100.0,
+                "weight": 1.0
+            },
+            {
+                "canDualWield": true,
+                "category": "Melee",
+                "damage": {
+                    "bonus": 0,
+                    "count": 1,
+                    "die": 4
+                },
+                "damageType": "Piercing",
+                "description": "",
+                "icon": "",
+                "id": 2,
+                "name": "Dagger",
+                "range": 5,
+                "twoHands": false,
+                "type": "Weapon",
+                "value": 2.0,
+                "weight": 1.0
+            },
+            {
+                "description": "",
+                "duration": 0,
+                "effects": [
+                    {
+                        "dice": {
+                            "bonus": 2,
+                            "count": 2,
+                            "die": 4
+                        },
+                        "kind": "Heal"
+                    }
+                ],
+                "icon": "",
+                "id": 3,
+                "name": "Potion of healing",
+                "type": "Consumable",
+                "uses": 1,
+                "value": 50.0,
+                "weight": 0.5
+            }
+        ],
+        "maxWeight": 0.0
+    },
+    "level": 1,
+    "loadout": {
+        "armor": {},
+        "equipment": {},
+        "weapons": [
+            1
+        ]
+    },
+    "locked": false,
+    "maxHealth": 7,
+    "name": "Seraphine Vey",
+    "race": "Tiefling",
+    "stats": {
+        "Charisma": 10,
+        "Constitution": 13,
+        "Dexterity": 14,
+        "Intelligence": 15,
+        "Strength": 8,
+        "Wisdom": 12
+    },
+    "usedAbilities": {},
+    "xp": 0
+}

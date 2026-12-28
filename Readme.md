@@ -10,7 +10,7 @@ CampaignForge is a C++/Qt desktop application for creating and playing tabletop 
 - **Fight:** turn-based combat with dice, class abilities, conditions and death saves.
 - **Save and continue:** a campaign is saved after every action.
 
-The campaign *The Bell of Mirefield* is included, so you can play right away.
+Two campaigns are included: *The Bell of Mirefield* for one evening, and *The Drowned Crown*, a long story in a big world with cities, dungeons, puzzles and hidden places. Eight ready-made characters are waiting under "Import character".
 
 ## Requirements
 
@@ -23,9 +23,9 @@ Every link goes to the comment in the code that explains how the requirement is 
 | 3 | useful and correct encapsulation (explain why) | [character.cpp:229](src/character/character.cpp#L229), [character.h:139](src/character/character.h#L139), [loadout.h:47](src/character/loadout.h#L47), [item.cpp:66](src/inventory/item.cpp#L66), [item.h:107](src/inventory/item.h#L107) |
 | 4 | useful and correct inheritance (explain why) | [weapon.h:33](src/inventory/weapon.h#L33), [dnd5eruleset.h:12](src/mechanics/ruleset/dnd5eruleset.h#L12), [cforgestorage.h:12](src/persistence/cforgestorage.h#L12), [city.h:9](src/world/city.h#L9), [enemyspot.h:9](src/world/enemyspot.h#L9), [forest.h:9](src/world/forest.h#L9), [interior.h:35](src/world/interior.h#L35) |
 | 5 | useful and correct polymorphism (explain why) | [campaign.cpp:102](src/campaign/campaign.cpp#L102), [character.cpp:370](src/character/character.cpp#L370), [loadout.h:30](src/character/loadout.h#L30), [inventory.h:41](src/inventory/inventory.h#L41) |
-| 6 | useful and correct object composition (explain why) | [campaign.h:163](src/campaign/campaign.h#L163), [character.h:145](src/character/character.h#L145), [encounter.h:24](src/combat/encounter.h#L24), [inventory.h:45](src/inventory/inventory.h#L45), [biome.h:75](src/world/biome.h#L75) |
+| 6 | useful and correct object composition (explain why) | [campaign.h:165](src/campaign/campaign.h#L165), [character.h:145](src/character/character.h#L145), [encounter.h:24](src/combat/encounter.h#L24), [inventory.h:45](src/inventory/inventory.h#L45), [biome.h:75](src/world/biome.h#L75) |
 | 7 | useful and correct base class | [character.h:33](src/character/character.h#L33), [item.h:47](src/inventory/item.h#L47) |
-| 8 | useful and correct abstract base class | [item.h:87](src/inventory/item.h#L87), [ruleset.h:18](src/mechanics/ruleset/ruleset.h#L18), [campaignstorage.h:13](src/persistence/campaignstorage.h#L13), [biome.h:11](src/world/biome.h#L11), [poi.h:19](src/world/poi.h#L19) |
+| 8 | useful and correct abstract base class | [item.h:87](src/inventory/item.h#L87), [ruleset.h:18](src/mechanics/ruleset/ruleset.h#L18), [campaignstorage.h:13](src/persistence/campaignstorage.h#L13), [biome.h:11](src/world/biome.h#L11), [poi.h:21](src/world/poi.h#L21) |
 | 9 | useful and correct virtual function | [character.h:118](src/character/character.h#L118), [consumable.h:41](src/inventory/consumable.h#L41), [item.h:61](src/inventory/item.h#L61), [ruleset.cpp:17](src/mechanics/ruleset/ruleset.cpp#L17), [ruleset.h:57](src/mechanics/ruleset/ruleset.h#L57), [ruleset.h:65](src/mechanics/ruleset/ruleset.h#L65), [forest.h:20](src/world/forest.h#L20) |
 | 10 | no mistake in object-oriented programming | [inventory.cpp:78](src/inventory/inventory.cpp#L78), [item.h:55](src/inventory/item.h#L55), [ruleset.h:27](src/mechanics/ruleset/ruleset.h#L27), [campaignstorage.h:20](src/persistence/campaignstorage.h#L20), [biome.h:68](src/world/biome.h#L68) |
 | 11 | clean main (i.e. nothing in the main that should be in a class) | [main.cpp:10](src/main.cpp#L10) |
@@ -50,17 +50,17 @@ Every link goes to the comment in the code that explains how the requirement is 
 | 35 | useful friend function or class | [diceroll.h:33](src/mechanics/dice/diceroll.h#L33) |
 | 36 | everything in one or more self-made useful namespace(s) | [main.cpp:7](src/main.cpp#L7) |
 | 37 | 2 useful unsigned chars or other better usage of memory efficient type | [droptable.h:14](src/inventory/droptable.h#L14), [equipment.h:42](src/inventory/equipment.h#L42), [dice.h:7](src/mechanics/dice/dice.h#L7) |
-| 38 | at least 4 useful const references for variables | [encounter.cpp:258](src/combat/encounter.cpp#L258), [encounter.cpp:312](src/combat/encounter.cpp#L312), [cforgestorage.cpp:77](src/persistence/cforgestorage.cpp#L77), [cforgestorage.cpp:349](src/persistence/cforgestorage.cpp#L349) |
+| 38 | at least 4 useful const references for variables | [encounter.cpp:258](src/combat/encounter.cpp#L258), [encounter.cpp:312](src/combat/encounter.cpp#L312), [cforgestorage.cpp:77](src/persistence/cforgestorage.cpp#L77), [cforgestorage.cpp:355](src/persistence/cforgestorage.cpp#L355) |
 | 39 | at least 4 useful const references for functions | [campaign.h:51](src/campaign/campaign.h#L51), [campaign.h:55](src/campaign/campaign.h#L55), [inventory.h:20](src/inventory/inventory.h#L20), [cforgestorage.h:19](src/persistence/cforgestorage.h#L19) |
-| 40 | 2 useful and correct smart pointers | [campaign.h:167](src/campaign/campaign.h#L167), [inventory.h:51](src/inventory/inventory.h#L51) |
+| 40 | 2 useful and correct smart pointers | [campaign.h:169](src/campaign/campaign.h#L169), [inventory.h:51](src/inventory/inventory.h#L51) |
 | 41 | dynamic memory allocation (new) | [mainwindow.cpp:51](mainwindow.cpp#L51) |
 | 42 | dynamic memory removing (delete or kill children) | [mainwindow.cpp:118](mainwindow.cpp#L118) |
 | 43 | 2 useful (modern) call-by-references | [consumable.cpp:63](src/inventory/consumable.cpp#L63), [route.cpp:21](src/world/route.cpp#L21) |
 | 44 | useful string class usage (c++ functionality) | [diceroll.cpp:59](src/mechanics/dice/diceroll.cpp#L59) |
 | 45 | useful container class | [inventory.h:54](src/inventory/inventory.h#L54) |
 | 46 | useful usage of nullptr | [campaign.cpp:269](src/campaign/campaign.cpp#L269) |
-| 47 | useful usage of (modern) file-I/O | [cforgestorage.cpp:704](src/persistence/cforgestorage.cpp#L704) |
-| 48 | useful exception handling | [cforgestorage.cpp:1349](src/persistence/cforgestorage.cpp#L1349) |
+| 47 | useful usage of (modern) file-I/O | [cforgestorage.cpp:730](src/persistence/cforgestorage.cpp#L730) |
+| 48 | useful exception handling | [cforgestorage.cpp:1420](src/persistence/cforgestorage.cpp#L1420) |
 | 49 | useful usage of a lambda function | [loadout.cpp:105](src/character/loadout.cpp#L105) |
 | 51 | useful Qt class (self made) | [panel.h:13](src/ui/panel.h#L13) |
 | 52 | useful usage of signals/slots | [mainwindow.cpp:98](mainwindow.cpp#L98) |

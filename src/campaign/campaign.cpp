@@ -324,6 +324,12 @@ void Campaign::RemoveQuest(const Quest& q)
         if (p->GetRevealQuest() == &q)
             throw std::logic_error(p->GetName() + " is hidden until the players get this quest");
     }
+    for (const std::unique_ptr<Quest>& other : quests)
+    {
+        const std::vector<const Quest*>& after = other->GetAfter();
+        if (std::find(after.begin(), after.end(), &q) != after.end())
+            throw std::logic_error("The quest " + other->GetTitle() + " comes after this one");
+    }
     quests.erase(std::remove_if(quests.begin(), quests.end(),
                                 [&q](const std::unique_ptr<Quest>& own) { return own.get() == &q; }),
                  quests.end());
@@ -455,6 +461,19 @@ void Campaign::RemovePlace(const POI& p)
         if (q->GetPlace() == &p)
             throw std::logic_error("The quest " + q->GetTitle() + " is about this place");
     }
+    for (const std::unique_ptr<POI>& other : map.GetPois())
+    {
+        if (other->GetRevealPlace() == &p)
+            throw std::logic_error(other->GetName() + " is hidden until the players solve the puzzle here");
+    }
+    for (const std::unique_ptr<Character>& c : characters)
+    {
+        if (c->IsEnemy() || c->EarnsXp())
+            continue;
+        const std::vector<Topic>& topics = static_cast<const NPC&>(*c).GetTopics();
+        if (std::any_of(topics.begin(), topics.end(), [&p](const Topic& topic) { return topic.place == &p; }))
+            throw std::logic_error(c->GetInfo().name + " still tells the players where this is");
+    }
     map.RemovePoi(p);
 }
 
@@ -556,6 +575,18 @@ void Campaign::SpawnGroups()
     {
         if (spawned.count(q->GetTargetGroup()) > 0)
             q->SetTargets(spawned[q->GetTargetGroup()]);
+    }
+}
+
+void Campaign::FitEnemiesToPlayers()
+{
+    const double part = static_cast<double>(players.size()) / 4;
+    for (const std::unique_ptr<Character>& c : characters)
+    {
+        if (!c->IsEnemy())
+            continue;
+        c->SetMaxHealth(std::max(1, static_cast<int>(c->GetMaxHealth() * part)));
+        c->SetHealth(c->GetMaxHealth());
     }
 }
 

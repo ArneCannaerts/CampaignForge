@@ -266,6 +266,15 @@ package "Enums" <<Rectangle>> {
     EXPLORED
     QUEST
     ITEM
+    PUZZLE
+    TOLD
+  }
+  enum PuzzleKind <<enum class>> {
+    RIDDLE
+    ORDER
+    LOCK
+    LIGHTS
+    MOSAIC
   }
   enum Way <<enum class>> {
     MAIN_ROAD
@@ -337,6 +346,7 @@ class Campaign {
   + GetGroups() : const std::vector<std::unique_ptr<EnemyGroup>>& <<const>>
   + RemoveGroup(g : const EnemyGroup&) : void
   + SpawnGroups() : void
+  + FitEnemiesToPlayers() : void
   + AddPlayer(p : std::unique_ptr<Player>) : Player&
   + AddPlayer(p : std::vector<std::unique_ptr<Player>>) : void
   + GetPlayers() : const std::vector<std::unique_ptr<Player>>& <<const>>
@@ -412,6 +422,13 @@ class Quest {
   + GetPlace() : const POI* <<const>>
   + MustReturn() : bool <<const>>
   + SetMustReturn(mustReturn : bool) : void
+  + SetAfter(quests : const std::vector<const Quest*>&) : void
+  + GetAfter() : const std::vector<const Quest*>& <<const>>
+  + IsAvailable() : bool <<const>>
+  + StartsByItself() : bool <<const>>
+  + SetStartsByItself(startsByItself : bool) : void
+  + GetEnding() : const std::string& <<const>>
+  + SetEnding(text : const std::string&) : void
   - title : std::string
   - description : std::string
   - status : QuestStatus = QuestStatus::OPEN
@@ -421,6 +438,10 @@ class Quest {
   - item : ItemID = 0
   - place : const POI* = nullptr
   - mustReturn : bool = false
+  - after : std::vector<const Quest*>
+  - startsByItself : bool = false
+  - ending : std::string
+  - WaitsFor(quest : const Quest&) : bool <<const>>
 }
 abstract class CampaignStorage {
   + ~CampaignStorage() <<virtual>> = default
@@ -706,6 +727,11 @@ class Loadout {
   - equipment : std::map<EquipmentSlot, ItemID>
   - handItems : std::vector<HandUse>
 }
+class Topic <<struct>> {
+  + question : std::string
+  + answer : std::string
+  + place : POI* = nullptr
+}
 class NPC {
   + NPC(parent : QObject * = nullptr)
   + IsQuestGiver() : bool <<const>>
@@ -718,6 +744,8 @@ class NPC {
   + SetRole(r : const std::string&) : void
   + GetGreeting() : const std::string& <<const>>
   + SetGreeting(text : const std::string&) : void
+  + SetTopics(topics : const std::vector<Topic>&) : void
+  + GetTopics() : const std::vector<Topic>& <<const>>
   + GetAttitude() : CharacterAttitude <<const>>
   + SetAttitude(a : CharacterAttitude) : void
   + IsHostileTo(other : const Character&) : bool <<const>> <<override>>
@@ -728,6 +756,7 @@ class NPC {
   - quests : std::vector<Quest*>
   - role : std::string = ""
   - greeting : std::string = ""
+  - topics : std::vector<Topic>
   - attitude : CharacterAttitude = CharacterAttitude::UNSET
   - questGiver : bool = false
   - locked : bool = false
@@ -757,8 +786,10 @@ Character <|-- Enemy
 Enemy *-- DropTable
 GroupMember o-- Enemy
 EnemyGroup *-- "0..*" GroupMember
+Topic o-- POI
 Character <|-- NPC
 NPC o-- "0..*" Quest
+NPC *-- "0..*" Topic
 Character <|-- PlayerCharacter
 CharacterFactory ..> Character : builds
 CharacterFactory ..> Ruleset : starting health
@@ -1190,13 +1221,19 @@ abstract class POI {
   + HideUntilExplored() : void
   + HideUntilQuest(quest : const Quest&) : void
   + HideUntilItem(item : ItemID) : void
+  + HideUntilPuzzle(place : const POI&) : void
+  + HideUntilTold() : void
   + Reveal() : void
   + GetHiddenUntil() : HiddenUntil <<const>>
   + IsHidden() : bool <<const>>
   + GetRevealQuest() : const Quest* <<const>>
   + GetRevealItem() : ItemID <<const>>
+  + GetRevealPlace() : const POI* <<const>>
   + SetHinted(hinted : bool) : void
   + IsHinted() : bool <<const>>
+  + SetPuzzle(puzzle : const std::optional<Puzzle>&) : void
+  + GetPuzzle() : const std::optional<Puzzle>& <<const>>
+  + SolvePuzzle() : void
   + SetDrops(drops : const DropTable&) : void
   + GetDrops() : const DropTable& <<const>>
   + AddResident(npc : NPC&) : void
@@ -1224,11 +1261,41 @@ abstract class POI {
   - hiddenUntil : HiddenUntil = HiddenUntil::VISIBLE
   - revealQuest : const Quest* = nullptr
   - revealItem : ItemID = 0
+  - revealPlace : const POI* = nullptr
+  - puzzle : std::optional<Puzzle>
   - hinted : bool = false
   - drops : DropTable
   - residents : std::vector<NPC*>
   - enemies : std::vector<Enemy*>
   - groups : std::vector<const EnemyGroup*>
+}
+class Puzzle {
+  + Puzzle(kind : PuzzleKind)
+  + GetKind() : PuzzleKind <<const>>
+  + SetStory(text : const std::string&) : void
+  + GetStory() : const std::string& <<const>>
+  + SetHint(text : const std::string&) : void
+  + GetHint() : const std::string& <<const>>
+  + SetAnswers(answers : const std::vector<std::string>&) : void
+  + GetAnswers() : const std::vector<std::string>& <<const>>
+  + SetPieces(pieces : const std::vector<std::string>&) : void
+  + GetPieces() : const std::vector<std::string>& <<const>>
+  + SetSize(size : int) : void
+  + GetSize() : int <<const>>
+  + SetPicture(picture : const std::string&) : void
+  + GetPicture() : const std::string& <<const>>
+  + Check() : void <<const>>
+  + IsRight(answer : const std::vector<std::string>&) : bool <<const>>
+  + IsSolved() : bool <<const>>
+  + SetSolved(solved : bool) : void
+  - kind : PuzzleKind
+  - story : std::string
+  - hint : std::string
+  - answers : std::vector<std::string>
+  - pieces : std::vector<std::string>
+  - size : int = 3
+  - picture : std::string
+  - solved : bool = false
 }
 class Road <<struct>> {
   + way : Way = Way::MAIN_ROAD
@@ -1258,6 +1325,7 @@ Map *-- "0..*" Road
 POI o-- Biome
 POI *-- Coordinate
 POI o-- Quest
+POI *-- Puzzle
 POI *-- DropTable
 POI o-- "0..*" NPC
 POI o-- "0..*" Enemy
@@ -1627,7 +1695,7 @@ class PlayPage {
   - placeName : QLabel* = nullptr
   - faces : QHBoxLayout* = nullptr
   - placeIcon : QLabel* = nullptr
-  - placeDetails : QLabel* = nullptr
+  - placeDetails : QTextBrowser* = nullptr
   - turnSign : QLabel* = nullptr
   - travelButton : QPushButton* = nullptr
   - splitButton : QPushButton* = nullptr
@@ -1641,8 +1709,13 @@ class PlayPage {
   - prologueButton : QPushButton* = nullptr
   - fightButton : QPushButton* = nullptr
   - searchButton : QPushButton* = nullptr
+  - puzzleButton : QPushButton* = nullptr
   - talkButton : QPushButton* = nullptr
   - restButton : QPushButton* = nullptr
+}
+class PuzzleResult <<struct>> {
+  + isSolved : bool = false
+  + mistakes : int = 0
 }
 class Option <<struct>> {
   + text : QString
@@ -1651,6 +1724,9 @@ class Option <<struct>> {
 class SkillRoll <<struct>> {
   + who : PlayerCharacter*
   + success : bool
+}
+class "puzzledialog.h" as fn_puzzledialog <<functions>> {
+  + PlayPuzzle(parent : QWidget*, puzzle : const Puzzle&, characters : const std::vector<PlayerCharacter*>&, rules : const Ruleset&) : PuzzleResult
 }
 class "storydialogs.h" as fn_storydialogs <<functions>> {
   + AskChoice(parent : QWidget*, title : const QString&, text : const QString&, options : const std::vector<Option>&) : int
@@ -1751,7 +1827,7 @@ class MapView {
   - travellers : std::vector<Traveller>
   - openPlace : const POI* = nullptr
   - parchment : QPixmap
-  - parchmentIsUploaded : bool = false
+  - hasPicture : bool = false
   - mapImage : std::string
   - hours : double = 12
   - streetTalk : QStringList
@@ -1760,12 +1836,15 @@ class MapView {
   - still : QPixmap
   - walking : std::optional<QPointF>
   - scaledParchment : QPixmap
+  - zoom : double = 1
+  - view : QPointF
   - drawing : QPolygonF
   - pressedAt : QPointF
   - mouse : QPointF
   - draggedPlace : int = -1
   - isPressed : bool = false
   - isDragging : bool = false
+  - isMovingView : bool = false
 }
 class Panel {
   + Panel(title : const QString&, parent : QWidget*)
@@ -1803,7 +1882,7 @@ class "icons.h" as fn_icons <<functions>> {
   + IconNameFor(name : const QString&) : QString
   + CopyToUploads(file : const QString&) : QString
   + UploadPicture(parent : QWidget*) : QString
-  + UploadPath(upload : const std::string&) : QString
+  + PicturePath(picture : const std::string&) : QString
 }
 class "mapshapes.h" as fn_mapshapes <<functions>> {
   + CloseAlongEdge(line : std::vector<Coordinate>) : std::vector<Coordinate>

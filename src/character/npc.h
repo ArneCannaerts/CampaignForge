@@ -10,7 +10,16 @@
 namespace cforge
 {
 
+class POI;
 class Quest;
+
+// Something the players can ask about
+struct Topic
+{
+    std::string question;
+    std::string answer;
+    POI* place = nullptr;   // they show it on the map of the players, nullptr = nothing. The map owns it.
+};
 
 class NPC : public Character
 {
@@ -35,6 +44,9 @@ public:
     const std::string& GetGreeting() const;
     void SetGreeting(const std::string& text);
 
+    void SetTopics(const std::vector<Topic>& topics);   // throws if a question or answer is empty
+    const std::vector<Topic>& GetTopics() const;
+
     //attitude
     CharacterAttitude GetAttitude() const;
     void SetAttitude(CharacterAttitude a);
@@ -51,6 +63,7 @@ private:
     std::vector<Quest*> quests;   // non-owning, the Campaign owns every Quest
     std::string role = "";
     std::string greeting = "";
+    std::vector<Topic> topics;
     CharacterAttitude attitude = CharacterAttitude::UNSET;
     bool questGiver = false;
     bool locked = false;

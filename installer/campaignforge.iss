@@ -24,6 +24,8 @@ Name: desktopicon; Description: "Create a desktop shortcut"
 [Files]
 Source: "..\build\dist\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
 Source: "..\saves\templates\*.cforge"; DestDir: "{app}\bin\saves\templates"
+Source: "..\assets\maps\*"; DestDir: "{app}\bin\assets\maps"; Flags: ignoreversion
+Source: "..\saves\characters\*.cfchar"; DestDir: "{app}\bin\saves\characters"; Excludes: "test_*"
 
 [Icons]
 Name: "{group}\CampaignForge"; Filename: "{app}\bin\dnd.exe"

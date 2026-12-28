@@ -1,0 +1,106 @@
+{
+    "age": 118,
+    "backstory": "Brannick is a priest and a brewer, and sees no difference. He left Durnholm after a fight about yeast that he still can't talk about calmly. He believes that every soul deserves a warm bed at the end, also the wet ones that knock on doors at night.",
+    "class": "Cleric",
+    "health": 9,
+    "icon": "",
+    "inspiration": false,
+    "inventory": {
+        "items": [
+            {
+                "canDualWield": false,
+                "category": "Melee",
+                "damage": {
+                    "bonus": 0,
+                    "count": 1,
+                    "die": 6
+                },
+                "damageType": "Bludgeoning",
+                "description": "",
+                "icon": "",
+                "id": 1,
+                "name": "Mace",
+                "range": 5,
+                "twoHands": false,
+                "type": "Weapon",
+                "value": 5.0,
+                "weight": 4.0
+            },
+            {
+                "armorClassBonus": 3,
+                "category": "Medium",
+                "description": "",
+                "icon": "",
+                "id": 2,
+                "name": "Chain shirt",
+                "requirements": {},
+                "resistances": {},
+                "slot": "Chest",
+                "type": "Armor",
+                "value": 50.0,
+                "weight": 20.0
+            },
+            {
+                "armorClassBonus": 2,
+                "category": "Shield",
+                "description": "",
+                "icon": "",
+                "id": 3,
+                "name": "Shield",
+                "requirements": {},
+                "resistances": {},
+                "slot": "Shield",
+                "type": "Armor",
+                "value": 10.0,
+                "weight": 6.0
+            },
+            {
+                "description": "",
+                "duration": 0,
+                "effects": [
+                    {
+                        "dice": {
+                            "bonus": 2,
+                            "count": 2,
+                            "die": 4
+                        },
+                        "kind": "Heal"
+                    }
+                ],
+                "icon": "",
+                "id": 4,
+                "name": "Potion of healing",
+                "type": "Consumable",
+                "uses": 1,
+                "value": 50.0,
+                "weight": 0.5
+            }
+        ],
+        "maxWeight": 0.0
+    },
+    "level": 1,
+    "loadout": {
+        "armor": {
+            "Chest": 2,
+            "Shield": 3
+        },
+        "equipment": {},
+        "weapons": [
+            1
+        ]
+    },
+    "locked": false,
+    "maxHealth": 9,
+    "name": "Brannick Stonebrew",
+    "race": "Dwarf",
+    "stats": {
+        "Charisma": 12,
+        "Constitution": 13,
+        "Dexterity": 8,
+        "Intelligence": 10,
+        "Strength": 14,
+        "Wisdom": 15
+    },
+    "usedAbilities": {},
+    "xp": 0
+}

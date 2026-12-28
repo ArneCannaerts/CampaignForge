@@ -87,6 +87,18 @@ public:
     bool MustReturn() const;
     void SetMustReturn(bool mustReturn);
 
+    // A quest that only appears when the players completed all of these. Then it either starts by itself, as
+    // the next chapter of the story, or somebody can give it.
+    void SetAfter(const std::vector<const Quest*>& quests);   // throws if they already wait for this one
+    const std::vector<const Quest*>& GetAfter() const;
+    bool IsAvailable() const;     // are those completed?
+    bool StartsByItself() const;
+    void SetStartsByItself(bool startsByItself);
+
+    // What the players read when they completed it, may be empty
+    const std::string& GetEnding() const;
+    void SetEnding(const std::string& text);
+
 private:
     std::string title;
     std::string description;
@@ -97,6 +109,11 @@ private:
     ItemID item = 0;
     const POI* place = nullptr;
     bool mustReturn = false;
+    std::vector<const Quest*> after;   // the Campaign owns them
+    bool startsByItself = false;
+    std::string ending;
+
+    bool WaitsFor(const Quest& quest) const;   // also through other quests
 };
 
 } // namespace cforge

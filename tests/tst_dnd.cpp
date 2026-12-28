@@ -9,6 +9,8 @@
 #include <stdexcept>
 
 #include "campaign/campaign.h"
+#include "campaign/quest.h"
+#include "character/npc.h"
 #include "inventory/consumable.h"
 #include "inventory/droptable.h"
 #include "inventory/inventory.h"
@@ -16,7 +18,9 @@
 #include "mechanics/dice/diceroll.h"
 #include "mechanics/ruleset/dnd5eruleset.h"
 #include "persistence/cforgestorage.h"
+#include "world/city.h"
 #include "world/map.h"
+#include "world/puzzle.h"
 #include "world/route.h"
 
 using namespace cforge;
@@ -95,6 +99,81 @@ private slots:
         QCOMPARE(routes[0].toll, 3);
         QVERIFY(routes[0].hours < routes[1].hours);
         QVERIFY(routes[1].danger > 0);
+    }
+
+    void puzzleKnowsTheRightAnswer()
+    {
+        Puzzle riddle(PuzzleKind::RIDDLE);
+        QVERIFY_THROWS_EXCEPTION(std::invalid_argument, riddle.Check());   // nobody could solve it
+        riddle.SetStory("What has a bed but never sleeps?");
+        riddle.SetAnswers({"river"});
+        riddle.Check();
+        QVERIFY(riddle.IsRight({" The River "}));
+        QVERIFY(!riddle.IsRight({"lake"}));
+
+        Puzzle order(PuzzleKind::ORDER);
+        order.SetStory("Ring the bells.");
+        order.SetPieces({"Low", "High"});
+        order.SetAnswers({"High", "Low", "High"});
+        order.Check();
+        QVERIFY(order.IsRight({"High", "Low", "High"}));
+        QVERIFY(!order.IsRight({"Low", "High", "High"}));
+        order.SetAnswers({"Middle"});   // not one of the pieces
+        QVERIFY_THROWS_EXCEPTION(std::invalid_argument, order.Check());
+    }
+
+    void questWaitsForTheOnesBeforeIt()
+    {
+        Quest first("First");
+        Quest second("Second");
+        second.SetAfter({&first});
+        QVERIFY(!second.IsAvailable());
+        QVERIFY_THROWS_EXCEPTION(std::invalid_argument, first.SetAfter({&second}));   // they would wait forever
+        first.SetStatus(QuestStatus::COMPLETED);
+        QVERIFY(second.IsAvailable());
+    }
+
+    void savedStoryLoadsAgain()
+    {
+        Campaign campaign;
+        campaign.SetName("Story");
+        campaign.SetRuleset(std::make_unique<DnD5eRuleset>());
+        Quest& first = campaign.AddQuest(std::make_unique<Quest>("First", "Text"));
+        Quest& second = campaign.AddQuest(std::make_unique<Quest>("Second", "Text"));
+        second.SetAfter({&first});
+        second.SetStartsByItself(true);
+        second.SetEnding("The end.");
+        POI& town = campaign.GetMap().AddPoi(std::make_unique<City>("Town", Coordinate{10, 10}, nullptr, 100));
+        POI& village = campaign.GetMap().AddPoi(std::make_unique<City>("Village", Coordinate{50, 50}, nullptr, 10));
+        Puzzle puzzle(PuzzleKind::LIGHTS);
+        puzzle.SetStory("Dark lanterns.");
+        puzzle.SetSize(4);
+        town.SetPuzzle(puzzle);
+        village.HideUntilPuzzle(town);
+        NPC& guide = campaign.CreateNPC(CharacterRace::HUMAN, CharacterClass::ROGUE);
+        guide.SetName("Guide");
+        guide.SetTopics({{"Where is the village?", "Over there.", &village}});
+        QVERIFY_THROWS_EXCEPTION(std::logic_error, campaign.RemovePlace(village));   // the guide knows it
+        QVERIFY_THROWS_EXCEPTION(std::logic_error, campaign.RemoveQuest(first));
+
+        const QTemporaryDir folder;
+        const std::filesystem::path file = folder.filePath("story.cforge").toStdWString();
+        const CForgeStorage storage;
+        QVERIFY(storage.Save(campaign, file));
+        const std::unique_ptr<Campaign> loaded = storage.Load(file);
+
+        const Quest& next = *loaded->GetQuests().at(1);
+        QCOMPARE(next.GetAfter().size(), 1u);
+        QCOMPARE(next.GetAfter().front(), loaded->GetQuests().front().get());
+        QVERIFY(next.StartsByItself());
+        QCOMPARE(next.GetEnding(), std::string("The end."));
+        const auto& places = loaded->GetMap().GetPois();
+        QVERIFY(places.at(0)->GetPuzzle().has_value());
+        QCOMPARE(places.at(0)->GetPuzzle()->GetSize(), 4);
+        QCOMPARE(places.at(1)->GetRevealPlace(), places.at(0).get());
+        const NPC& npc = dynamic_cast<const NPC&>(*loaded->GetCharacters().front());
+        QCOMPARE(npc.GetTopics().size(), 1u);
+        QCOMPARE(npc.GetTopics().front().place, places.at(1).get());
     }
 
     void savedCampaignLoadsAgain()

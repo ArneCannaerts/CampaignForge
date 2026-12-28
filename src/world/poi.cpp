@@ -169,6 +169,7 @@ void POI::Reveal()
     hiddenUntil = HiddenUntil::VISIBLE;
     revealQuest = nullptr;
     revealItem = 0;
+    revealPlace = nullptr;
     hinted = false;
 }
 
@@ -190,6 +191,42 @@ void POI::HideUntilItem(ItemID item)
     Reveal();
     hiddenUntil = HiddenUntil::ITEM;
     revealItem = item;
+}
+
+void POI::HideUntilPuzzle(const POI& place)
+{
+    Reveal();
+    hiddenUntil = HiddenUntil::PUZZLE;
+    revealPlace = &place;
+}
+
+void POI::HideUntilTold()
+{
+    Reveal();
+    hiddenUntil = HiddenUntil::TOLD;
+}
+
+const POI* POI::GetRevealPlace() const
+{
+    return revealPlace;
+}
+
+void POI::SetPuzzle(const std::optional<Puzzle>& p)
+{
+    if (p)
+        p->Check();
+    puzzle = p;
+}
+
+const std::optional<Puzzle>& POI::GetPuzzle() const
+{
+    return puzzle;
+}
+
+void POI::SolvePuzzle()
+{
+    if (puzzle)
+        puzzle->SetSolved(true);
 }
 
 HiddenUntil POI::GetHiddenUntil() const

@@ -168,6 +168,12 @@ json SaveQuests(const Campaign& campaign)
         q["item"] = i->GetItem();
         q["place"] = PoiIndex(campaign, i->GetPlace());                 // -1 = none
         q["mustReturn"] = i->MustReturn();
+        json after = json::array();
+        for (const Quest* before : i->GetAfter())
+            after.push_back(QuestIndex(campaign, before));
+        q["after"] = after;
+        q["startsByItself"] = i->StartsByItself();
+        q["ending"] = i->GetEnding();
         quests.push_back(q);
     }
     return quests;
@@ -447,6 +453,11 @@ json SaveCharacters(const Campaign& campaign)
                 questIndexes.push_back(QuestIndex(campaign, q));
             data["quests"] = questIndexes;
 
+            json topics = json::array();
+            for (const Topic& topic : npc.GetTopics())
+                topics.push_back({{"question", topic.question}, {"answer", topic.answer}, {"place", PoiIndex(campaign, topic.place)}});   // -1 = none
+            data["topics"] = topics;
+
             npcs.push_back(data);
         }
     }
@@ -614,6 +625,18 @@ static void SavePoiExtra(const POI& p, const Campaign& campaign, json& poi)
     }
 }
 
+static json SavePuzzle(const Puzzle& puzzle)
+{
+    return {{"kind", ToString(puzzle.GetKind())},
+            {"story", puzzle.GetStory()},
+            {"hint", puzzle.GetHint()},
+            {"answers", puzzle.GetAnswers()},
+            {"pieces", puzzle.GetPieces()},
+            {"size", puzzle.GetSize()},
+            {"picture", puzzle.GetPicture()},
+            {"solved", puzzle.IsSolved()}};
+}
+
 json SaveMap(const Campaign& campaign)
 {
     json data;
@@ -651,6 +674,9 @@ json SaveMap(const Campaign& campaign)
         poi["hiddenUntil"] = ToString(p->GetHiddenUntil());
         poi["revealQuest"] = QuestIndex(campaign, p->GetRevealQuest());   // -1 = none
         poi["revealItem"] = p->GetRevealItem();
+        poi["revealPlace"] = PoiIndex(campaign, p->GetRevealPlace());     // -1 = none
+        if (p->GetPuzzle())
+            poi["puzzle"] = SavePuzzle(*p->GetPuzzle());
         poi["hinted"] = p->IsHinted();
         poi["parent"] = PoiIndex(campaign, p->GetParent());   // -1 = it lies on the map itself
         poi["drops"] = SaveDrops(p->GetDrops());
@@ -993,6 +1019,22 @@ static void LoadGroups(Campaign& campaign, const json& data, const LoadedCharact
     }
 }
 
+// What people tell about places, so when both exist
+static void LoadTopics(Campaign& campaign, const json& data, const LoadedCharacters& loaded)
+{
+    for (std::size_t i = 0; i < data.size(); i++)
+    {
+        std::vector<Topic> topics;
+        for (const json& t : data[i].value("topics", json::array()))
+        {
+            const int place = t.at("place").get<int>();
+            topics.push_back({t.at("question").get<std::string>(), t.at("answer").get<std::string>(),
+                              place != -1 ? campaign.GetMap().GetPois().at(place).get() : nullptr});
+        }
+        loaded.npcs[i]->SetTopics(topics);
+    }
+}
+
 // The goals come last, because they point to characters, groups, items and places
 static void LoadQuestGoals(Campaign& campaign, const json& data, const LoadedCharacters& loaded)
 {
@@ -1001,6 +1043,12 @@ static void LoadQuestGoals(Campaign& campaign, const json& data, const LoadedCha
         Quest& quest = *campaign.GetQuests()[i];
         const json& q = data[i];
         quest.SetMustReturn(q.value("mustReturn", false));
+        std::vector<const Quest*> after;
+        for (const json& number : q.value("after", json::array()))
+            after.push_back(campaign.GetQuests().at(number.get<std::size_t>()).get());
+        quest.SetAfter(after);
+        quest.SetStartsByItself(q.value("startsByItself", false));
+        quest.SetEnding(q.value("ending", ""));
 
         if (!q.contains("goal"))   // older files have at most one target
         {
@@ -1196,6 +1244,19 @@ static std::unique_ptr<POI> LoadPoi(const json& data, const std::vector<Biome*>&
     throw std::runtime_error("Unknown POI");
 }
 
+static Puzzle LoadPuzzle(const json& data)
+{
+    Puzzle puzzle(ParseEnum<PuzzleKind>(data.at("kind"), "puzzle"));
+    puzzle.SetStory(data.at("story").get<std::string>());
+    puzzle.SetHint(data.at("hint").get<std::string>());
+    puzzle.SetAnswers(data.at("answers").get<std::vector<std::string>>());
+    puzzle.SetPieces(data.at("pieces").get<std::vector<std::string>>());
+    puzzle.SetSize(data.at("size").get<int>());
+    puzzle.SetPicture(data.at("picture").get<std::string>());
+    puzzle.SetSolved(data.at("solved").get<bool>());
+    return puzzle;
+}
+
 static void LoadMap(Campaign& campaign, const json& data, const LoadedCharacters& loaded)
 {
     campaign.GetMap().SetMapImage(data.value("mapImage", ""));
@@ -1241,6 +1302,8 @@ static void LoadMap(Campaign& campaign, const json& data, const LoadedCharacters
         const std::string hidden = p.value("hiddenUntil", "");   // older files don't hide anything
         if (hidden == ToString(HiddenUntil::EXPLORED))
             poi.HideUntilExplored();
+        else if (hidden == ToString(HiddenUntil::TOLD))
+            poi.HideUntilTold();
         else if (hidden == ToString(HiddenUntil::QUEST))
             poi.HideUntilQuest(*campaign.GetQuests().at(p.at("revealQuest").get<std::size_t>()));
         else if (hidden == ToString(HiddenUntil::ITEM))
@@ -1251,12 +1314,19 @@ static void LoadMap(Campaign& campaign, const json& data, const LoadedCharacters
             poi.HideUntilItem(item);
         }
         poi.SetHinted(p.value("hinted", false));
+        if (p.contains("puzzle"))
+            poi.SetPuzzle(LoadPuzzle(p.at("puzzle")));
     }
 
     // Every place exists now, so they can be put inside each other
     const std::vector<std::unique_ptr<POI>>& pois = campaign.GetMap().GetPois();
     for (std::size_t i = 0; i < pois.size(); i++)
     {
+        if (data.at("pois")[i].value("hiddenUntil", "") == ToString(HiddenUntil::PUZZLE))
+        {
+            pois[i]->HideUntilPuzzle(*pois.at(data.at("pois")[i].at("revealPlace").get<std::size_t>()));
+            pois[i]->SetHinted(data.at("pois")[i].value("hinted", false));
+        }
         const int parent = data.at("pois")[i].value("parent", -1);
         if (parent == -1)
             continue;
@@ -1337,6 +1407,7 @@ std::unique_ptr<Campaign> CForgeStorage::Load(const std::filesystem::path& path)
         LoadGroups(*campaign, root.value("groups", json::array()), loaded);
         LoadPlayers(*campaign, root.at("players"), loaded);
         LoadMap(*campaign, root.at("map"), loaded);
+        LoadTopics(*campaign, root.at("characters").at("npcs"), loaded);
         LoadPlayerPositions(*campaign, root.at("players"));
         campaign->PassTime(std::max(0, root.value("hours", campaign->GetHours()) - campaign->GetHours()));
         campaign->AddGold(std::max(0, root.value("gold", campaign->GetGold())) - campaign->GetGold());

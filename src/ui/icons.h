@@ -30,7 +30,7 @@ QString CopyToUploads(const QString& file);
 // Lets you pick a picture on this computer and copies it to the uploads. Empty if it was cancelled or
 // didn't work, then the reason was already shown.
 QString UploadPicture(QWidget* parent);
-QString UploadPath(const std::string& upload);   // the full path of "uploads/<file>"
+QString PicturePath(const std::string& picture);   // the full path of "uploads/<file>", or of "maps/<file>" that comes with the program
 
 // A button in a form that shows an icon. Clicking it lets you pick another one or upload your own.
 class IconField : public QPushButton

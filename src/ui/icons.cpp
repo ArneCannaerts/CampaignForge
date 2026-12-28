@@ -19,6 +19,7 @@ namespace cforge
 {
 
 static const QString UPLOADS = "uploads/";
+static const QString MAPS = "maps/";
 
 QString IconNameFor(const QString& name)
 {
@@ -31,10 +32,10 @@ QIcon StandardIcon(const std::string& name)
     return QIcon(":/icons/" + ToQt(name) + ".png");
 }
 
-QString UploadPath(const std::string& upload)
+QString PicturePath(const std::string& picture)
 {
     // Only the file name counts, so a campaign from somebody else can't point to other folders
-    return ProjectFolder() + "/assets/" + UPLOADS + QFileInfo(ToQt(upload)).fileName();
+    return ProjectFolder() + "/assets/" + (ToQt(picture).startsWith(MAPS) ? MAPS : UPLOADS) + QFileInfo(ToQt(picture)).fileName();
 }
 
 QString CopyToUploads(const QString& file)
@@ -72,7 +73,7 @@ static QIcon ChosenIcon(const std::string& icon)
 {
     if (icon.empty())
         return QIcon();
-    const QString path = ToQt(icon).startsWith(UPLOADS) ? UploadPath(icon) : ":/icons/" + ToQt(icon) + ".png";
+    const QString path = ToQt(icon).startsWith(UPLOADS) ? PicturePath(icon) : ":/icons/" + ToQt(icon) + ".png";
     return QFile::exists(path) ? QIcon(path) : QIcon();
 }
 
@@ -166,7 +167,7 @@ void IconField::Upload(QWidget* picker)
     if (copy.isEmpty())
         return;
     name = copy;
-    setIcon(QIcon(UploadPath(copy.toStdString())));
+    setIcon(QIcon(PicturePath(copy.toStdString())));
     static_cast<QDialog*>(picker)->accept();
 }
 

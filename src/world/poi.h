@@ -3,6 +3,8 @@
 
 #include "area.h"
 #include "inventory/droptable.h"
+#include "world/puzzle.h"
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -50,7 +52,9 @@ enum class HiddenUntil
     VISIBLE,    // it is there from the start, or it was revealed
     EXPLORED,   // they come close to it, or search the place that it lies in
     QUEST,      // they accept a quest
-    ITEM        // they have an item, such as a map of this area
+    ITEM,       // they have an item, such as a map of this area
+    PUZZLE,     // they solve the puzzle in another place
+    TOLD        // somebody who knows the way tells them, see Topic
 };
 
 inline std::string ToString(HiddenUntil value)
@@ -61,6 +65,8 @@ inline std::string ToString(HiddenUntil value)
     case HiddenUntil::EXPLORED: return "Hidden until the players explore there";
     case HiddenUntil::QUEST: return "Hidden until they accept a quest";
     case HiddenUntil::ITEM: return "Hidden until they have an item or a map";
+    case HiddenUntil::PUZZLE: return "Hidden until they solve a puzzle";
+    case HiddenUntil::TOLD: return "Hidden until somebody tells them where it is";
     }
     return "Unknown";
 }
@@ -101,14 +107,22 @@ public:
     void HideUntilExplored();
     void HideUntilQuest(const Quest& quest);
     void HideUntilItem(ItemID item);
+    void HideUntilPuzzle(const POI& place);   // the puzzle there, which can be a room next to this one
+    void HideUntilTold();   // an NPC with a topic about this place
     void Reveal();
     HiddenUntil GetHiddenUntil() const;
     bool IsHidden() const;
     const Quest* GetRevealQuest() const;   // nullptr if it doesn't wait for a quest
     ItemID GetRevealItem() const;
+    const POI* GetRevealPlace() const;     // nullptr if it doesn't wait for a puzzle
     // The players heard about something here, so their map shows a question mark
     void SetHinted(bool hinted);
     bool IsHinted() const;
+
+    // At most one puzzle
+    void SetPuzzle(const std::optional<Puzzle>& puzzle);   // throws if nobody could solve it
+    const std::optional<Puzzle>& GetPuzzle() const;
+    void SolvePuzzle();   // does nothing without a puzzle
 
     // Items that can be found here
     void SetDrops(const DropTable& drops);
@@ -152,6 +166,8 @@ private:
     HiddenUntil hiddenUntil = HiddenUntil::VISIBLE;
     const Quest* revealQuest = nullptr;
     ItemID revealItem = 0;
+    const POI* revealPlace = nullptr;
+    std::optional<Puzzle> puzzle;
     bool hinted = false;
     DropTable drops;
     std::vector<NPC*> residents;

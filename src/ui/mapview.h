@@ -89,9 +89,13 @@ protected:
     void mouseMoveEvent(QMouseEvent* event) override;
     void mouseReleaseEvent(QMouseEvent* event) override;
     void mouseDoubleClickEvent(QMouseEvent* event) override;
+    void wheelEvent(QWheelEvent* event) override;   // zooms in and out
 
 private:
-    QRectF MapRect() const;   // where the parchment is drawn, in the middle of this widget
+    QRectF Frame() const;     // the part of this widget that shows the map, in the middle
+    QRectF MapRect() const;   // where the whole parchment would be drawn, bigger than the frame after zooming in
+    void ZoomTo(double newZoom, QPointF fixed);   // the spot at 'fixed' stays where it is
+    void MoveView(QPointF distance);              // in pixels, never past the edge
     QPointF ToScreen(Coordinate c) const;
     Coordinate ToMap(QPointF point) const;   // stays inside the map
     int PlaceAt(QPointF point) const;        // -1 = no place there
@@ -126,7 +130,7 @@ private:
     const POI* openPlace = nullptr;   // the place we look inside, nullptr = the world
 
     QPixmap parchment;         // or the picture that the creator uploaded
-    bool parchmentIsUploaded = false;
+    bool hasPicture = false;        // the map is a picture, not the standard parchment
     std::string mapImage;      // which picture that is, empty = the standard parchment
     double hours = 12;
     QStringList streetTalk;
@@ -137,12 +141,16 @@ private:
 
     QPixmap scaledParchment;   // in the size it was drawn last, scaling it every time is slow
 
+    double zoom = 1;
+    QPointF view;              // how far the map is moved, in pixels
+
     QPolygonF drawing;         // the line that is being drawn now
     QPointF pressedAt;
     QPointF mouse;
     int draggedPlace = -1;
     bool isPressed = false;    // the second click of a double click doesn't count as a press
     bool isDragging = false;
+    bool isMovingView = false; // by dragging the map itself, or with the right mouse button
 };
 
 } // namespace cforge

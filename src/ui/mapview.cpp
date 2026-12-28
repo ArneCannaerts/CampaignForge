@@ -8,6 +8,7 @@
 #include <QPainterPath>
 #include <QPixmap>
 #include <QVariantAnimation>
+#include <QWheelEvent>
 #include <algorithm>
 #include <cmath>
 #include <map>
@@ -75,6 +76,8 @@ void MapView::Changed()
 
 void MapView::resizeEvent(QResizeEvent*)
 {
+    zoom = 1;
+    view = QPointF();
     Changed();
 }
 
@@ -126,6 +129,10 @@ void MapView::Walk(const std::vector<Coordinate>& points, double fromHours, doub
     if (Speed::IsFast() || distance < 1)
         return;
 
+    zoom = 1;   // so the whole journey can be seen
+    view = QPointF();
+    Changed();
+
     // Nothing else can be clicked until they arrive
     QWidget blocker(window(), Qt::SubWindow);
     blocker.setGeometry(window()->rect());
@@ -169,6 +176,11 @@ void MapView::SetMap(const Map* newMap)
 
 void MapView::OpenPlace(const POI* place)
 {
+    if (place != openPlace)
+    {
+        zoom = 1;
+        view = QPointF();
+    }
     openPlace = place;
     selected = -1;
     Changed();
@@ -184,16 +196,16 @@ void MapView::LoadMapImage()
 
     mapImage = image;
     scaledParchment = QPixmap();
-    QImageReader reader(UploadPath(image));
+    QImageReader reader(PicturePath(image));
     reader.setAutoTransform(true);   // a photo can be stored on its side
     parchment = image.empty() ? QPixmap() : QPixmap::fromImage(reader.read());
     if (parchment.isNull())
     {
         parchment = QPixmap(":/map.png");   // also when the uploaded file is gone
-        parchmentIsUploaded = false;
+        hasPicture = false;
     }
     else
-        parchmentIsUploaded = true;
+        hasPicture = true;
 }
 
 void MapView::SetParty(std::optional<Coordinate> position)
@@ -210,7 +222,9 @@ void MapView::SetSpot(std::optional<Coordinate> position)
 
 double MapView::PinSize() const
 {
-    return openPlace != nullptr ? 30 : 18;   // the buildings of a town are bigger than the town on the world map
+    if (openPlace != nullptr)
+        return 30;   // the buildings of a town are bigger than the town on the world map
+    return std::min(12 + 4 * zoom, 26.0);
 }
 
 void MapView::SetSelected(int row)
@@ -221,11 +235,40 @@ void MapView::SetSelected(int row)
 
 // ---- From map to screen and back ----
 
-QRectF MapView::MapRect() const
+QRectF MapView::Frame() const
 {
     // The picture keeps its own shape, the coordinates are spread over it
     const QSizeF size = QSizeF(parchment.size()).scaled(QSizeF(this->size()), Qt::KeepAspectRatio);
     return QRectF((width() - size.width()) / 2, (height() - size.height()) / 2, size.width(), size.height());
+}
+
+QRectF MapView::MapRect() const
+{
+    const QRectF frame = Frame();
+    return QRectF(frame.topLeft() - view, frame.size() * zoom);
+}
+
+void MapView::MoveView(QPointF distance)
+{
+    const QSizeF room = MapRect().size() - Frame().size();
+    view = QPointF(std::clamp(view.x() + distance.x(), 0.0, std::max(0.0, room.width())),
+                   std::clamp(view.y() + distance.y(), 0.0, std::max(0.0, room.height())));
+    Changed();
+}
+
+void MapView::ZoomTo(double newZoom, QPointF fixed)
+{
+    newZoom = std::clamp(newZoom, 1.0, 5.0);
+    const QPointF spotOnMap = (fixed - MapRect().topLeft()) / zoom;
+    zoom = newZoom;
+    view = QPointF();
+    MoveView(spotOnMap * zoom - (fixed - Frame().topLeft()));
+}
+
+void MapView::wheelEvent(QWheelEvent* event)
+{
+    ZoomTo(zoom * std::pow(1.2, event->angleDelta().y() / 120.0), event->position());
+    event->accept();
 }
 
 QPointF MapView::ToScreen(Coordinate c) const
@@ -270,17 +313,23 @@ static void DrawInkText(QPainter& painter, QPointF middle, const QString& text, 
 
 void MapView::DrawStill(QPainter& painter)
 {
-    const QRect rect = MapRect().toRect();
+    const QRect rect = Frame().toRect();
     const QSize pixels = rect.size() * devicePixelRatioF();   // sharp on a scaled Windows desktop too
     if (scaledParchment.size() != pixels)
         scaledParchment = parchment.scaled(pixels, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
-    painter.drawPixmap(rect, scaledParchment);
+    if (zoom == 1)
+        painter.drawPixmap(rect, scaledParchment);
+    else
+    {
+        const double scale = parchment.width() / MapRect().width();   // only the part that you see
+        painter.drawPixmap(QRectF(rect), parchment, QRectF(view * scale, QSizeF(rect.size()) * scale));
+    }
     if (map == nullptr)
         return;
 
     painter.setClipRect(rect);
-    // An uploaded map has to look the same in the game, so only the creator sees the biomes on it
-    if (openPlace == nullptr && !(parchmentIsUploaded && mode == Mode::LOOK))
+    // A picture has to look the same in the game, so only the creator sees the biomes on it
+    if (openPlace == nullptr && !(hasPicture && mode == Mode::LOOK))
     {
         DrawBiomes(painter);
         DrawRoads(painter);
@@ -320,12 +369,12 @@ void MapView::paintEvent(QPaintEvent*)
         return;
 
     const double seconds = alive.elapsed() / 1000.0;
-    painter.setClipRect(MapRect());
+    painter.setClipRect(Frame());
     if (openPlace == nullptr)
         DrawTraffic(painter, seconds);
     else
         DrawPeople(painter, seconds);
-    if (!parchmentIsUploaded)   // that one keeps its own colors
+    if (!hasPicture || !QString::fromStdString(mapImage).startsWith("uploads/"))   // an uploaded map keeps its own colors
         DrawSky(painter, seconds);
     if (openPlace == nullptr)
         DrawParty(painter);
@@ -451,6 +500,12 @@ void MapView::DrawPeople(QPainter& painter, double seconds) const
         amount = 5;
     if (Darkness() > 0.8)
         amount /= 3;
+    // A dead city has no villagers, and nobody takes a walk between monsters
+    bool isInhabited = !openPlace->GetResidents().empty();
+    for (const POI* place : map->GetPlacesInside(openPlace))
+        isInhabited = isInhabited || !place->GetResidents().empty();
+    if (!isInhabited || !openPlace->GetEnemies().empty())
+        amount = 0;
     if (amount == 0)
         return;
 
@@ -549,7 +604,7 @@ void MapView::DrawWeather(QPainter& painter, const QPolygonF& area, Weather kind
 
 void MapView::DrawSky(QPainter& painter, double seconds) const
 {
-    const QRectF rect = MapRect();
+    const QRectF rect = Frame();
     const int now = static_cast<int>(hours);
     painter.setPen(Qt::NoPen);
 
@@ -613,7 +668,7 @@ void MapView::DrawSky(QPainter& painter, double seconds) const
     {
         const bool hasLamps = openPlace != nullptr ? place->GetParent() == openPlace
                                                    : place->GetParent() == nullptr && (place->GetKind() == POIKind::CITY || place->GetKind() == POIKind::CASTLE);
-        if (!hasLamps || place->GetKind() == POIKind::ENEMIES)
+        if (!hasLamps || place->GetKind() == POIKind::ENEMIES || place->IsHidden())   // light would give a secret away
             continue;
         const QPointF middle = ToScreen(place->GetCoordinates());
         const double radius = PinSize() * 2.7 * (1 + 0.03 * std::sin(seconds * 9 + middle.x()));
@@ -681,8 +736,8 @@ void MapView::DrawBiomes(QPainter& painter) const
     layerPainter.end();
 
     // Multiply works like watercolor: the parchment stays visible through the color
-    // An uploaded map can be dark or very detailed, there a thin color is easier to read.
-    if (parchmentIsUploaded)
+    // A picture can be dark or very detailed, there a thin color is easier to read.
+    if (hasPicture)
         painter.setOpacity(0.45);
     else
         painter.setCompositionMode(QPainter::CompositionMode_Multiply);
@@ -741,6 +796,10 @@ void MapView::DrawPlaces(QPainter& painter) const
     nameFont.setBold(true);
     nameFont.setPointSize(11);
 
+    // On a full map not every name fits. The name of the selected place and those of the towns come first,
+    // the others appear when you zoom in.
+    std::vector<QRectF> names;
+    std::vector<std::pair<int, QPointF>> later;
     const auto& places = map->GetPois();
     for (int i = 0; i < static_cast<int>(places.size()); i++)
     {
@@ -776,7 +835,21 @@ void MapView::DrawPlaces(QPainter& painter) const
             painter.setBrush(Qt::NoBrush);
             painter.drawEllipse(pin);
         }
-        DrawInkText(painter, middle + QPointF(0, size + 11), ToQt(places[i]->GetName()) + (isUnknown ? " (hidden)" : ""), nameFont);
+        later.push_back({i, middle + QPointF(0, size + 11)});
+    }
+    const auto rank = [&](int i) { return i == selected ? 0 : places[i]->GetKind() == POIKind::CITY ? 1 : 2; };
+    std::stable_sort(later.begin(), later.end(), [&](const auto& a, const auto& b) { return rank(a.first) < rank(b.first); });
+    for (const auto& [i, middle] : later)
+    {
+        const bool isUnknown = places[i]->IsHidden();
+        const QString name = ToQt(places[i]->GetName()) + (isUnknown ? " (hidden)" : "");
+        QRectF box(QPointF(), QFontMetricsF(nameFont).size(Qt::TextSingleLine, name));
+        box.moveCenter(middle);
+        if (std::any_of(names.begin(), names.end(), [&box](const QRectF& other) { return other.intersects(box); }))
+            continue;
+        names.push_back(box);
+        painter.setOpacity(isUnknown ? 0.5 : 1);
+        DrawInkText(painter, middle, name, nameFont);
     }
     painter.setOpacity(1);
 }
@@ -875,7 +948,7 @@ void MapView::DrawTravellersInside(QPainter& painter) const
     }
     for (const auto& [building, who] : inside)
     {
-        const QRectF rect = MapRect();
+        const QRectF rect = Frame();
         const double half = (who.size() - 1) * 15.0;
         DrawFaces(painter, building != nullptr ? ToScreen(building->GetCoordinates()) + QPointF(-half, -PinSize() - 14)
                                                : QPointF(rect.center().x() - half, rect.bottom() - 34), who);
@@ -886,11 +959,14 @@ void MapView::DrawTravellersInside(QPainter& painter) const
 
 void MapView::mousePressEvent(QMouseEvent* event)
 {
-    if (map == nullptr || event->button() != Qt::LeftButton)
+    if (map == nullptr || (event->button() != Qt::LeftButton && event->button() != Qt::RightButton))
         return;
 
-    isPressed = true;
     pressedAt = mouse = event->position();
+    isMovingView = event->button() == Qt::RightButton;
+    if (isMovingView)
+        return;
+    isPressed = true;
     if (mode == Mode::DRAW_BIOMES || mode == Mode::DRAW_ROADS)
     {
         drawing.clear();
@@ -903,9 +979,18 @@ void MapView::mousePressEvent(QMouseEvent* event)
 
 void MapView::mouseMoveEvent(QMouseEvent* event)
 {
-    if (!(event->buttons() & Qt::LeftButton))
+    if (!(event->buttons() & (Qt::LeftButton | Qt::RightButton)))
         return;
 
+    // While playing nothing is drawn or dragged, so the left button moves the map too
+    if (mode == Mode::LOOK && isPressed && zoom > 1 && (event->position() - pressedAt).manhattanLength() >= QApplication::startDragDistance())
+        isMovingView = true;
+    if (isMovingView)
+    {
+        MoveView(mouse - event->position());
+        mouse = event->position();
+        return;
+    }
     mouse = event->position();
     if (!drawing.isEmpty())
     {
@@ -921,6 +1006,13 @@ void MapView::mouseMoveEvent(QMouseEvent* event)
 
 void MapView::mouseReleaseEvent(QMouseEvent* event)
 {
+    if (isMovingView)
+    {
+        isMovingView = false;
+        isPressed = false;
+        draggedPlace = -1;
+        return;
+    }
     if (!isPressed || event->button() != Qt::LeftButton)
         return;
 

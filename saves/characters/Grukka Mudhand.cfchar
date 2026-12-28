@@ -1,0 +1,91 @@
+{
+    "age": 31,
+    "backstory": "Grukka was the cook of a mercenary company, and the only one who came back from the last job. She fights like she cooks: with one big knife, and everything at the same time. She collects recipes, and is still looking for a really good stew.",
+    "class": "Barbarian",
+    "health": 13,
+    "icon": "",
+    "inspiration": false,
+    "inventory": {
+        "items": [
+            {
+                "canDualWield": false,
+                "category": "Melee",
+                "damage": {
+                    "bonus": 0,
+                    "count": 1,
+                    "die": 12
+                },
+                "damageType": "Slashing",
+                "description": "",
+                "icon": "",
+                "id": 1,
+                "name": "Greataxe",
+                "range": 5,
+                "twoHands": true,
+                "type": "Weapon",
+                "value": 30.0,
+                "weight": 7.0
+            },
+            {
+                "armorClassBonus": 1,
+                "category": "Light",
+                "description": "",
+                "icon": "",
+                "id": 2,
+                "name": "Leather armor",
+                "requirements": {},
+                "resistances": {},
+                "slot": "Chest",
+                "type": "Armor",
+                "value": 10.0,
+                "weight": 10.0
+            },
+            {
+                "description": "",
+                "duration": 0,
+                "effects": [
+                    {
+                        "dice": {
+                            "bonus": 2,
+                            "count": 2,
+                            "die": 4
+                        },
+                        "kind": "Heal"
+                    }
+                ],
+                "icon": "",
+                "id": 3,
+                "name": "Potion of healing",
+                "type": "Consumable",
+                "uses": 1,
+                "value": 50.0,
+                "weight": 0.5
+            }
+        ],
+        "maxWeight": 0.0
+    },
+    "level": 1,
+    "loadout": {
+        "armor": {
+            "Chest": 2
+        },
+        "equipment": {},
+        "weapons": [
+            1
+        ]
+    },
+    "locked": false,
+    "maxHealth": 13,
+    "name": "Grukka Mudhand",
+    "race": "Half-orc",
+    "stats": {
+        "Charisma": 10,
+        "Constitution": 13,
+        "Dexterity": 14,
+        "Intelligence": 8,
+        "Strength": 15,
+        "Wisdom": 12
+    },
+    "usedAbilities": {},
+    "xp": 0
+}

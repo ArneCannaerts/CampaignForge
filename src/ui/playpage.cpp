@@ -33,6 +33,7 @@
 #include "ui/panel.h"
 #include "ui/partyview.h"
 #include "ui/portrait.h"
+#include "ui/puzzledialog.h"
 #include "ui/storydialogs.h"
 #include "ui/uihelpers.h"
 #include "world/biome.h"
@@ -44,9 +45,12 @@
 namespace cforge
 {
 
-static constexpr int QUEST_XP = 50;   // for everybody
-static constexpr int MAIN_QUEST_XP = 200;
-static constexpr int DISCOVERY_XP = 25;
+// Which part of a new level everybody gets for it, so it stays worth something in a long campaign
+static constexpr double QUEST_XP = 0.15;
+static constexpr double STORY_XP = 0.4;   // a chapter of the story
+static constexpr double MAIN_QUEST_XP = 0.6;
+static constexpr double PUZZLE_XP = 0.1;
+static constexpr double DISCOVERY_XP = 0.05;
 static constexpr int QUEST_GOLD = 25;
 static constexpr int MAIN_QUEST_GOLD = 100;
 static constexpr double FIND_DISTANCE = 35;    // on the map: this close to a hidden place you find it
@@ -66,14 +70,13 @@ PlayPage::PlayPage(QWidget* parent)
     quests->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     story = new QTextBrowser;
     map = new MapView(MapView::Mode::LOOK);
-    placeDetails = new QLabel;
-    placeDetails->setTextFormat(Qt::RichText);
+    placeDetails = new QTextBrowser;   // it scrolls, so a long description doesn't make the map small
+    placeDetails->setStyleSheet("QTextBrowser { background: transparent; border: none; padding: 0; }");
+    placeDetails->document()->setDocumentMargin(0);
     placeName = new QLabel;
     placeName->setObjectName("heading");
     placeName->setTextFormat(Qt::PlainText);
     placeName->setFont(TitleFont(14));
-    placeDetails->setWordWrap(true);
-    placeDetails->setAlignment(Qt::AlignTop);
     placeIcon = new QLabel;
     placeIcon->setAlignment(Qt::AlignTop);
 
@@ -89,6 +92,7 @@ PlayPage::PlayPage(QWidget* parent)
     leaderButton = new QPushButton("Change leader");
     fightButton = new QPushButton("Fight");
     searchButton = new QPushButton("Search for items");
+    puzzleButton = new QPushButton("Solve the puzzle");
     talkButton = new QPushButton("Talk");
     restButton = new QPushButton("Rest");
     waitButton = new QPushButton("Do nothing");
@@ -96,6 +100,7 @@ PlayPage::PlayPage(QWidget* parent)
     QPushButton* back = new QPushButton("Back to menu");
     fightButton->setIcon(StandardIcon("weapon"));
     searchButton->setIcon(StandardIcon("map"));
+    puzzleButton->setIcon(StandardIcon("key"));
     talkButton->setIcon(StandardIcon("book"));
     restButton->setIcon(StandardIcon("camp"));
 
@@ -138,6 +143,7 @@ PlayPage::PlayPage(QWidget* parent)
     connect(prologueButton, &QPushButton::clicked, this, &PlayPage::ShowPrologue);
     connect(fightButton, &QPushButton::clicked, this, &PlayPage::Fight);
     connect(searchButton, &QPushButton::clicked, this, &PlayPage::Search);
+    connect(puzzleButton, &QPushButton::clicked, this, &PlayPage::SolvePuzzle);
     connect(talkButton, &QPushButton::clicked, this, &PlayPage::TalkToSomeone);
     connect(restButton, &QPushButton::clicked, this, &PlayPage::Rest);
     connect(back, &QPushButton::clicked, this, &PlayPage::BackClicked);
@@ -145,7 +151,7 @@ PlayPage::PlayPage(QWidget* parent)
     QHBoxLayout* placeButtons = new QHBoxLayout;
     // The first three while planning, the others during the turns
     for (QPushButton* button : {splitButton, restTogetherButton, startTurnsButton,
-                                fightButton, searchButton, talkButton, restButton, waitButton})
+                                fightButton, puzzleButton, searchButton, talkButton, restButton, waitButton})
         placeButtons->addWidget(button);
 
     QGridLayout* grid = new QGridLayout;
@@ -165,16 +171,18 @@ PlayPage::PlayPage(QWidget* parent)
     QVBoxLayout* texts = new QVBoxLayout;
     texts->setSpacing(2);
     texts->addWidget(placeName);
-    texts->addWidget(placeDetails, 1);
+    QHBoxLayout* textAndFaces = new QHBoxLayout;
+    textAndFaces->addWidget(placeDetails, 1);
+    texts->addLayout(textAndFaces, 1);
     details->addLayout(texts, 1);
     faces = new QHBoxLayout;
     faces->setSpacing(2);
-    details->addLayout(faces);
-    parchment->setMinimumHeight(170);
+    textAndFaces->addLayout(faces);
+    parchment->setFixedHeight(200);
     placeRow->addWidget(parchment, 5);
     placeRow->addWidget(story, 3);
-    story->setMinimumSize(250, 170);
-    story->setMaximumHeight(200);
+    story->setMinimumWidth(250);
+    story->setFixedHeight(200);
     placeRow->addLayout(moveButtons);
     grid->addLayout(placeRow, 1, 0);
     grid->addLayout(placeButtons, 2, 0);
@@ -266,7 +274,7 @@ void PlayPage::ShowPrologue()
         {
             // The video opens in the browser or the video player of this computer
             const bool uploaded = video.startsWith("uploads/");
-            const QString file = UploadPath(campaign->GetPrologueVideo());
+            const QString file = PicturePath(campaign->GetPrologueVideo());
             const QUrl url = uploaded ? QUrl::fromLocalFile(file) : QUrl(video);
             const bool allowed = uploaded ? QFile::exists(file) : url.scheme() == "https" || url.scheme() == "http";
             if (!allowed || !QDesktopServices::openUrl(url))
@@ -373,6 +381,9 @@ void PlayPage::ShowPlace()
         leaveButton->setText("Leave " + ToQt(OpenPlace()->GetName()));
 
     const bool danger = place != nullptr && !GetOpponents(*place).empty();
+    const bool hasPuzzle = place != nullptr && place->GetPuzzle() && !place->GetPuzzle()->IsSolved();
+    puzzleButton->setVisible(!isPlanning && hasPuzzle);
+    puzzleButton->setEnabled(isHere && !danger);
     fightButton->setEnabled(isHere && danger);
     searchButton->setEnabled(isHere && !danger);
     talkButton->setEnabled(isHere && place != nullptr && !place->GetResidents().empty());
@@ -385,8 +396,10 @@ void PlayPage::ShowPlace()
     QString text = ToQt(LookOf(place, biome)).toHtmlEscaped();
     if (isHere)
         text += "<br><i>" + ToQt(AmbientText(place, biome, hours, number)) + "</i>";
+    if (hasPuzzle && !danger)
+        text = "<b>There is a puzzle here.</b><br>" + text;
     if (danger)
-        text += "<br><b style='color:#7a1f12'>Someone here wants to fight you!</b>";
+        text = "<b style='color:#7a1f12'>Someone here wants to fight you!</b><br>" + text;
     else if (place == nullptr || !place->IsSafeToRest())
         text += "<br>It is not safe to rest here.";
     placeDetails->setText(text);
@@ -402,7 +415,7 @@ void PlayPage::ShowFaces(bool isHere)
     if (SelectedPlace() == nullptr)
         return;
     const std::vector<Character*> here = SelectedPlace()->GetCharacters();
-    const int most = 3;
+    const int most = 2;
     for (int i = 0; i < std::min<int>(most, static_cast<int>(here.size())); i++)
     {
         const Character* c = here[i];
@@ -639,6 +652,7 @@ std::vector<Quest*> PlayPage::GetShownQuests() const
         else if (q->GetStatus() != QuestStatus::OPEN)
             result.push_back(q.get());
     }
+    std::stable_partition(result.begin(), result.end(), [](const Quest* q) { return q->GetStatus() != QuestStatus::COMPLETED; });
     return result;
 }
 
@@ -648,6 +662,7 @@ void PlayPage::StartCampaign()
 {
     ShowPrologue();
     ChooseLeader();
+    StartNextQuests();   // the first chapter
     SaveAndRefresh();
     StartRound();
 }
@@ -920,6 +935,8 @@ void PlayPage::AskTurn()
     };
     if (danger)
         add("Fight! Everybody who is here joins", "weapon", [this]() { Fight(); });
+    if (place != nullptr && place->GetPuzzle() && !place->GetPuzzle()->IsSolved() && !danger)
+        add("Solve the puzzle, everybody who is here can help", "key", [this]() { SolvePuzzle(); });
     if (talkButton->isEnabled())
         add("Talk to somebody", "book", [this]() { TalkToSomeone(); });
     if (!danger)
@@ -1226,6 +1243,36 @@ void PlayPage::Search()
     EndTurn({&player}, ToQt(place->GetName()), 1);
 }
 
+void PlayPage::SolvePuzzle()
+{
+    POI& place = *SelectedPlace();
+    group = GetPlayersWith(*GetParty()[current]);
+    const PuzzleResult result = PlayPuzzle(this, *place.GetPuzzle(), GetGroup(), campaign->GetRuleset());
+    if (!result.isSolved && result.mistakes == 0)
+        return;   // they only looked at it
+    if (result.mistakes > 0 && DifficultyHere() != 12)   // in a dungeon a mistake is never free
+    {
+        HurtGroup();
+        Tell("The walls don't like wrong answers. Everybody loses a bit of health.");
+    }
+    if (result.isSolved)
+    {
+        place.SolvePuzzle();
+        Tell("You solved the puzzle!");
+        GiveXp(XpForPart(PUZZLE_XP), GetGroup());
+        for (const std::unique_ptr<POI>& p : campaign->GetMap().GetPois())
+        {
+            if (p->GetRevealPlace() != &place)
+                continue;
+            p->Reveal();
+            Tell("New on your map: " + ToQt(p->GetName()) + ".");
+        }
+    }
+    else
+        Tell("You leave the puzzle for now.");
+    EndTurn(group, ToQt(place.GetName()), 1);
+}
+
 DropTable PlayPage::TakeLoot(const DropTable& drops)
 {
     std::vector<ItemID> found = drops.Roll();
@@ -1299,6 +1346,8 @@ QString PlayPage::Greeting(const NPC& npc) const
             return "There you are! I tell everybody what you did for me. How can I help you, my friends?";
         famous = q.get();
     }
+    if (!npc.GetGreeting().empty())
+        return ToQt(npc.GetGreeting());
     const bool isFriendly = npc.GetAttitude() == CharacterAttitude::FRIENDLY;
     if (famous != nullptr)
         return (isFriendly ? "So you are the ones from \"" : "They say it was you. \"") + ToQt(famous->GetTitle())
@@ -1306,8 +1355,6 @@ QString PlayPage::Greeting(const NPC& npc) const
     if (PartOfDayAt(campaign->GetHours()) == PartOfDay::NIGHT)
         return isFriendly ? "At this hour? Come in, quickly, before something follows you."
                           : "Do you know how late it is? This had better be important.";
-    if (!npc.GetGreeting().empty())
-        return ToQt(npc.GetGreeting());
     return isFriendly ? "Ah, travellers! Good to see a friendly face. What can I do for you?"
                       : "Hm. You are not from around here. What do you want?";
 }
@@ -1326,12 +1373,15 @@ void PlayPage::TalkTo(const NPC& npc)
         for (Quest* q : npc.GetQuests())
         {
             const bool isReady = q->GetStatus() == QuestStatus::RETURNING;
-            if (!isReady && (q->GetStatus() != QuestStatus::OPEN || q == campaign->GetMainQuest()))
+            if (!isReady && (q->GetStatus() != QuestStatus::OPEN || q == campaign->GetMainQuest() || !q->IsAvailable()))
                 continue;
             topics.push_back(q);
             options.push_back({isReady ? "It is done: " + ToQt(q->GetTitle()) : "Do you have work for us? (" + ToQt(q->GetTitle()) + ")",
                                StandardIcon(isReady ? "coins" : "letter")});
         }
+        const int question = static_cast<int>(options.size());
+        for (const Topic& topic : npc.GetTopics())
+            options.push_back({ToQt(topic.question), StandardIcon(topic.place != nullptr && topic.place->IsHidden() ? "map" : "book")});
         const int rumour = static_cast<int>(options.size());
         options.push_back({"What do people say around here?", StandardIcon("book")});
         const int help = asked.count({player.GetCharacter(), &npc}) == 0 ? rumour + 1 : -2;
@@ -1340,7 +1390,19 @@ void PlayPage::TalkTo(const NPC& npc)
         options.push_back({"Goodbye", QIcon()});
 
         const int choice = Talk(this, npc, speech, options);
-        if (choice >= 0 && choice < rumour)
+        if (choice >= question && choice < rumour)
+        {
+            const Topic& topic = npc.GetTopics()[choice - question];
+            speech = ToQt(topic.answer);
+            Tell(ToQt(npc.GetInfo().name) + " says: \"" + speech + "\"");
+            if (topic.place != nullptr && topic.place->IsHidden())
+            {
+                Discover(*topic.place);
+                didSomething = true;
+                SaveAndRefresh();
+            }
+        }
+        else if (choice >= 0 && choice < question)
         {
             Quest& quest = *topics[choice];
             if (quest.GetStatus() == QuestStatus::RETURNING)
@@ -1422,7 +1484,7 @@ QString PlayPage::GetRumour()
         for (const NPC* npc : place->GetResidents())
         {
             const std::vector<Quest*>& given = npc->GetQuests();
-            if (npc->IsAlive() && std::any_of(given.begin(), given.end(), [](const Quest* q) { return q->GetStatus() == QuestStatus::OPEN; }))
+            if (npc->IsAlive() && std::any_of(given.begin(), given.end(), [](const Quest* q) { return q->GetStatus() == QuestStatus::OPEN && q->IsAvailable(); }))
                 rumours.append(ToQt(npc->GetInfo().name) + " in " + where + " is looking for people like you.");
         }
     }
@@ -1590,7 +1652,7 @@ void PlayPage::Discover(POI& place)
 {
     place.Reveal();
     Tell("You discovered " + ToQt(place.GetName()) + "! It is on your map now.");
-    GiveXp(DISCOVERY_XP, GetGroup());
+    GiveXp(XpForPart(DISCOVERY_XP), GetGroup());
 }
 
 void PlayPage::Hint(POI& place)
@@ -1969,11 +2031,37 @@ void PlayPage::Complete(Quest& quest)
     const int gold = isMain ? MAIN_QUEST_GOLD : QUEST_GOLD;
     campaign->AddGold(gold);
     Tell("Quest completed: " + ToQt(quest.GetTitle()) + ". Your reward is " + QString::number(gold) + " gold.");
-    GiveXp(isMain ? MAIN_QUEST_XP : QUEST_XP, GetPlayers());
+    GiveXp(XpForPart(isMain ? MAIN_QUEST_XP : quest.StartsByItself() ? STORY_XP : QUEST_XP), GetPlayers());
+    if (!quest.GetEnding().empty())
+        page.prepend(ToQt(quest.GetEnding()));
     if (isMain)
         page.append("This was the main quest, so you finished the campaign! You can keep playing if you want.");
     ShowPage(isMain ? "You did it, together!" : "Quest completed", StandardIcon("crown").pixmap(120, 120));
     page = before;
+    StartNextQuests();
+}
+
+void PlayPage::StartNextQuests()
+{
+    for (const std::unique_ptr<Quest>& q : campaign->GetQuests())
+    {
+        if (q->GetStatus() != QuestStatus::OPEN || !q->StartsByItself() || !q->IsAvailable() || q.get() == campaign->GetMainQuest())
+            continue;
+        q->SetStatus(QuestStatus::ACTIVE);
+        Log("New quest: " + ToQt(q->GetTitle()) + ".");
+        ReadOut(this, ToQt(q->GetTitle()), ToQt(q->GetDescription()).toHtmlEscaped().replace("\n", "<br>") + GoalText(*q).toHtmlEscaped().replace("\n", "<br><br>"),
+                StandardIcon("scroll").pixmap(120, 120));
+    }
+}
+
+int PlayPage::XpForPart(double part) const
+{
+    int level = 1;
+    for (const int l : GetLevels())
+        level = std::max(level, l);
+    const Ruleset& rules = campaign->GetRuleset();
+    level = std::min(level, rules.MaxLevel() - 1);
+    return qRound(part * (rules.XpForLevel(level + 1) - rules.XpForLevel(level)) / 5) * 5;
 }
 
 } // namespace cforge

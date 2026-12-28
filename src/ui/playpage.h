@@ -107,6 +107,7 @@ private:
     // What the players can do where they are
     void Fight();
     void Search();
+    void SolvePuzzle();                  // everybody who is there thinks along
     void TalkToSomeone();
     void TalkTo(const NPC& npc);
     void Rest();
@@ -128,6 +129,8 @@ private:
     void ReachGoal(Quest& quest);   // completes it, or sends the players back to who gave it
     void HandIn(Quest& quest);      // the players are back
     void Complete(Quest& quest);
+    void StartNextQuests();         // the ones that start by themselves after what was completed
+    int XpForPart(double part) const;   // of what the strongest player needs for a new level
     QString GoalText(const Quest& quest) const;
     const NPC* GetGiver(const Quest& quest) const;                      // nullptr = nobody (any more)
     // Who of them has this item of the campaign, 'id' becomes the number of their copy. nullptr = nobody
@@ -181,7 +184,7 @@ private:
     QLabel* placeName = nullptr;
     QHBoxLayout* faces = nullptr;
     QLabel* placeIcon = nullptr;
-    QLabel* placeDetails = nullptr;
+    QTextBrowser* placeDetails = nullptr;
     QLabel* turnSign = nullptr;           // who has to do something now
     QPushButton* travelButton = nullptr;
     QPushButton* splitButton = nullptr;
@@ -195,6 +198,7 @@ private:
     QPushButton* prologueButton = nullptr;
     QPushButton* fightButton = nullptr;
     QPushButton* searchButton = nullptr;
+    QPushButton* puzzleButton = nullptr;
     QPushButton* talkButton = nullptr;
     QPushButton* restButton = nullptr;
 };

@@ -177,7 +177,20 @@ void PlayersPage::ImportCharacter()
 
     std::vector<Option> options;
     for (const QString& file : files)
-        options.push_back({file.chopped(CHARACTER_EXTENSION.size()), QIcon()});
+    {
+        Option option{file.chopped(CHARACTER_EXTENSION.size()), QIcon()};
+        try
+        {
+            const auto c = CForgeStorage().LoadCharacter(ToPath(charactersFolder + "/" + file), campaign->GetRuleset());
+            option.text += ", level " + QString::number(c->GetLevel()) + " " + ToQt(ToString(c->GetRace())) + " " + ToQt(ToString(c->GetCharacterClass()));
+            option.icon = QIcon(PortraitFor(*c, 64));
+        }
+        catch (const std::exception&)
+        {
+            // a broken file only shows its name, choosing it tells what is wrong
+        }
+        options.push_back(option);
+    }
     const int choice = AskChoice(this, "Import character", "Who joins the party?", options);
     if (choice < 0)
         return;
@@ -229,6 +242,7 @@ void PlayersPage::Start()
 {
     // The players join the campaign now. If saving failed before, they are already in and
     // 'characters' is empty, so nobody joins twice.
+    const bool isFirstTry = !characters.empty();
     for (NewPlayer& p : characters)
     {
         PlayerCharacter& character = campaign->AddPlayerCharacter(std::move(p.character));
@@ -239,6 +253,8 @@ void PlayersPage::Start()
     }
     characters.clear();
     campaign->SpawnGroups();
+    if (isFirstTry)
+        campaign->FitEnemiesToPlayers();
 
     // The same template can be played more than once: "Name", "Name (2)", "Name (3)", ...
     const QString templateName = ToQt(campaign->GetName());

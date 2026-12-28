@@ -69,6 +69,18 @@ const std::string& NPC::GetGreeting() const
     return greeting;
 }
 
+void NPC::SetTopics(const std::vector<Topic>& t)
+{
+    if (std::any_of(t.begin(), t.end(), [](const Topic& topic) { return topic.question.empty() || topic.answer.empty(); }))
+        throw std::invalid_argument("Something to ask about needs a question and an answer");
+    topics = t;
+}
+
+const std::vector<Topic>& NPC::GetTopics() const
+{
+    return topics;
+}
+
 void NPC::SetGreeting(const std::string& text)
 {
     greeting = text;

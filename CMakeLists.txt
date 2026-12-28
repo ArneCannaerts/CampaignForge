@@ -135,6 +135,8 @@ qt_add_executable(dnd
     src/content/ambience.h src/content/ambience.cpp
     src/world/worldclock.h src/world/worldclock.cpp
     src/world/route.h src/world/route.cpp
+    src/world/puzzle.h src/world/puzzle.cpp
+    src/ui/puzzledialog.h src/ui/puzzledialog.cpp
     src/ui/cards.h src/ui/cards.cpp
     src/inventory/droptable.h src/inventory/droptable.cpp
 )

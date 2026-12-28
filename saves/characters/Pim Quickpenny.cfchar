@@ -1,0 +1,123 @@
+{
+    "age": 34,
+    "backstory": "Pim says that he comes from \"around\", and changes the subject. Somewhere, a lantern with his name on it hangs above a round door, and he has promised never to tell anybody where. He opens locks because he can't stand it when something is closed.",
+    "class": "Rogue",
+    "health": 9,
+    "icon": "",
+    "inspiration": false,
+    "inventory": {
+        "items": [
+            {
+                "canDualWield": true,
+                "category": "Melee",
+                "damage": {
+                    "bonus": 0,
+                    "count": 1,
+                    "die": 6
+                },
+                "damageType": "Piercing",
+                "description": "",
+                "icon": "",
+                "id": 1,
+                "name": "Shortsword",
+                "range": 5,
+                "twoHands": false,
+                "type": "Weapon",
+                "value": 10.0,
+                "weight": 2.0
+            },
+            {
+                "canDualWield": true,
+                "category": "Melee",
+                "damage": {
+                    "bonus": 0,
+                    "count": 1,
+                    "die": 4
+                },
+                "damageType": "Piercing",
+                "description": "",
+                "icon": "",
+                "id": 2,
+                "name": "Dagger",
+                "range": 5,
+                "twoHands": false,
+                "type": "Weapon",
+                "value": 2.0,
+                "weight": 1.0
+            },
+            {
+                "armorClassBonus": 1,
+                "category": "Light",
+                "description": "",
+                "icon": "",
+                "id": 3,
+                "name": "Leather armor",
+                "requirements": {},
+                "resistances": {},
+                "slot": "Chest",
+                "type": "Armor",
+                "value": 10.0,
+                "weight": 10.0
+            },
+            {
+                "category": "Toolkit",
+                "description": "",
+                "icon": "",
+                "id": 4,
+                "name": "Thieves' tools",
+                "requiredHands": 0,
+                "slot": "Belt",
+                "type": "Equipment",
+                "value": 25.0,
+                "weight": 1.0
+            },
+            {
+                "description": "",
+                "duration": 0,
+                "effects": [
+                    {
+                        "dice": {
+                            "bonus": 2,
+                            "count": 2,
+                            "die": 4
+                        },
+                        "kind": "Heal"
+                    }
+                ],
+                "icon": "",
+                "id": 5,
+                "name": "Potion of healing",
+                "type": "Consumable",
+                "uses": 1,
+                "value": 50.0,
+                "weight": 0.5
+            }
+        ],
+        "maxWeight": 0.0
+    },
+    "level": 1,
+    "loadout": {
+        "armor": {
+            "Chest": 3
+        },
+        "equipment": {},
+        "weapons": [
+            1,
+            2
+        ]
+    },
+    "locked": false,
+    "maxHealth": 9,
+    "name": "Pim Quickpenny",
+    "race": "Halfling",
+    "stats": {
+        "Charisma": 14,
+        "Constitution": 13,
+        "Dexterity": 15,
+        "Intelligence": 12,
+        "Strength": 8,
+        "Wisdom": 10
+    },
+    "usedAbilities": {},
+    "xp": 0
+}

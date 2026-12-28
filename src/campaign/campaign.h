@@ -123,6 +123,8 @@ public:
     // When a campaign starts: puts real enemies in the places instead of the groups, and gives every
     // place its own copy of an enemy that stands in more than one place
     void SpawnGroups();
+    // The creator makes the enemies for 4 players. More players make them tougher, fewer make them weaker.
+    void FitEnemiesToPlayers();   // only once, when a campaign starts
 
     //players
     Player& AddPlayer(std::unique_ptr<Player> p);
