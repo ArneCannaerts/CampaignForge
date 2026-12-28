@@ -3,6 +3,9 @@
 #include "character/character.h"     // full Character definition: we call c.GetStat()
 #include "mechanics/dice/dice.h"     // Dice::RollDice, DiceTypes
 
+namespace cforge
+{
+
 // ---------------------------------------------------------------------
 // Default implementations
 // Rulesets inherit these unless they override them.
@@ -34,3 +37,5 @@ bool Ruleset::AttackHits(int naturalRoll, int attackBonus, int targetArmorClass)
 
     return naturalRoll + attackBonus >= targetArmorClass;
 }
+
+} // namespace cforge

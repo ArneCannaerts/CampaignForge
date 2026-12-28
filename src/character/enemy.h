@@ -7,6 +7,9 @@
 #include "combat/damage.h"
 #include "inventory/droptable.h"
 
+namespace cforge
+{
+
 class Ruleset;
 
 class Enemy : public Character
@@ -49,5 +52,7 @@ private:
     std::set<DamageTypes> immunities;
     DropTable drops;
 };
+
+} // namespace cforge
 
 #endif // ENEMY_H

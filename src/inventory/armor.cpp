@@ -3,6 +3,9 @@
 #include <stdexcept>
 #include "character/loadout.h"
 
+namespace cforge
+{
+
 Armor::Armor(ItemID id)
     : Item{id}
 {
@@ -149,3 +152,5 @@ std::unique_ptr<Item> Armor::Clone() const
 {
     return std::make_unique<Armor>(*this);
 }
+
+} // namespace cforge

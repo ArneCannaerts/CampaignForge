@@ -12,6 +12,9 @@
 #include "combat/damage.h"
 #include "loadout.h"
 
+namespace cforge
+{
+
 class Ruleset;   // forward declaration: only used by reference
 
 struct CharacterInfo
@@ -149,5 +152,7 @@ private:
     Loadout loadout;
     std::map<std::string, int> usedAbilities;
 };
+
+} // namespace cforge
 
 #endif // CHARACTER_H

@@ -15,6 +15,9 @@
 #include "ui/uihelpers.h"
 #include "world/interior.h"
 
+namespace cforge
+{
+
 static const QString UPLOADS = "uploads/";
 
 QString IconNameFor(const QString& name)
@@ -166,3 +169,5 @@ void IconField::Upload(QWidget* picker)
     setIcon(QIcon(UploadPath(copy.toStdString())));
     static_cast<QDialog*>(picker)->accept();
 }
+
+} // namespace cforge

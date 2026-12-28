@@ -5,6 +5,9 @@
 
 #include "mechanics/check.h"
 
+namespace cforge
+{
+
 class Character;
 
 // What happened during one attack. A plain value type: Encounter::Attack() fills it in and the UI
@@ -30,5 +33,7 @@ struct FightEvent
     int healthAfter = 0;                 // of the target
     std::string text;                    // ready to show
 };
+
+} // namespace cforge
 
 #endif // ATTACKRESULT_H

@@ -10,6 +10,9 @@
 #include "combat/attackresult.h"
 #include "world/biome.h"
 
+namespace cforge
+{
+
 class Character;
 class Encounter;
 
@@ -60,5 +63,7 @@ private:
     QVariantAnimation animation;
     QString banner;
 };
+
+} // namespace cforge
 
 #endif // BATTLEVIEW_H

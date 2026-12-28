@@ -4,6 +4,9 @@
 #include "world/biome.h"
 #include "world/poi.h"
 
+namespace cforge
+{
+
 Map::Map() {}
 
 Map::~Map() = default;
@@ -113,3 +116,5 @@ const std::vector<Road>& Map::GetRoads() const
 {
     return roads;
 }
+
+} // namespace cforge

@@ -17,6 +17,9 @@
 #include "ui/storydialogs.h"
 #include "ui/uihelpers.h"
 
+namespace cforge
+{
+
 FightDialog::FightDialog(const std::vector<Character*>& participants, const Ruleset& rules,
                          std::optional<BiomeKind> scenery, Surprise surprise,
                          const std::map<const Character*, QString>& playedBy, QWidget* parent)
@@ -382,3 +385,5 @@ void FightDialog::Refresh()
     actionRow->addStretch();
     bonusRow->addStretch();
 }
+
+} // namespace cforge

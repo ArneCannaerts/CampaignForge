@@ -5,6 +5,9 @@
 #include <memory>
 #include <string>
 
+namespace cforge
+{
+
 class Campaign;
 
 // Vereiste 8: useful and correct abstract base class
@@ -27,5 +30,7 @@ public:
 
     virtual std::string GetFormatName() const = 0;   // e.g. ".cforge"
 };
+
+} // namespace cforge
 
 #endif // CAMPAIGNSTORAGE_H

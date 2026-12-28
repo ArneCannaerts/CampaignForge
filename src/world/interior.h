@@ -3,6 +3,9 @@
 
 #include "poi.h"
 
+namespace cforge
+{
+
 enum class InteriorKind
 {
     INN,
@@ -47,5 +50,7 @@ public:
 private:
     InteriorKind type;
 };
+
+} // namespace cforge
 
 #endif // INTERIOR_H

@@ -15,6 +15,9 @@
 #include "persistence/cforgestorage.h"
 #include "ui/uihelpers.h"
 
+namespace cforge
+{
+
 CampaignListPage::CampaignListPage(const QString& title, const QString& folder, const QString& buttonText, QWidget* parent)
     : QWidget(parent), folder(folder), buttonText(buttonText)
 {
@@ -123,3 +126,5 @@ void CampaignListPage::Delete(const QString& path, const QString& name)
     // Later, because Refresh also deletes the button that was just clicked
     QMetaObject::invokeMethod(this, &CampaignListPage::Refresh, Qt::QueuedConnection);
 }
+
+} // namespace cforge

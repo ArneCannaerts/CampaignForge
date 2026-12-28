@@ -2,6 +2,9 @@
 
 #include <algorithm>
 
+namespace cforge
+{
+
 // In the order of the fields of Ability: name, description, level, uses, bonus action, kind, target,
 // dice, damage type, stat, stat of the saving throw, condition and number of hits
 static std::vector<Ability> AllAbilities(CharacterClass characterClass)
@@ -129,3 +132,5 @@ int MaxUses(const Ability& ability, int level)
 {
     return ability.uses == 0 ? 0 : ability.uses + level / 3;
 }
+
+} // namespace cforge

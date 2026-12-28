@@ -2,6 +2,9 @@
 #include <algorithm>
 #include <stdexcept>
 
+namespace cforge
+{
+
 namespace {
 constexpr int MAX_ALTITUDE = 9000;   // the scale tops out here
 }
@@ -41,3 +44,5 @@ BiomeKind Mountains::GetKind() const
 {
     return BiomeKind::MOUNTAINS;
 }
+
+} // namespace cforge

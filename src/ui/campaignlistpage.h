@@ -6,6 +6,9 @@
 
 class QVBoxLayout;
 
+namespace cforge
+{
+
 // A screen that lists every campaign file in one folder: name, description and a button.
 // Continue, Start new and Edit all use this class, each with its own folder and button text.
 class CampaignListPage : public QWidget
@@ -30,5 +33,7 @@ private:
     QWidget* rows = nullptr;            // holds one row per campaign
     QVBoxLayout* rowsLayout = nullptr;
 };
+
+} // namespace cforge
 
 #endif // CAMPAIGNLISTPAGE_H

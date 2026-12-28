@@ -3,6 +3,9 @@
 
 #include "biome.h"
 
+namespace cforge
+{
+
 class Mountains : public Biome
 {
 public:
@@ -18,5 +21,7 @@ public:
 private:
     int altitude = 1000;
 };
+
+} // namespace cforge
 
 #endif // MOUNTAINS_H

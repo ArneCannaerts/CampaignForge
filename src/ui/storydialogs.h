@@ -10,6 +10,9 @@
 
 #include "mechanics/check.h"
 
+namespace cforge
+{
+
 class NPC;
 class PlayerCharacter;
 class Ruleset;
@@ -48,5 +51,7 @@ struct SkillRoll
 // mind, which is only possible when 'canCancel' is true.
 std::optional<SkillRoll> RollSkill(QWidget* parent, const QString& title, const QString& story, Skill skill, int needed,
                                    const std::vector<PlayerCharacter*>& characters, const Ruleset& rules, bool canCancel);
+
+} // namespace cforge
 
 #endif // STORYDIALOGS_H

@@ -1,6 +1,9 @@
 #include "healeffect.h"
 #include "character/character.h"
 
+namespace cforge
+{
+
 HealEffect::HealEffect(const DiceRoll& roll)
     : roll{roll}
 {
@@ -34,3 +37,5 @@ std::unique_ptr<Effect> HealEffect::Clone() const
 {
     return std::make_unique<HealEffect>(*this);
 }
+
+} // namespace cforge

@@ -7,6 +7,9 @@
 #include "inventory/item.h"
 #include "inventory/inventory_enums.h"
 
+namespace cforge
+{
+
 // forward declarations: the loadout only reads these items, it never owns them
 class Weapon;
 class Armor;
@@ -62,5 +65,7 @@ private:
     std::map<EquipmentSlot, ItemID> equipment;
     std::vector<HandUse> handItems;   // weapons, shields and equipment that need hands
 };
+
+} // namespace cforge
 
 #endif // LOADOUT_H

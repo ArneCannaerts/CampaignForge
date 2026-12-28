@@ -1,6 +1,9 @@
 #include "swamp.h"
 #include <stdexcept>
 
+namespace cforge
+{
+
 Swamp::Swamp(const std::string& name, Area area, float waterLevel)
     : Biome{name, area}
 {
@@ -34,3 +37,5 @@ BiomeKind Swamp::GetKind() const
 {
     return BiomeKind::SWAMP;
 }
+
+} // namespace cforge

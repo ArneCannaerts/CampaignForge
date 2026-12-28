@@ -1,5 +1,8 @@
 #include "world/interior.h"
 
+namespace cforge
+{
+
 Interior::Interior(const std::string& name, Coordinate position, const POI* parent, InteriorKind type)
     : POI{name, position, nullptr}
     , type{type}
@@ -31,3 +34,5 @@ POIKind Interior::GetKind() const
 {
     return POIKind::INTERIOR;
 }
+
+} // namespace cforge

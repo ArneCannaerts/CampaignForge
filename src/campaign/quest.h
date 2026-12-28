@@ -6,6 +6,9 @@
 
 #include "inventory/item.h"
 
+namespace cforge
+{
+
 class Character;
 class EnemyGroup;
 class POI;
@@ -95,5 +98,7 @@ private:
     const POI* place = nullptr;
     bool mustReturn = false;
 };
+
+} // namespace cforge
 
 #endif // QUEST_H

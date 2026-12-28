@@ -29,6 +29,9 @@
 #include "world/biome.h"
 #include "world/poi.h"
 
+namespace cforge
+{
+
 CampaignBuilderPage::CampaignBuilderPage(const QString& templatesFolder, QWidget* parent)
     : QWidget(parent), templatesFolder(templatesFolder)
 {
@@ -733,3 +736,5 @@ void CampaignBuilderPage::Back()
         return;
     emit BackClicked();
 }
+
+} // namespace cforge

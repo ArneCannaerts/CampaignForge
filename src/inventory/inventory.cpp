@@ -3,6 +3,9 @@
 #include <stdexcept>
 #include <utility>
 
+namespace cforge
+{
+
 Inventory::Inventory() = default;
 
 Inventory::Inventory(const Inventory& other)
@@ -110,3 +113,5 @@ const std::unordered_map<ItemID, std::unique_ptr<Item>>& Inventory::GetItems() c
 {
     return items;
 }
+
+} // namespace cforge

@@ -5,6 +5,9 @@
 
 #include "combat/damage_enums.h"
 
+namespace cforge
+{
+
 using ItemID = int;
 
 class Character;   // forward declarations: Use() only takes references
@@ -110,5 +113,7 @@ private:
     float value = 0.0f;
     ItemID id;   // set by the constructor, only a new copy can get another one
 };
+
+} // namespace cforge
 
 #endif // ITEM_H

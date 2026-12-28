@@ -7,6 +7,9 @@
 #include "character/playercharacter.h"
 #include "world/area.h"
 
+namespace cforge
+{
+
 class POI;
 
 class Player
@@ -36,5 +39,7 @@ private:
     std::optional<Coordinate> position;
     POI* place = nullptr;   // belongs to the map of the campaign
 };
+
+} // namespace cforge
 
 #endif // PLAYER_H

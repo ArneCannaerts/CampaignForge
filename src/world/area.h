@@ -1,6 +1,9 @@
 #ifndef AREA_H
 #define AREA_H
 
+namespace cforge
+{
+
 struct Coordinate {
     int x = 0;
     int y = 0;
@@ -22,5 +25,7 @@ private:
     Coordinate topLeft;
     Coordinate bottomRight;
 };
+
+} // namespace cforge
 
 #endif // AREA_H

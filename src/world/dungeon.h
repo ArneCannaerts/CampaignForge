@@ -3,6 +3,9 @@
 
 #include "poi.h"
 
+namespace cforge
+{
+
 class Dungeon : public POI
 {
 public:
@@ -18,5 +21,7 @@ public:
 private:
     int difficulty = 1;
 };
+
+} // namespace cforge
 
 #endif // DUNGEON_H

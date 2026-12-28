@@ -6,6 +6,9 @@
 #include <string>
 #include <vector>
 
+namespace cforge
+{
+
 class Biome;
 class Character;
 class Enemy;
@@ -155,5 +158,7 @@ private:
     std::vector<Enemy*> enemies;
     std::vector<const EnemyGroup*> groups;
 };
+
+} // namespace cforge
 
 #endif // POI_H

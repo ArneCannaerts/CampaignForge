@@ -7,6 +7,9 @@
 #include "inventory/weapon.h"
 #include "mechanics/dice/dice.h"
 
+namespace cforge
+{
+
 //General
 std::string DnD5eRuleset::GetName() const
 {
@@ -159,3 +162,5 @@ int DnD5eRuleset::HitDie(CharacterClass cls) const
     }
     throw std::invalid_argument("Unknown character class");
 }
+
+} // namespace cforge

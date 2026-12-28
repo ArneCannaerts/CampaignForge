@@ -17,6 +17,9 @@
 #include "ui/playpage.h"
 #include "ui/uihelpers.h"
 
+namespace cforge
+{
+
 // A page with a title and buttons under each other, used by the menu and the standard/custom choice
 static QWidget* BuildButtonPage(const QString& title, const QList<QPushButton*>& buttons)
 {
@@ -197,3 +200,5 @@ void MainWindow::OpenPage(QWidget* page, const std::function<void()>& open)
     }
     pages->setCurrentWidget(page);
 }
+
+} // namespace cforge

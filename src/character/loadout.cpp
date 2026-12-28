@@ -4,6 +4,9 @@
 #include "inventory/equipment.h"
 #include "inventory/weapon.h"
 
+namespace cforge
+{
+
 // Equip
 bool Loadout::Equip(const Weapon& weapon)
 {
@@ -178,3 +181,5 @@ bool Loadout::HasFreeHands(int hands) const
 {
     return HandsUsed() + hands <= MAX_HANDS;
 }
+
+} // namespace cforge

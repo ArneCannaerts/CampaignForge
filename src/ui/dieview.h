@@ -8,6 +8,9 @@
 
 class QPainter;
 
+namespace cforge
+{
+
 // Draws a d20 with a number on it. 'spin' is 0 when it lies still.
 void DrawDie(QPainter& painter, QPointF middle, double radius, int number, double spin, const QColor& color);
 
@@ -45,5 +48,7 @@ private:
     Check check;
     QVariantAnimation animation;
 };
+
+} // namespace cforge
 
 #endif // DIEVIEW_H

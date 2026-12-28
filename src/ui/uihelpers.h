@@ -11,6 +11,9 @@
 #include <filesystem>
 #include <string>
 
+namespace cforge
+{
+
 // Small functions that more than one screen needs
 
 // Qt works with QString, the rest of the program with std::string
@@ -92,5 +95,7 @@ E PickedEnum(const QComboBox* box)
 {
     return static_cast<E>(box->currentIndex());
 }
+
+} // namespace cforge
 
 #endif // UIHELPERS_H

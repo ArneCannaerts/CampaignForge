@@ -1,6 +1,9 @@
 #include "city.h"
 #include <stdexcept>
 
+namespace cforge
+{
+
 City::City(const std::string& name, Coordinate position, const Biome* biome, int population)
     : POI{name, position, biome}
 {
@@ -34,3 +37,5 @@ POIKind City::GetKind() const
 {
     return POIKind::CITY;
 }
+
+} // namespace cforge

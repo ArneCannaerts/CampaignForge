@@ -5,6 +5,9 @@
 
 #include "character/characterstat.h"
 
+namespace cforge
+{
+
 class Character;   // forward declarations: we only use references
 class Weapon;
 
@@ -64,5 +67,7 @@ public:
     // modifier) die een ruleset mag overschrijven als de regels anders zijn.
     virtual int RollInitiative(const Character& c) const;
 };
+
+} // namespace cforge
 
 #endif // RULESET_H

@@ -5,6 +5,9 @@
 #include <QPixmap>
 #include <QPointer>
 
+namespace cforge
+{
+
 // A dialog that lies inside the main window, like a page on the table, instead of being a window of its
 // own. What is behind it gets darker and can't be clicked. Use it just like a QDialog: fill it, then exec().
 class Panel : public QDialog
@@ -35,5 +38,7 @@ private:
 
 // Tells something that the players have to click away
 void ShowMessage(QWidget* parent, const QString& title, const QString& text, const QPixmap& picture = QPixmap());
+
+} // namespace cforge
 
 #endif // PANEL_H

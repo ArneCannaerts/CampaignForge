@@ -2,6 +2,9 @@
 #include <random>
 #include <stdexcept>
 
+namespace cforge
+{
+
 namespace
 {
 std::mt19937 generator(std::random_device{}());
@@ -31,3 +34,5 @@ int Dice::RollDice(int amount, DiceTypes type)
 
     return result;
 }
+
+} // namespace cforge

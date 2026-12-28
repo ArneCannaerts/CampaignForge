@@ -2,6 +2,9 @@
 #include <algorithm>
 #include <stdexcept>
 
+namespace cforge
+{
+
 Caves::Caves(const std::string& name, Area area, int depth)
     : Biome{name, area}
 {
@@ -35,3 +38,5 @@ BiomeKind Caves::GetKind() const
 {
     return BiomeKind::CAVES;
 }
+
+} // namespace cforge

@@ -18,6 +18,9 @@
 #include "ui/storydialogs.h"
 #include "ui/uihelpers.h"
 
+namespace cforge
+{
+
 CharacterDialog::CharacterDialog(PlayerCharacter& character, const std::vector<PlayerCharacter*>& others,
                                  const Ruleset& rules, QWidget* parent)
     : Panel(ToQt(character.GetInfo().name), parent), character(character), others(others), rules(rules)
@@ -233,3 +236,5 @@ void CharacterDialog::ChoosePicture()
     character.SetIcon(picture.toStdString());
     Refresh();
 }
+
+} // namespace cforge

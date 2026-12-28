@@ -2,6 +2,9 @@
 #include <sstream>
 #include <stdexcept>
 
+namespace cforge
+{
+
 Item::Item(ItemID id)
     : id{id}
 {
@@ -114,3 +117,5 @@ const std::string& Item::GetIcon() const
 {
     return icon;
 }
+
+} // namespace cforge

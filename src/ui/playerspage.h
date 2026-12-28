@@ -7,11 +7,15 @@
 #include <string>
 #include <vector>
 
-class Campaign;
-class PlayerCharacter;
 class QLabel;
 class QListWidget;
 class QPushButton;
+
+namespace cforge
+{
+
+class Campaign;
+class PlayerCharacter;
 
 // The screen after "Start new campaign": every player creates or imports a character here.
 // Starting saves the campaign to saves/campaigns, the template itself never changes.
@@ -61,5 +65,7 @@ private:
     QPushButton* importButton = nullptr;
     QPushButton* startButton = nullptr;
 };
+
+} // namespace cforge
 
 #endif // PLAYERSPAGE_H

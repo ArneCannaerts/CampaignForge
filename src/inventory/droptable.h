@@ -4,6 +4,9 @@
 #include <vector>
 #include "inventory/item.h"
 
+namespace cforge
+{
+
 // One item that can drop, and how likely that is
 struct ItemDrop
 {
@@ -26,5 +29,7 @@ public:
 private:
     std::vector<ItemDrop> drops;
 };
+
+} // namespace cforge
 
 #endif // DROPTABLE_H

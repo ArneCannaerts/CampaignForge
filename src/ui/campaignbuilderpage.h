@@ -9,10 +9,6 @@
 
 #include "world/route.h"
 
-class Campaign;
-class ListTab;
-class MapView;
-class POI;
 class QComboBox;
 class QLabel;
 class QLineEdit;
@@ -21,6 +17,14 @@ class QPlainTextEdit;
 class QPushButton;
 class QSpinBox;
 class QTabWidget;
+
+namespace cforge
+{
+
+class Campaign;
+class ListTab;
+class MapView;
+class POI;
 
 // The screen where you build a campaign. Create opens it empty, Edit opens it with a template.
 // The tabs are in the order you need them, Previous and Next walk through them.
@@ -95,5 +99,7 @@ private:
     QPushButton* nextButton = nullptr;
     QPushButton* saveButton = nullptr;
 };
+
+} // namespace cforge
 
 #endif // CAMPAIGNBUILDERPAGE_H

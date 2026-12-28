@@ -23,6 +23,9 @@
 #include "ui/portrait.h"
 #include "ui/uihelpers.h"
 
+namespace cforge
+{
+
 static constexpr int POINTS = 27;
 
 // 4d6, drop the lowest die
@@ -308,3 +311,5 @@ std::unique_ptr<PlayerCharacter> CreateCharacterForm(QWidget* parent, const Camp
     dialog.exec();
     return result;
 }
+
+} // namespace cforge

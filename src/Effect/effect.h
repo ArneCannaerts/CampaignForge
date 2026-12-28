@@ -3,6 +3,8 @@
 #include <memory>
 #include <string>
 
+namespace cforge
+{
 
 enum class EffectKind
 {
@@ -46,5 +48,7 @@ public:
 
     virtual std::unique_ptr<Effect> Clone() const = 0;   // a copy of the real type
 };
+
+} // namespace cforge
 
 #endif // EFFECT_H

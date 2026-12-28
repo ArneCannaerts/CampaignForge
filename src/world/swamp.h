@@ -3,6 +3,9 @@
 
 #include "biome.h"
 
+namespace cforge
+{
+
 class Swamp : public Biome
 {
 public:
@@ -18,5 +21,7 @@ public:
 private:
     float waterLevel = 0.5f;
 };
+
+} // namespace cforge
 
 #endif // SWAMP_H

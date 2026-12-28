@@ -15,6 +15,9 @@
 #include "world/biome.h"
 #include "world/route.h"
 
+namespace cforge
+{
+
 class Map;
 class POI;
 enum class Weather;
@@ -135,5 +138,7 @@ private:
     bool isPressed = false;    // the second click of a double click doesn't count as a press
     bool isDragging = false;
 };
+
+} // namespace cforge
 
 #endif // MAPVIEW_H

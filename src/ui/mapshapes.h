@@ -5,6 +5,9 @@
 
 #include "world/area.h"
 
+namespace cforge
+{
+
 class Map;
 
 // The calculations behind the drawing tools of the map. An outline is a line of points around an area.
@@ -19,5 +22,7 @@ std::vector<Coordinate> FindEmptySpace(const Map& map, Coordinate spot);
 
 // Divides the whole map in random areas that touch each other
 std::vector<std::vector<Coordinate>> MakeRandomOutlines(int count);
+
+} // namespace cforge
 
 #endif // MAPSHAPES_H

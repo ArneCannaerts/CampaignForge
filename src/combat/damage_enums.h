@@ -3,6 +3,9 @@
 
 #include <string>
 
+namespace cforge
+{
+
 enum class DamageTypes
 {
     // Physical
@@ -29,7 +32,6 @@ enum class DamageTypes
     TRUE_DAMAGE
 };
 
-
 inline std::string ToString(DamageTypes value)
 {
     switch (value)
@@ -52,5 +54,7 @@ inline std::string ToString(DamageTypes value)
     }
     return "Unknown";
 }
+
+} // namespace cforge
 
 #endif // DAMAGE_ENUMS_H

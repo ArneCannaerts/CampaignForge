@@ -4,6 +4,9 @@
 #include <QPixmap>
 #include <QString>
 
+namespace cforge
+{
+
 class Campaign;
 class Character;
 class Item;
@@ -26,5 +29,7 @@ QString StatBoxes(const Character& character, const Ruleset& rules);
 
 QString CardTitle(const QString& text);
 QString CardLine();   // the red line between the parts
+
+} // namespace cforge
 
 #endif // CARDS_H

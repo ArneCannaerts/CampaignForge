@@ -5,6 +5,9 @@
 #include <QWidget>
 #include <vector>
 
+namespace cforge
+{
+
 class PlayerCharacter;
 class Ruleset;
 
@@ -38,5 +41,7 @@ private:
     std::vector<Member> members;
     const Ruleset* rules = nullptr;   // belongs to the campaign, just like the characters
 };
+
+} // namespace cforge
 
 #endif // PARTYVIEW_H

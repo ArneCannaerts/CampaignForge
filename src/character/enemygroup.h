@@ -4,6 +4,9 @@
 #include <string>
 #include <vector>
 
+namespace cforge
+{
+
 class Enemy;
 
 struct GroupMember
@@ -31,5 +34,7 @@ private:
     std::string name;
     std::vector<GroupMember> members;
 };
+
+} // namespace cforge
 
 #endif // ENEMYGROUP_H

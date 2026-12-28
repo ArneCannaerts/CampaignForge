@@ -9,11 +9,15 @@
 #include "ui/panel.h"
 #include "world/biome.h"
 
-class BattleView;
 class QHBoxLayout;
 class QLabel;
 class QPlainTextEdit;
 class QPushButton;
+
+namespace cforge
+{
+
+class BattleView;
 
 // Who was caught off guard when the fight began. They do nothing in the first round.
 enum class Surprise
@@ -69,5 +73,7 @@ private:
     QPushButton* endTurnButton = nullptr;
     QPushButton* leaveButton = nullptr;
 };
+
+} // namespace cforge
 
 #endif // FIGHTDIALOG_H

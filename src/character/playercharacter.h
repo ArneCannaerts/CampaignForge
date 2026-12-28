@@ -5,6 +5,9 @@
 #include <string>
 #include "character/character.h"
 
+namespace cforge
+{
+
 class PlayerCharacter : public Character
 {
     Q_OBJECT
@@ -34,5 +37,7 @@ private:
     bool inspiration = false;
     bool locked = false;
 };
+
+} // namespace cforge
 
 #endif // PLAYERCHARACTER_H

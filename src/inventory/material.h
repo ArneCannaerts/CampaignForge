@@ -5,6 +5,9 @@
 #include "item.h"
 #include <string>
 
+namespace cforge
+{
+
 enum class MaterialCategory
 {
     METAL,
@@ -26,7 +29,6 @@ enum class MaterialRarity
     EPIC,
     LEGENDARY
 };
-
 
 inline std::string ToString(MaterialCategory value)
 {
@@ -87,5 +89,7 @@ private:
     MaterialRarity rarity = MaterialRarity::COMMON;
     int craftingValue = 0;
 };
+
+} // namespace cforge
 
 #endif // MATERIAL_H

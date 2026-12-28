@@ -2,6 +2,9 @@
 #include <algorithm>
 #include <stdexcept>
 
+namespace cforge
+{
+
 NPC::NPC(QObject *parent)
     : Character(parent)
 {
@@ -119,3 +122,5 @@ bool NPC::IsHostileTo(const Character& /*other*/) const
     // The attitude decides: a hostile NPC is hostile to everyone.
     return attitude == CharacterAttitude::HOSTILE;
 }
+
+} // namespace cforge

@@ -3,6 +3,9 @@
 #include "combat/damage_enums.h"
 #include "mechanics/ruleset/ruleset.h"
 
+namespace cforge
+{
+
 Enemy::Enemy(QObject *parent)
     : Character(parent)
 {
@@ -94,3 +97,5 @@ const DropTable& Enemy::GetDrops() const
 {
     return drops;
 }
+
+} // namespace cforge

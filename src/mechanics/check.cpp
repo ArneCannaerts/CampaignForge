@@ -6,6 +6,9 @@
 #include "mechanics/dice/dice.h"
 #include "mechanics/ruleset/ruleset.h"
 
+namespace cforge
+{
+
 StatType StatFor(Skill skill)
 {
     switch (skill)
@@ -80,3 +83,5 @@ std::string ToString(const Check& check)
     return std::to_string(check.roll) + (bonus < 0 ? " - " : " + ") + std::to_string(std::abs(bonus)) + " = "
            + std::to_string(check.total);
 }
+
+} // namespace cforge

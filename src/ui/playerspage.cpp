@@ -18,6 +18,9 @@
 #include "ui/storydialogs.h"
 #include "ui/uihelpers.h"
 
+namespace cforge
+{
+
 static const QString CHARACTER_EXTENSION = ".cfchar";
 
 PlayersPage::PlayersPage(const QString& campaignsFolder, const QString& charactersFolder, QWidget* parent)
@@ -259,3 +262,5 @@ void PlayersPage::Back()
         return;
     emit BackClicked();
 }
+
+} // namespace cforge

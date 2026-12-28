@@ -2,6 +2,9 @@
 #include "consumable.h"
 #include <stdexcept>
 
+namespace cforge
+{
+
 Consumable::Consumable(ItemID id)
     : Item{id}
 {
@@ -94,3 +97,5 @@ std::unique_ptr<Item> Consumable::Clone() const
 {
     return std::make_unique<Consumable>(*this);
 }
+
+} // namespace cforge

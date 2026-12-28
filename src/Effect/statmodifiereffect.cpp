@@ -2,6 +2,9 @@
 #include <stdexcept>
 #include "character/character.h"
 
+namespace cforge
+{
+
 namespace
 {
 std::string StatName(StatType stat)
@@ -63,3 +66,5 @@ std::unique_ptr<Effect> StatModifierEffect::Clone() const
 {
     return std::make_unique<StatModifierEffect>(*this);
 }
+
+} // namespace cforge

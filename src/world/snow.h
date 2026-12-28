@@ -3,6 +3,9 @@
 
 #include "biome.h"
 
+namespace cforge
+{
+
 class Snow : public Biome
 {
 public:
@@ -18,5 +21,7 @@ public:
 private:
     int snowDepth = 50;
 };
+
+} // namespace cforge
 
 #endif // SNOW_H

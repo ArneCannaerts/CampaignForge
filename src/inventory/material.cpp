@@ -2,6 +2,9 @@
 #include "material.h"
 #include <stdexcept>
 
+namespace cforge
+{
+
 Material::Material(ItemID id)
     : Item{id}
 {
@@ -59,3 +62,5 @@ std::unique_ptr<Item> Material::Clone() const
 {
     return std::make_unique<Material>(*this);
 }
+
+} // namespace cforge

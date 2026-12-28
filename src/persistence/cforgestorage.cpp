@@ -39,6 +39,10 @@
 #include "world/poi.h"
 #include "mechanics/ruleset/dnd5eruleset.h"
 #include "campaign/player.h"
+
+namespace cforge
+{
+
 using json = nlohmann::json;
 
 //save helpers
@@ -1363,3 +1367,5 @@ std::unique_ptr<PlayerCharacter> CForgeStorage::LoadCharacter(const std::filesys
         throw std::runtime_error(std::string("The character file contains an invalid value: ") + error.what());
     }
 }
+
+} // namespace cforge

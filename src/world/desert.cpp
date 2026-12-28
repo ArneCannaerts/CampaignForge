@@ -1,6 +1,9 @@
 #include "desert.h"
 #include <stdexcept>
 
+namespace cforge
+{
+
 Desert::Desert(const std::string& name, Area area, int dayTemperature)
     : Biome{name, area}
 {
@@ -34,3 +37,5 @@ BiomeKind Desert::GetKind() const
 {
     return BiomeKind::DESERT;
 }
+
+} // namespace cforge

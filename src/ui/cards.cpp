@@ -12,6 +12,9 @@
 #include "ui/uihelpers.h"
 #include "world/poi.h"
 
+namespace cforge
+{
+
 // What the user typed, safe to put between html
 static QString Text(const std::string& text)
 {
@@ -139,3 +142,5 @@ Card QuestCard(const Quest& quest, const Campaign& campaign)
     }
     return {StandardIcon(&quest == campaign.GetMainQuest() ? "crown" : "letter").pixmap(96, 96), html};
 }
+
+} // namespace cforge

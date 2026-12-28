@@ -6,6 +6,9 @@
 #include "character/character_enums.h"
 #include "character/characterstat.h"
 
+namespace cforge
+{
+
 // What you can be good at outside a fight. Every skill belongs to one of the six stats.
 enum class Skill
 {
@@ -61,5 +64,7 @@ Check RollCheck(int bonus, int needed, Luck luck = Luck::NORMAL);
 
 // For example "14 + 5 = 19"
 std::string ToString(const Check& check);
+
+} // namespace cforge
 
 #endif // CHECK_H

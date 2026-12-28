@@ -3,6 +3,9 @@
 #include <algorithm>
 #include <stdexcept>
 
+namespace cforge
+{
+
 EnemyGroup::EnemyGroup(const std::string& name)
 {
     SetName(name);
@@ -55,3 +58,5 @@ int EnemyGroup::CountEnemies() const
         total += m.amount;
     return total;
 }
+
+} // namespace cforge

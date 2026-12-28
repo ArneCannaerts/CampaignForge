@@ -5,6 +5,9 @@
 #include <string>
 #include <vector>
 
+namespace cforge
+{
+
 // Vereiste 8: useful and correct abstract base class
 // Biome is abstract door de pure virtuele functies TravelCostMultiplier() en EncounterChance().
 // Elk soort biome (Forest, Mountains, ...) berekent die zelf, een algemene 'Biome' zonder eigen
@@ -75,5 +78,7 @@ private:
     Area area;
     std::vector<Coordinate> outline;
 };
+
+} // namespace cforge
 
 #endif // BIOME_H

@@ -11,6 +11,9 @@
 
 #include "ui/uihelpers.h"
 
+namespace cforge
+{
+
 static constexpr int EDGE = 22;
 static constexpr int TITLE = 40;   // the height of the title and the line below it
 
@@ -199,3 +202,5 @@ bool Confirm(QWidget* parent, const QString& question)
 {
     return Ask(parent, "Are you sure?", question, QPixmap(), {"Yes", "No"});
 }
+
+} // namespace cforge

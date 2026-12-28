@@ -19,6 +19,8 @@
 #include "world/map.h"
 #include "world/route.h"
 
+using namespace cforge;
+
 class TestDnd : public QObject
 {
     Q_OBJECT

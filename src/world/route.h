@@ -6,6 +6,9 @@
 
 #include "world/area.h"
 
+namespace cforge
+{
+
 class Map;
 
 // What the players walk on. A main road is always safe and fast, but costs toll. A dirt path is free, but
@@ -55,5 +58,7 @@ struct Route
 std::vector<Route> FindRoutes(const Map& map, Coordinate from, Coordinate to);
 
 double Distance(Coordinate a, Coordinate b);
+
+} // namespace cforge
 
 #endif // ROUTE_H

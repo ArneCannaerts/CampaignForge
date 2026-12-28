@@ -9,6 +9,9 @@
 #include "ui/portrait.h"
 #include "ui/uihelpers.h"
 
+namespace cforge
+{
+
 static constexpr int CARD = 88;   // the height of one card, with the space below it
 
 PartyView::PartyView(QWidget* parent)
@@ -89,3 +92,5 @@ void PartyView::mousePressEvent(QMouseEvent* event)
     if (row < static_cast<int>(members.size()))
         emit Clicked(row);
 }
+
+} // namespace cforge

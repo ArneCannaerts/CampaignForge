@@ -3,6 +3,9 @@
 
 #include "biome.h"
 
+namespace cforge
+{
+
 class Jungle : public Biome
 {
 public:
@@ -18,5 +21,7 @@ public:
 private:
     float humidity = 0.8f;
 };
+
+} // namespace cforge
 
 #endif // JUNGLE_H

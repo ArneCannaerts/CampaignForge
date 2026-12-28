@@ -1,6 +1,9 @@
 #include "damageeffect.h"
 #include "character/character.h"
 
+namespace cforge
+{
+
 DamageEffect::DamageEffect(const DiceRoll& roll, DamageTypes type)
     : roll{roll}, type{type}
 {
@@ -40,3 +43,5 @@ std::unique_ptr<Effect> DamageEffect::Clone() const
 {
     return std::make_unique<DamageEffect>(*this);
 }
+
+} // namespace cforge

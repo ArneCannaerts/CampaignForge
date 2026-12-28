@@ -1,6 +1,9 @@
 #include "dungeon.h"
 #include <stdexcept>
 
+namespace cforge
+{
+
 Dungeon::Dungeon(const std::string& name, Coordinate position, const Biome* biome, int difficulty)
     : POI{name, position, biome}
 {
@@ -35,3 +38,5 @@ POIKind Dungeon::GetKind() const
 {
     return POIKind::DUNGEON;
 }
+
+} // namespace cforge

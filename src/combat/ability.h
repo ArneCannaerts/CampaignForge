@@ -9,6 +9,9 @@
 #include "combat/damage_enums.h"
 #include "mechanics/dice/diceroll.h"
 
+namespace cforge
+{
+
 // How an ability works
 enum class AbilityKind
 {
@@ -88,5 +91,7 @@ struct Ability
 std::vector<Ability> ClassAbilities(CharacterClass characterClass, int level);
 
 int MaxUses(const Ability& ability, int level);   // a bit more often at higher levels, 0 = no limit
+
+} // namespace cforge
 
 #endif // ABILITY_H

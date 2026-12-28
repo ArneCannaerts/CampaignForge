@@ -1,6 +1,9 @@
 #include "area.h"
 #include <stdexcept>
 
+namespace cforge
+{
+
 Area::Area(Coordinate topLeft, Coordinate bottomRight)
 {
     if (topLeft.x >= bottomRight.x)
@@ -40,3 +43,5 @@ Coordinate Area::GetBottomRight() const
 {
     return bottomRight;
 }
+
+} // namespace cforge

@@ -5,6 +5,9 @@
 #include <cstddef>
 #include <string>
 
+namespace cforge
+{
+
 enum class StatType
 {
     STRENGTH,
@@ -44,5 +47,7 @@ private:
 
     static constexpr int DEFAULT_STAT = 10;
 };
+
+} // namespace cforge
 
 #endif // CHARACTERSTAT_H

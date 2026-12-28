@@ -3,6 +3,9 @@
 
 #include "biome.h"
 
+namespace cforge
+{
+
 // Vereiste 4: useful and correct inheritance (explain why)
 // Forest erft van Biome en krijgt zo naam en gebied gratis. Het voegt enkel eigen data toe
 // (density) en vult de abstracte functies in.
@@ -25,4 +28,7 @@ public:
 private:
     float density = 0.5f;
 };
+
+} // namespace cforge
+
 #endif // FOREST_H

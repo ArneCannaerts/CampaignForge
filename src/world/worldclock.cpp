@@ -2,6 +2,9 @@
 
 #include "world/biome.h"
 
+namespace cforge
+{
+
 static constexpr int MORNING_HOUR = 7;
 
 int DayOf(int hours)
@@ -42,3 +45,5 @@ Weather WeatherAt(int hours, const Biome* biome)
         return number < 4 ? Weather::CLEAR : number < 6 ? Weather::CLOUDY : number < 9 ? Weather::RAIN : Weather::FOG;
     }
 }
+
+} // namespace cforge

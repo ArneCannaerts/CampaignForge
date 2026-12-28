@@ -8,6 +8,9 @@
 #include "mechanics/dice/dice.h"
 #include "mechanics/ruleset/ruleset.h"
 
+namespace cforge
+{
+
 using Kinds = std::set<BiomeKind>;
 
 struct EventOption
@@ -120,3 +123,5 @@ std::vector<std::unique_ptr<Enemy>> MakeWanderers(const Biome* biome, int player
     }
     return enemies;
 }
+
+} // namespace cforge

@@ -41,6 +41,9 @@
 #include "world/route.h"
 #include "world/worldclock.h"
 
+namespace cforge
+{
+
 static constexpr int QUEST_XP = 50;   // for everybody
 static constexpr int MAIN_QUEST_XP = 200;
 static constexpr int DISCOVERY_XP = 25;
@@ -1972,3 +1975,5 @@ void PlayPage::Complete(Quest& quest)
     ShowPage(isMain ? "You did it, together!" : "Quest completed", StandardIcon("crown").pixmap(120, 120));
     page = before;
 }
+
+} // namespace cforge

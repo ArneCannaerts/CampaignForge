@@ -6,6 +6,9 @@
 #include <unordered_map>
 #include <memory>
 
+namespace cforge
+{
+
 class Inventory
 {
 public:
@@ -42,5 +45,7 @@ private:
     std::unordered_map<ItemID, std::unique_ptr<Item>> items;
     float maxWeight = 0.0f;
 };
+
+} // namespace cforge
 
 #endif // INVENTORY_H

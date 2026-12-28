@@ -2,6 +2,9 @@
 #include <stdexcept>
 #include "character/npc.h"
 
+namespace cforge
+{
+
 Castle::Castle(const std::string& name, Coordinate position, const Biome* biome, int guardCount)
     : POI{name, position, biome}
 {
@@ -50,3 +53,5 @@ bool Castle::RefersTo(const Character& character) const
 {
     return ruler == &character || POI::RefersTo(character);
 }
+
+} // namespace cforge

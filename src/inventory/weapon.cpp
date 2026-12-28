@@ -3,6 +3,9 @@
 #include <stdexcept>
 #include "character/loadout.h"
 
+namespace cforge
+{
+
 Weapon::Weapon(ItemID id)
     : Item{id}   // the Item part is built with the ID straight away
 {
@@ -113,3 +116,5 @@ std::unique_ptr<Item> Weapon::Clone() const
 {
     return std::make_unique<Weapon>(*this);
 }
+
+} // namespace cforge

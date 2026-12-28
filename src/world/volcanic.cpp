@@ -1,6 +1,9 @@
 #include "volcanic.h"
 #include <stdexcept>
 
+namespace cforge
+{
+
 Volcanic::Volcanic(const std::string& name, Area area, float activity)
     : Biome{name, area}
 {
@@ -34,3 +37,5 @@ BiomeKind Volcanic::GetKind() const
 {
     return BiomeKind::VOLCANIC;
 }
+
+} // namespace cforge

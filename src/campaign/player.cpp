@@ -1,5 +1,8 @@
 #include "player.h"
 
+namespace cforge
+{
+
 Player::Player() {}
 
 PlayerCharacter* Player::GetCharacter() const
@@ -52,3 +55,5 @@ void Player::MoveTo(Coordinate newPosition, POI* newPlace)
     position = newPosition;
     place = newPlace;
 }
+
+} // namespace cforge

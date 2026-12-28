@@ -14,6 +14,15 @@
 #include "inventory/item.h"
 #include "world/area.h"
 
+class QLabel;
+class QListWidget;
+class QHBoxLayout;
+class QPushButton;
+class QTextBrowser;
+
+namespace cforge
+{
+
 class Biome;
 class Campaign;
 class Character;
@@ -23,11 +32,6 @@ class PlayerCharacter;
 class POI;
 class Quest;
 class PartyView;
-class QLabel;
-class QListWidget;
-class QHBoxLayout;
-class QPushButton;
-class QTextBrowser;
 class MapView;
 enum class Surprise;
 struct Route;
@@ -194,5 +198,7 @@ private:
     QPushButton* talkButton = nullptr;
     QPushButton* restButton = nullptr;
 };
+
+} // namespace cforge
 
 #endif // PLAYPAGE_H

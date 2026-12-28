@@ -6,6 +6,9 @@
 
 #include "world/worldclock.h"
 
+namespace cforge
+{
+
 class Biome;
 class POI;
 
@@ -23,5 +26,7 @@ std::string AmbientText(const POI* place, const Biome* biome, int hours, int num
 std::vector<std::string> StreetTalk(PartOfDay time, Weather weather);
 
 bool IsUnderRoof(const POI* place);   // no weather there
+
+} // namespace cforge
 
 #endif // AMBIENCE_H

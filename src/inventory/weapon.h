@@ -2,7 +2,6 @@
 #ifndef WEAPON_H
 #define WEAPON_H
 
-
 #include <string>
 
 #include "item.h"
@@ -10,13 +9,15 @@
 #include "combat/damage_enums.h"
 #include "mechanics/dice/diceroll.h"
 
+namespace cforge
+{
+
 enum class WeaponCategory
 {
     MELEE,
     RANGED,
     MAGIC
 };
-
 
 inline std::string ToString(WeaponCategory value)
 {
@@ -82,5 +83,7 @@ private:
     bool canDualWield = false;
     bool TwoHands = false;
 };
+
+} // namespace cforge
 
 #endif // WEAPON_H

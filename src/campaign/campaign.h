@@ -13,6 +13,9 @@
 #include "character/enemygroup.h"
 #include "inventory/item.h"
 
+namespace cforge
+{
+
 class Quest;
 
 // How players get the six stats of a new character. The creator of the campaign decides.
@@ -165,5 +168,7 @@ signals:
     void RulesetChanged();
 
 };
+
+} // namespace cforge
 
 #endif // CAMPAIGN_H

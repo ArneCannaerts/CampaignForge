@@ -10,6 +10,9 @@
 #include "ability.h"
 #include "attackresult.h"
 
+namespace cforge
+{
+
 class Character;
 class Weapon;
 class Ruleset;
@@ -128,5 +131,7 @@ private:
     bool started = false;
     bool xpDistributed = false;
 };
+
+} // namespace cforge
 
 #endif // ENCOUNTER_H

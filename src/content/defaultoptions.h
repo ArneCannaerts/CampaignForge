@@ -8,6 +8,9 @@
 #include "character/character_enums.h"
 #include "inventory/item.h"
 
+namespace cforge
+{
+
 // The options you can pick from in the dropdowns of a standard campaign.
 // To add one, add it to the list in the .cpp.
 
@@ -29,5 +32,7 @@ struct DefaultEnemy
 const std::vector<DefaultEnemy>& DefaultEnemies();
 
 const std::vector<std::string>& DefaultNpcRoles();
+
+} // namespace cforge
 
 #endif // DEFAULTOPTIONS_H

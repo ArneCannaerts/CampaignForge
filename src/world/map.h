@@ -9,6 +9,9 @@
 #include "world/area.h"
 #include "world/route.h"
 
+namespace cforge
+{
+
 //forward declarations
 class POI;
 class Biome;
@@ -53,5 +56,7 @@ private:
     std::string mapImage;
 
 };
+
+} // namespace cforge
 
 #endif // MAP_H

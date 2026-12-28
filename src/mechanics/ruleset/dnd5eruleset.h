@@ -5,6 +5,9 @@
 #include "ruleset.h"
 #include "character/character_enums.h"   // CharacterClass
 
+namespace cforge
+{
+
 // The standard D&D 5th edition rules.
 // Vereiste 4: useful and correct inheritance (explain why)
 // DnD5eRuleset erft van Ruleset en vult alle pure virtuele functies in met de D&D 5e regels.
@@ -47,5 +50,7 @@ private:
         85000, 100000, 120000, 140000, 165000, 195000, 225000, 265000, 305000, 355000
     };
 };
+
+} // namespace cforge
 
 #endif // DND5ERULESET_H

@@ -7,6 +7,9 @@
 #include "world/biome.h"
 #include "world/map.h"
 
+namespace cforge
+{
+
 static constexpr double STEP = 20;       // the wilderness is walked in pieces of this size
 static constexpr double JUNCTION = 15;   // roads that come this close to each other are connected
 
@@ -135,3 +138,5 @@ std::vector<Route> FindRoutes(const Map& map, Coordinate from, Coordinate to)
     routes.push_back(straight);
     return routes;
 }
+
+} // namespace cforge

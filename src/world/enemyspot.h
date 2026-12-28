@@ -3,6 +3,9 @@
 
 #include "poi.h"
 
+namespace cforge
+{
+
 // Vereiste 4: useful and correct inheritance (explain why)
 // EnemySpot erft van POI: vijanden die ergens op de kaart staan zonder dat er een gebouw is. Zo
 // werken vechten, buit en opslaan op dezelfde manier als bij een stad of kerker.
@@ -17,5 +20,7 @@ public:
     bool IsSafeToRest() const override;
     POIKind GetKind() const override;
 };
+
+} // namespace cforge
 
 #endif // ENEMYSPOT_H

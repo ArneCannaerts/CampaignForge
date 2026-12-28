@@ -7,6 +7,9 @@
 #include "character/npc.h"
 #include "character/enemy.h"
 
+namespace cforge
+{
+
 class Ruleset;
 
 // Creates characters with valid starting health, so every new character is alive.
@@ -20,5 +23,7 @@ public:
     static std::unique_ptr<NPC> CreateNPC(CharacterRace race, CharacterClass characterClass, const Ruleset& rules);
     static std::unique_ptr<Enemy> CreateEnemy(CharacterRace race, CharacterClass characterClass, const Ruleset& rules);
 };
+
+} // namespace cforge
 
 #endif // CHARACTERFACTORY_H

@@ -5,6 +5,9 @@
 #include "world/interior.h"
 #include "world/poi.h"
 
+namespace cforge
+{
+
 using Texts = std::vector<std::string>;
 
 static std::string Pick(const Texts& texts, int number)
@@ -231,3 +234,5 @@ std::vector<std::string> StreetTalk(PartOfDay time, Weather weather)
         lines.push_back("Water! Cold water!");
     return lines;
 }
+
+} // namespace cforge

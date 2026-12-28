@@ -4,6 +4,9 @@
 #include <string>
 #include "mechanics/dice/dice.h"
 
+namespace cforge
+{
+
 // A dice expression like "2d6+1": roll `count` dice of type `die`, add `bonus`.
 // Value class: small, copyable, never changes after construction.
 class DiceRoll
@@ -32,5 +35,7 @@ private:
     DiceTypes die;
     int bonus;
 };
+
+} // namespace cforge
 
 #endif // DICEROLL_H

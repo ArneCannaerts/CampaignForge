@@ -10,12 +10,15 @@ namespace Ui {
 class MainWindow;
 }
 QT_END_NAMESPACE
+class QStackedWidget;
+
+namespace cforge
+{
 
 class CampaignBuilderPage;
 class CampaignListPage;
 class PlayersPage;
 class PlayPage;
-class QStackedWidget;
 
 class MainWindow : public QMainWindow
 {
@@ -56,4 +59,7 @@ private:
     QWidget* choicePage = nullptr;
     CampaignBuilderPage* builderPage = nullptr;
 };
+
+} // namespace cforge
+
 #endif // MAINWINDOW_H

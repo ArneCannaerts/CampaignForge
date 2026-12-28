@@ -49,6 +49,9 @@
 #include "world/swamp.h"
 #include "world/volcanic.h"
 
+namespace cforge
+{
+
 // ---- Parts that every form uses ----
 
 std::vector<Character*> GetCharacters(const Campaign& campaign, bool enemies)
@@ -1532,3 +1535,5 @@ void QuestDetailsForm(QWidget* parent, Campaign& campaign, Quest& quest)
 {
     QuestForm(parent, campaign, &quest);
 }
+
+} // namespace cforge

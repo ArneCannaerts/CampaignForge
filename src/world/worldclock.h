@@ -3,6 +3,9 @@
 
 #include <string>
 
+namespace cforge
+{
+
 class Biome;
 
 // The time and the weather in the world of a campaign. The campaign only keeps the hours since
@@ -59,5 +62,7 @@ int HoursUntilMorning(int hours);
 // The same hour always gives the same weather, so it doesn't have to be saved. It changes a few times
 // a day and fits the landscape (nullptr = open land).
 Weather WeatherAt(int hours, const Biome* biome);
+
+} // namespace cforge
 
 #endif // WORLDCLOCK_H

@@ -3,6 +3,9 @@
 
 #include <string>
 
+namespace cforge
+{
+
 enum class EquipmentCategory
 {
     TOOL,
@@ -45,7 +48,6 @@ enum class ArmorCategory
     HEAVY,
     SHIELD
 };
-
 
 inline std::string ToString(EquipmentCategory value)
 {
@@ -105,5 +107,7 @@ inline std::string ToString(ArmorCategory value)
     }
     return "Unknown";
 }
+
+} // namespace cforge
 
 #endif // INVENTORY_ENUMS_H

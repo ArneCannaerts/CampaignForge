@@ -8,6 +8,9 @@
 #include "character/characterstat.h"
 #include <unordered_map>
 
+namespace cforge
+{
+
 class Armor : public Item
 {
 public:
@@ -56,5 +59,7 @@ private:
     ArmorCategory category = ArmorCategory::LIGHT;
     std::unordered_map<StatType, int> requirements;
 };
+
+} // namespace cforge
 
 #endif // ARMOR_H

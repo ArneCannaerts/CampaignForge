@@ -14,6 +14,9 @@
 #include "ui/portrait.h"
 #include "ui/uihelpers.h"
 
+namespace cforge
+{
+
 static constexpr int ORDER_HEIGHT = 58;   // the strip with the turn order
 static constexpr double LANDS = 0.45;     // the part of the animation in which the die rolls
 
@@ -423,3 +426,5 @@ void BattleView::mousePressEvent(QMouseEvent* mouse)
             emit FighterClicked(spot.fighter);
     }
 }
+
+} // namespace cforge

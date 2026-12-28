@@ -14,6 +14,9 @@ class QListWidget;
 class QPushButton;
 class QTextBrowser;
 
+namespace cforge
+{
+
 // One tab of the campaign builder: a short explanation and a list with buttons.
 // The builder tells it what to show and what the buttons do.
 class ListTab : public QWidget
@@ -66,5 +69,7 @@ private:
     QLabel* picture = nullptr;       // both of the card
     QTextBrowser* page = nullptr;
 };
+
+} // namespace cforge
 
 #endif // LISTTAB_H

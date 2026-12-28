@@ -1,6 +1,9 @@
 #include "forest.h"
 #include <stdexcept>
 
+namespace cforge
+{
+
 Forest::Forest(const std::string& name, Area area, float density)
     : Biome{name, area}
 {
@@ -34,3 +37,5 @@ BiomeKind Forest::GetKind() const
 {
     return BiomeKind::FOREST;
 }
+
+} // namespace cforge

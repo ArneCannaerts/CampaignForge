@@ -2,6 +2,9 @@
 #include <algorithm>
 #include <stdexcept>
 
+namespace cforge
+{
+
 Snow::Snow(const std::string& name, Area area, int snowDepth)
     : Biome{name, area}
 {
@@ -35,3 +38,5 @@ BiomeKind Snow::GetKind() const
 {
     return BiomeKind::SNOW;
 }
+
+} // namespace cforge

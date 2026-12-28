@@ -2,6 +2,9 @@
 #include <algorithm>
 #include <stdexcept>
 
+namespace cforge
+{
+
 Biome::Biome(const std::string& name, Area area)
     : area{area}
 {
@@ -64,3 +67,5 @@ bool Biome::Contains(Coordinate c) const
     }
     return inside;
 }
+
+} // namespace cforge

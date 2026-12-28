@@ -11,6 +11,9 @@
 #include "world/biome.h"
 #include "world/map.h"
 
+namespace cforge
+{
+
 // ---- Closing a line along the edge ----
 
 static const int EDGE_DISTANCE = 15;   // this close to the edge counts as touching it
@@ -325,3 +328,5 @@ std::vector<std::vector<Coordinate>> MakeRandomOutlines(int count)
                    outlines.end());
     return outlines;
 }
+
+} // namespace cforge

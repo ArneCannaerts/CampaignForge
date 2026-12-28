@@ -5,6 +5,9 @@
 #include <QFontDatabase>
 #include <QPalette>
 
+namespace cforge
+{
+
 // Colors: #f3dfb5 candlelight (text on wood), #3b2212 ink (text on parchment), #ecd3a0 parchment,
 // #f8ecd2 a clean page, #2a180d dark wood, #d9a441 gold, #7a1f12 the red of titles in a book
 static const char* const STYLE = R"(
@@ -14,8 +17,8 @@ static const char* const STYLE = R"(
     #shade { background: rgba(12, 6, 2, 150); }
 
     /* A panel and the tabs of the editor are pages of a book, so ink on parchment */
-    Panel QLabel, Panel QCheckBox, QTabWidget QLabel { color: #3b2212; }
-    Panel #heading, QTabWidget #heading { color: #7a1f12; }
+    cforge--Panel QLabel, cforge--Panel QCheckBox, QTabWidget QLabel { color: #3b2212; }
+    cforge--Panel #heading, QTabWidget #heading { color: #7a1f12; }
     QTextBrowser { color: #3b2212; background: #f8ecd2; border: 1px solid #b98a35; border-radius: 3px; padding: 6px; }
 
     QPushButton {
@@ -98,3 +101,5 @@ void ApplyTheme(QApplication& app)
 
     app.setStyleSheet(STYLE);
 }
+
+} // namespace cforge

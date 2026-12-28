@@ -5,6 +5,9 @@
 #include "mechanics/dice/diceroll.h"
 #include "combat/damage_enums.h"
 
+namespace cforge
+{
+
 class DamageEffect : public Effect
 {
 public:
@@ -23,5 +26,7 @@ private:
     DiceRoll roll;
     DamageTypes type;
 };
+
+} // namespace cforge
 
 #endif // DAMAGEEFFECT_H

@@ -4,6 +4,9 @@
 #include "effect.h"
 #include "mechanics/dice/diceroll.h"
 
+namespace cforge
+{
+
 class HealEffect : public Effect
 {
 public:
@@ -20,5 +23,7 @@ public:
 private:
     DiceRoll roll;
 };
+
+} // namespace cforge
 
 #endif // HEALEFFECT_H

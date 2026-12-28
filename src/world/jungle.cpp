@@ -1,6 +1,9 @@
 #include "jungle.h"
 #include <stdexcept>
 
+namespace cforge
+{
+
 Jungle::Jungle(const std::string& name, Area area, float humidity)
     : Biome{name, area}
 {
@@ -34,3 +37,5 @@ BiomeKind Jungle::GetKind() const
 {
     return BiomeKind::JUNGLE;
 }
+
+} // namespace cforge

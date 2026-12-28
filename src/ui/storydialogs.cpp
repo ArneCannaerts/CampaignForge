@@ -18,6 +18,9 @@
 #include "ui/portrait.h"
 #include "ui/uihelpers.h"
 
+namespace cforge
+{
+
 static QLabel* MakeText(const QString& text)
 {
     QLabel* label = new QLabel(text);
@@ -257,3 +260,5 @@ std::optional<SkillRoll> RollSkill(QWidget* parent, const QString& title, const 
         outcome = SkillRoll{characters[group.checkedId()], false};
     return outcome;
 }
+
+} // namespace cforge

@@ -3,6 +3,9 @@
 
 #include "biome.h"
 
+namespace cforge
+{
+
 class Plains : public Biome
 {
 public:
@@ -18,5 +21,7 @@ public:
 private:
     float roadCoverage = 0.3f;
 };
+
+} // namespace cforge
 
 #endif // PLAINS_H

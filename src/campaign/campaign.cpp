@@ -6,6 +6,9 @@
 #include "mechanics/ruleset/dnd5eruleset.h"
 #include "world/poi.h"
 
+namespace cforge
+{
+
 Campaign::Campaign(QObject *parent)
     : QObject{parent},
     ruleset{std::make_unique<DnD5eRuleset>()}   // every campaign starts as standard 5e
@@ -576,3 +579,5 @@ void Campaign::AddGold(int amount)
         throw std::invalid_argument("There is not enough gold");
     gold += amount;
 }
+
+} // namespace cforge

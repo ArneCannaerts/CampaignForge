@@ -4,6 +4,9 @@
 #include <QPainterPath>
 #include <QtMath>
 
+namespace cforge
+{
+
 void DrawDie(QPainter& p, QPointF middle, double radius, int number, double spin, const QColor& color)
 {
     // Seen from above, a d20 is a hexagon with one big triangle in the middle
@@ -108,3 +111,5 @@ void DieView::paintEvent(QPaintEvent*)
     else
         DrawRollingDie(p, middle, 56, check, animation.currentValue().toDouble());
 }
+
+} // namespace cforge

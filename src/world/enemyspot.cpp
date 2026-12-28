@@ -1,5 +1,8 @@
 #include "world/enemyspot.h"
 
+namespace cforge
+{
+
 EnemySpot::EnemySpot(const std::string& name, Coordinate position, const Biome* biome)
     : POI{name, position, biome}
 {
@@ -27,3 +30,5 @@ POIKind EnemySpot::GetKind() const
 {
     return POIKind::ENEMIES;
 }
+
+} // namespace cforge

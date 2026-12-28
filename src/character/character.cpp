@@ -5,6 +5,9 @@
 #include <stdexcept>
 #include "mechanics/ruleset/ruleset.h"
 
+namespace cforge
+{
+
 // Private helpers: the anonymous namespace makes them visible in this file only
 namespace
 {
@@ -438,3 +441,5 @@ void Character::SetIcon(const std::string& icon)
 {
     characterinfo.icon = icon;
 }
+
+} // namespace cforge

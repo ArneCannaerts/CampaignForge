@@ -6,6 +6,9 @@
 #include <QString>
 #include <string>
 
+namespace cforge
+{
+
 class Character;
 class Item;
 class POI;
@@ -46,5 +49,7 @@ private:
 
     QString name;
 };
+
+} // namespace cforge
 
 #endif // ICONS_H

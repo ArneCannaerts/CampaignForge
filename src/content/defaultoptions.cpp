@@ -10,6 +10,9 @@
 #include "inventory/material.h"
 #include "inventory/weapon.h"
 
+namespace cforge
+{
+
 // The lists below hold the numbers of the 5e rules: weight in pounds, value in gold pieces.
 
 struct WeaponOption
@@ -222,3 +225,5 @@ const std::vector<std::string>& DefaultNpcRoles()
         "Innkeeper", "Blacksmith", "Merchant", "Healer", "Guard", "Noble", "Ruler", "Priest", "Farmer", "Scholar"};
     return roles;
 }
+
+} // namespace cforge

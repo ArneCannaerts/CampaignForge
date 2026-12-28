@@ -3,6 +3,9 @@
 
 #include "campaignstorage.h"
 
+namespace cforge
+{
+
 class PlayerCharacter;
 class Ruleset;
 
@@ -21,5 +24,7 @@ public:
     bool SaveCharacter(const PlayerCharacter& character, const std::filesystem::path& path) const;
     std::unique_ptr<PlayerCharacter> LoadCharacter(const std::filesystem::path& path, const Ruleset& rules) const;
 };
+
+} // namespace cforge
 
 #endif // CFORGESTORAGE_H

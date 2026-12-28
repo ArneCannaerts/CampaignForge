@@ -1,5 +1,8 @@
 #include "characterstat.h"
 
+namespace cforge
+{
+
 CharacterStat::CharacterStat()
 {
     stats.fill(DEFAULT_STAT);
@@ -14,3 +17,5 @@ void CharacterStat::SetStat(StatType stat, int value)
 {
     stats.at(static_cast<std::size_t>(stat)) = value;
 }
+
+} // namespace cforge

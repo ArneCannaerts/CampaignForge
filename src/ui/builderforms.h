@@ -5,6 +5,11 @@
 
 #include "world/area.h"
 
+class QWidget;
+
+namespace cforge
+{
+
 class Biome;
 class Campaign;
 class Character;
@@ -14,7 +19,6 @@ class Item;
 class NPC;
 class POI;
 class Quest;
-class QWidget;
 
 // The enemies of the campaign, or the NPCs
 std::vector<Character*> GetCharacters(const Campaign& campaign, bool enemies);
@@ -45,5 +49,7 @@ void NpcDetailsForm(QWidget* parent, Campaign& campaign, NPC& npc);
 void EnemyDetailsForm(QWidget* parent, Campaign& campaign, Enemy& enemy);
 void GroupDetailsForm(QWidget* parent, Campaign& campaign, EnemyGroup& group);
 void ItemDetailsForm(QWidget* parent, Campaign& campaign, Item& item);
+
+} // namespace cforge
 
 #endif // BUILDERFORMS_H

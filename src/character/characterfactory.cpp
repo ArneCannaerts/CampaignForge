@@ -2,6 +2,9 @@
 #include <stdexcept>
 #include "mechanics/ruleset/ruleset.h"
 
+namespace cforge
+{
+
 // Private helper: the anonymous namespace makes it visible in this file only
 namespace
 {
@@ -49,3 +52,5 @@ std::unique_ptr<Enemy> CharacterFactory::CreateEnemy(CharacterRace race, Charact
     Setup(*c, race, characterClass, rules);
     return c;
 }
+
+} // namespace cforge

@@ -3,6 +3,9 @@
 
 #include "biome.h"
 
+namespace cforge
+{
+
 class Volcanic : public Biome
 {
 public:
@@ -18,5 +21,7 @@ public:
 private:
     float activity = 0.3f;
 };
+
+} // namespace cforge
 
 #endif // VOLCANIC_H

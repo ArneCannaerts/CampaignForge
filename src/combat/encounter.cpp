@@ -10,6 +10,9 @@
 #include "mechanics/dice/dice.h"
 #include "mechanics/ruleset/ruleset.h"
 
+namespace cforge
+{
+
 namespace
 {
 // Characters have no public name accessor, only GetInfo().
@@ -687,3 +690,5 @@ int Encounter::DistributeXp()
 
     return share;
 }
+
+} // namespace cforge

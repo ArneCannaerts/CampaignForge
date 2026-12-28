@@ -24,6 +24,9 @@
 #include "world/map.h"
 #include "world/worldclock.h"
 
+namespace cforge
+{
+
 static const QColor INK(62, 36, 18);
 static const QColor SELECTED(170, 30, 20);
 
@@ -984,3 +987,5 @@ void MapView::mouseDoubleClickEvent(QMouseEvent* event)
     if (place >= 0)
         emit PlaceDoubleClicked(place);
 }
+
+} // namespace cforge

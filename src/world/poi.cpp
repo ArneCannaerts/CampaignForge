@@ -5,6 +5,9 @@
 #include "character/enemygroup.h"
 #include "character/npc.h"
 
+namespace cforge
+{
+
 POI::POI(const std::string& name, Coordinate position, const Biome* biome)
     : biome{biome}
     , position{position}
@@ -218,3 +221,5 @@ bool POI::IsHinted() const
 {
     return hinted;
 }
+
+} // namespace cforge

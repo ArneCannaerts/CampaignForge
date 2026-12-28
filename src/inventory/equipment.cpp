@@ -3,6 +3,9 @@
 #include <stdexcept>
 #include "character/loadout.h"
 
+namespace cforge
+{
+
 Equipment::Equipment(ItemID id)
     : Item{id}
 {
@@ -70,3 +73,5 @@ std::unique_ptr<Item> Equipment::Clone() const
 {
     return std::make_unique<Equipment>(*this);
 }
+
+} // namespace cforge

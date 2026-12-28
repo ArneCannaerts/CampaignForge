@@ -8,6 +8,9 @@
 #include <vector>
 #include "effect/effect.h"
 
+namespace cforge
+{
+
 class Consumable : public Item
 {
 public:
@@ -51,5 +54,7 @@ private:
     int uses = 1;
     std::vector<std::unique_ptr<Effect>> effects;
 };
+
+} // namespace cforge
 
 #endif // CONSUMABLE_H

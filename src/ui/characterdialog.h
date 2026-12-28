@@ -6,10 +6,14 @@
 #include "inventory/item.h"
 #include "ui/panel.h"
 
-class PlayerCharacter;
-class Ruleset;
 class QLabel;
 class QListWidget;
+
+namespace cforge
+{
+
+class PlayerCharacter;
+class Ruleset;
 
 // Shows one character while playing: the portrait, stats, inventory, abilities and backstory. Items can be equipped, used, given
 // to another player or thrown away.
@@ -43,5 +47,7 @@ private:
     QListWidget* items = nullptr;
     QLabel* itemDetails = nullptr;
 };
+
+} // namespace cforge
 
 #endif // CHARACTERDIALOG_H

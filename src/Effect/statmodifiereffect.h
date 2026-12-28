@@ -4,6 +4,9 @@
 #include "effect.h"
 #include "character/characterstat.h"
 
+namespace cforge
+{
+
 class StatModifierEffect : public Effect
 {
 public:
@@ -22,5 +25,7 @@ private:
     StatType stat;
     int amount;
 };
+
+} // namespace cforge
 
 #endif // STATMODIFIEREFFECT_H

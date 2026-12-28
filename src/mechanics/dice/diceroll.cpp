@@ -1,6 +1,9 @@
 #include "mechanics/dice/diceroll.h"
 #include <stdexcept>
 
+namespace cforge
+{
+
 DiceRoll::DiceRoll(int count, DiceTypes die, int bonus)
     : count{count},
       die{die},
@@ -61,3 +64,5 @@ std::string DiceRoll::ToString() const
     }
     return text;
 }
+
+} // namespace cforge

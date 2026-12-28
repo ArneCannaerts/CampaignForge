@@ -5,6 +5,9 @@
 #include "item.h"
 #include "inventory_enums.h"
 
+namespace cforge
+{
+
 class Equipment : public Item
 {
 public:
@@ -40,5 +43,7 @@ private:
     // Altijd 0, 1 of 2 (SetRequiredHands() controleert dat), dus een byte is genoeg.
     unsigned char requiredHands = 0;
 };
+
+} // namespace cforge
 
 #endif // EQUIPMENT_H

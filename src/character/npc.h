@@ -7,6 +7,9 @@
 #include "character/character.h"
 #include "character/character_enums.h"
 
+namespace cforge
+{
+
 class Quest;
 
 class NPC : public Character
@@ -52,5 +55,7 @@ private:
     bool questGiver = false;
     bool locked = false;
 };
+
+} // namespace cforge
 
 #endif // NPC_H

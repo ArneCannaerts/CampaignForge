@@ -1,6 +1,9 @@
 #include "character/playercharacter.h"
 #include <stdexcept>
 
+namespace cforge
+{
+
 PlayerCharacter::PlayerCharacter(QObject *parent)
     : Character(parent)
 {
@@ -64,3 +67,5 @@ bool PlayerCharacter::EarnsXp() const
 {
     return true;
 }
+
+} // namespace cforge

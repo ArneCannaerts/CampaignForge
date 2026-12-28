@@ -3,6 +3,9 @@
 
 #include "biome.h"
 
+namespace cforge
+{
+
 class Desert : public Biome
 {
 public:
@@ -18,5 +21,7 @@ public:
 private:
     int dayTemperature = 40;
 };
+
+} // namespace cforge
 
 #endif // DESERT_H

@@ -3,6 +3,9 @@
 
 #include <string>
 
+namespace cforge
+{
+
 // The 9 races from the D&D 5e Player's Handbook
 enum class CharacterRace{
     DRAGONBORN,
@@ -91,5 +94,7 @@ inline std::string ToString(CharacterAttitude value)
     }
     return "Unknown";
 }
+
+} // namespace cforge
 
 #endif // CHARACTER_ENUMS_H

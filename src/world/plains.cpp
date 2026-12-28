@@ -1,6 +1,9 @@
 #include "plains.h"
 #include <stdexcept>
 
+namespace cforge
+{
+
 Plains::Plains(const std::string& name, Area area, float roadCoverage)
     : Biome{name, area}
 {
@@ -34,3 +37,5 @@ BiomeKind Plains::GetKind() const
 {
     return BiomeKind::PLAINS;
 }
+
+} // namespace cforge

@@ -10,6 +10,9 @@
 #include "ui/icons.h"
 #include "ui/uihelpers.h"
 
+namespace cforge
+{
+
 // Everything is drawn on a square of 100 x 100, with the face in the middle
 
 namespace
@@ -441,3 +444,5 @@ QPixmap PortraitFor(const Character& c, int size)
     QPixmapCache::insert(key, portrait);
     return portrait;
 }
+
+} // namespace cforge

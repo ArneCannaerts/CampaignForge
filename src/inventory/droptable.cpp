@@ -2,6 +2,9 @@
 #include <stdexcept>
 #include "mechanics/dice/dice.h"
 
+namespace cforge
+{
+
 void DropTable::Add(ItemID item, int chance)
 {
     if (chance < 1 || chance > 100)
@@ -37,3 +40,5 @@ std::vector<ItemID> DropTable::Roll() const
     }
     return dropped;
 }
+
+} // namespace cforge

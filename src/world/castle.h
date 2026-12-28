@@ -3,6 +3,9 @@
 
 #include "poi.h"
 
+namespace cforge
+{
+
 class NPC;
 
 class Castle : public POI
@@ -26,5 +29,7 @@ private:
     int guardCount = 0;
     NPC* ruler = nullptr;
 };
+
+} // namespace cforge
 
 #endif // CASTLE_H

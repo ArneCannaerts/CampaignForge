@@ -2,6 +2,9 @@
 #include <algorithm>
 #include <stdexcept>
 
+namespace cforge
+{
+
 Coast::Coast(const std::string& name, Area area, int tideRange)
     : Biome{name, area}
 {
@@ -35,3 +38,5 @@ BiomeKind Coast::GetKind() const
 {
     return BiomeKind::COAST;
 }
+
+} // namespace cforge

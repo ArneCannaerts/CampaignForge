@@ -9,6 +9,9 @@
 
 #include "ui/uihelpers.h"
 
+namespace cforge
+{
+
 ListTab::ListTab(const QString& hint, std::function<QStringList()> getRows, std::function<bool()> add,
                  std::function<void(int)> remove, std::function<void(int)> details, QWidget* parent)
     : QWidget(parent), getRows(getRows), add(add), remove(remove), details(details)
@@ -162,3 +165,5 @@ void ListTab::ShowCard()
     picture->setPixmap(card.picture);
     page->setHtml(card.html);
 }
+
+} // namespace cforge

@@ -1,5 +1,8 @@
 #include "campaign/quest.h"
 
+namespace cforge
+{
+
 Quest::Quest(const std::string& title, const std::string& description)
     : title(title), description(description)
 {
@@ -111,3 +114,5 @@ void Quest::SetMustReturn(bool r)
 {
     mustReturn = r;
 }
+
+} // namespace cforge

@@ -3,6 +3,9 @@
 
 #include "biome.h"
 
+namespace cforge
+{
+
 class Coast : public Biome
 {
 public:
@@ -18,5 +21,7 @@ public:
 private:
     int tideRange = 3;
 };
+
+} // namespace cforge
 
 #endif // COAST_H

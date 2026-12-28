@@ -8,6 +8,9 @@
 #include "mechanics/check.h"
 #include "world/biome.h"
 
+namespace cforge
+{
+
 class Enemy;
 class Ruleset;
 
@@ -38,5 +41,7 @@ TravelEvent PickTravelEvent(const Biome* biome);
 
 // Wandering enemies that fit the landscape. They don't belong to the campaign, so whoever asks owns them.
 std::vector<std::unique_ptr<Enemy>> MakeWanderers(const Biome* biome, int players, int level, const Ruleset& rules);
+
+} // namespace cforge
 
 #endif // TRAVELEVENTS_H
