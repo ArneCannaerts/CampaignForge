@@ -142,6 +142,14 @@ std::unique_ptr<Item> Character::TakeItem(ItemID id)
     return item;
 }
 
+void Character::CopyBelongings(const Character& other)
+{
+    inventory = other.inventory;
+    loadout = other.loadout;   // the items keep their IDs, so this still fits
+    emit InventoryChanged();
+    emit LoadoutChanged();
+}
+
 ItemID Character::AddCopy(const Item& item)
 {
     const ItemID id = inventory.NextItemID();

@@ -5,6 +5,20 @@
 
 Inventory::Inventory() = default;
 
+Inventory::Inventory(const Inventory& other)
+    : maxWeight{other.maxWeight}
+{
+    for (const auto& [id, item] : other.items)
+        items.emplace(id, item->Clone());
+}
+
+Inventory& Inventory::operator=(Inventory other)
+{
+    items.swap(other.items);
+    maxWeight = other.maxWeight;
+    return *this;
+}
+
 float Inventory::CalcWeight() const
 {
     float totalWeight = 0.0f;

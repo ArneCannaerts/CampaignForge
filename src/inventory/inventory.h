@@ -11,6 +11,12 @@ class Inventory
 public:
     Inventory();
 
+    // Vereiste 23: at least 2 copy constructors
+    // Deep copy: elke inventory is eigenaar van zijn eigen items, dus een kopie kloont ze allemaal.
+    // De items houden hetzelfde ID, zodat een Loadout die ernaar verwijst geldig blijft.
+    Inventory(const Inventory& other);
+    Inventory& operator=(Inventory other);   // by value: it copies with the copy constructor, then swaps
+
     float CalcWeight() const;
     float GetMaxWeight() const;
     void SetMaxWeight(float w);

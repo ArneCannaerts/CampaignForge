@@ -7,6 +7,13 @@ Consumable::Consumable(ItemID id)
 {
 }
 
+Consumable::Consumable(const Consumable& other)
+    : Item{other}, duration{other.duration}, uses{other.uses}
+{
+    for (const std::unique_ptr<Effect>& effect : other.effects)
+        effects.push_back(effect->Clone());
+}
+
 // Duration
 int Consumable::GetDuration() const
 {
@@ -85,15 +92,5 @@ std::string Consumable::GetSummary() const
 
 std::unique_ptr<Item> Consumable::Clone() const
 {
-    // Copied by hand, because the unique_ptrs of the effects can't be copied
-    auto copy = std::make_unique<Consumable>(GetID());
-    copy->SetName(GetName());
-    copy->SetDesc(GetDesc());
-    copy->SetWeight(GetWeight());
-    copy->SetValue(GetValue());
-    copy->SetDuration(duration);
-    copy->SetUses(uses);
-    for (const std::unique_ptr<Effect>& effect : effects)
-        copy->AddEffect(effect->Clone());
-    return copy;
+    return std::make_unique<Consumable>(*this);
 }

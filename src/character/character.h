@@ -61,6 +61,9 @@ public:
     void RemoveItem(ItemID i);
     std::unique_ptr<Item> TakeItem(ItemID id);
 
+    // Gives this character its own copy of everything the other one carries and has equipped
+    void CopyBelongings(const Character& other);
+
     // Adds a copy with its own ID, so a character can have the same item twice. Returns that ID.
     ItemID AddCopy(const Item& item);
 

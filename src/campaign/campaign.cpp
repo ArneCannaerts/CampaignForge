@@ -501,13 +501,7 @@ Enemy& Campaign::CopyEnemy(const Enemy& original, const std::string& name)
         copy.AddImmunity(type);
     copy.SetDrops(original.GetDrops());
 
-    copy.SetMaxWeight(original.GetInventory().GetMaxWeight());
-    for (const auto& [id, item] : original.GetInventory().GetItems())
-    {
-        copy.AddItem(item->Clone());   // with the same ID, so the equipped IDs fit too
-        if (original.GetLoadout().IsEquipped(id))
-            copy.Equip(id);
-    }
+    copy.CopyBelongings(original);
     return copy;
 }
 

@@ -13,6 +13,12 @@ class Consumable : public Item
 public:
     explicit Consumable(ItemID id);
 
+    // Vereiste 23: at least 2 copy constructors
+    // De effects zijn unique_ptrs en kunnen dus niet zomaar gekopieerd worden. De copy constructor
+    // maakt van elk effect een eigen kopie, zodat twee consumables nooit hetzelfde effect delen.
+    Consumable(const Consumable& other);
+    Consumable& operator=(const Consumable& other) = delete;
+
     // Type
     ItemType GetType() const override;
 
