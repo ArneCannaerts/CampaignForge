@@ -331,7 +331,7 @@ static json SaveArmor(const Loadout& loadout)
 static json SaveEquipment(const Loadout& loadout)
 {
     json data = json::object();
-    for (int i = 0; i < static_cast<int>(EquipmentSlot::NONE); i++)
+    for (int i = 0; i <= static_cast<int>(EquipmentSlot::NONE); i++)
     {
         std::optional<ItemID> id = loadout.GetEquipment(static_cast<EquipmentSlot>(i));
         if (id)

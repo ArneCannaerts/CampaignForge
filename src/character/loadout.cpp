@@ -57,7 +57,7 @@ bool Loadout::Equip(const Equipment& gear)
     if (IsEquipped(gear.GetID()))
         return false;
 
-    if (gear.GetSlot() == EquipmentSlot::NONE)   // can't be worn
+    if (gear.GetSlot() == EquipmentSlot::NONE && gear.GetRequiredHands() == 0)   // can't be worn or held
         return false;
 
     if (equipment.count(gear.GetSlot()) > 0)   // slot already taken
