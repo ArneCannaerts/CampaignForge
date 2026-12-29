@@ -614,4 +614,23 @@ void Campaign::AddGold(int amount)
     gold += amount;
 }
 
+// ---- Travel events ----
+
+const std::vector<TravelEvent>& Campaign::GetTravelEvents() const
+{
+    return travelEvents;
+}
+
+void Campaign::SetTravelEvents(const std::vector<TravelEvent>& events)
+{
+    for (const TravelEvent& e : events)
+    {
+        if (e.title.empty() || e.story.empty() || e.successText.empty() || e.failureText.empty())
+            throw std::invalid_argument("Fill in the title and the three texts first");
+        if (e.needed < 1 || e.needed > 30)
+            throw std::invalid_argument("The number to reach is between 1 and 30");
+    }
+    travelEvents = events;
+}
+
 } // namespace cforge

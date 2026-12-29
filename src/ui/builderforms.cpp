@@ -1070,10 +1070,25 @@ private:
         form->addRow("Question", question);
         form->addRow("Answer", answer);
         form->addRow("Shows on the map", place);
+        QComboBox* skill = MakeEnumBox(Skill::INTIMIDATION);
+        skill->insertItem(0, "No roll, they just answer");
+        skill->setCurrentIndex(topic.skill ? static_cast<int>(*topic.skill) + 1 : 0);
+        QSpinBox* needed = MakeNumberField(1, 30, topic.needed);
+        QPlainTextEdit* failure = new QPlainTextEdit(ToQt(topic.failure));
+        failure->setPlaceholderText("What they say when the roll fails");
+        form->addRow("Skill check", skill);
+        form->addRow("Number to reach", needed);
+        form->addRow("When it fails", failure);
         return RunForm(this, "Something to ask about", form, [&]()
         {
-            const Topic filled{question->text().trimmed().toStdString(), answer->toPlainText().trimmed().toStdString(),
-                               place->currentIndex() > 0 ? places[place->currentIndex() - 1] : nullptr};
+            Topic filled{question->text().trimmed().toStdString(), answer->toPlainText().trimmed().toStdString(),
+                         place->currentIndex() > 0 ? places[place->currentIndex() - 1] : nullptr};
+            if (skill->currentIndex() > 0)
+            {
+                filled.skill = static_cast<Skill>(skill->currentIndex() - 1);
+                filled.needed = needed->value();
+                filled.failure = failure->toPlainText().trimmed().toStdString();
+            }
             if (filled.question.empty() || filled.answer.empty())
                 throw std::invalid_argument("Fill in a question and an answer first");
             topic = filled;
@@ -1807,6 +1822,75 @@ bool AddQuestForm(QWidget* parent, Campaign& campaign)
 void QuestDetailsForm(QWidget* parent, Campaign& campaign, Quest& quest)
 {
     QuestForm(parent, campaign, &quest);
+}
+
+// ---- Travel events ----
+
+// number = the event that is changed, -1 = a new one
+static bool TravelEventForm(QWidget* parent, Campaign& campaign, int number)
+{
+    std::vector<TravelEvent> events = campaign.GetTravelEvents();
+    const TravelEvent event = number >= 0 ? events[number]
+        : TravelEvent{"", "", Skill::SURVIVAL, 12, "", TravelResult::INSPIRATION, "", TravelResult::HURT};
+
+    QLineEdit* title = new QLineEdit(ToQt(event.title));
+    title->setPlaceholderText("Such as: A broken bridge");
+    auto textBox = [](const std::string& text, const QString& placeholder)
+    {
+        QPlainTextEdit* box = new QPlainTextEdit(ToQt(text));
+        box->setPlaceholderText(placeholder);
+        box->setFixedHeight(60);
+        return box;
+    };
+    QPlainTextEdit* story = textBox(event.story, "Read to the players before they roll");
+    QPlainTextEdit* successText = textBox(event.successText, "What happens when the roll succeeds");
+    QPlainTextEdit* failureText = textBox(event.failureText, "What happens when the roll fails");
+    QComboBox* land = MakeEnumBox(BiomeKind::VOLCANIC);
+    land->insertItem(0, "Everywhere");
+    land->setCurrentIndex(event.land ? static_cast<int>(*event.land) + 1 : 0);
+    QComboBox* skill = MakeEnumBox(Skill::INTIMIDATION);
+    skill->setCurrentIndex(static_cast<int>(event.skill));
+    QSpinBox* needed = MakeNumberField(1, 30, event.needed);
+    QComboBox* success = MakeEnumBox(TravelResult::INSPIRATION);
+    success->setCurrentIndex(static_cast<int>(event.success));
+    QComboBox* failure = MakeEnumBox(TravelResult::INSPIRATION);
+    failure->setCurrentIndex(static_cast<int>(event.failure));
+
+    QFormLayout* form = new QFormLayout(new QWidget);
+    form->addRow("Title", title);
+    form->addRow("Where", land);
+    form->addRow("What happens", story);
+    form->addRow("Skill check", skill);
+    form->addRow("Number to reach", needed);
+    form->addRow("When it works", successText);
+    form->addRow("Then", success);
+    form->addRow("When it fails", failureText);
+    form->addRow("Then", failure);
+
+    return RunForm(parent, "Something on the road", form, [&]()
+    {
+        TravelEvent filled{title->text().trimmed().toStdString(), story->toPlainText().trimmed().toStdString(),
+                           PickedEnum<Skill>(skill), needed->value(),
+                           successText->toPlainText().trimmed().toStdString(), PickedEnum<TravelResult>(success),
+                           failureText->toPlainText().trimmed().toStdString(), PickedEnum<TravelResult>(failure)};
+        if (land->currentIndex() > 0)
+            filled.land = static_cast<BiomeKind>(land->currentIndex() - 1);
+        if (number >= 0)
+            events[number] = filled;
+        else
+            events.push_back(filled);
+        campaign.SetTravelEvents(events);
+    });
+}
+
+bool AddTravelEventForm(QWidget* parent, Campaign& campaign)
+{
+    return TravelEventForm(parent, campaign, -1);
+}
+
+void TravelEventDetailsForm(QWidget* parent, Campaign& campaign, int number)
+{
+    TravelEventForm(parent, campaign, number);
 }
 
 } // namespace cforge

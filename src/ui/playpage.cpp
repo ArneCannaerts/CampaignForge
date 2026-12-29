@@ -246,6 +246,8 @@ void PlayPage::OpenCampaign(const QString& file)
     lastRound.clear();
     searched.clear();
     asked.clear();
+    failedQuestions.clear();
+    wonQuestions.clear();
     story->clear();
     toldTime.clear();
     prologueButton->setVisible(!campaign->GetPrologue().empty() || !campaign->GetPrologueVideo().empty());
@@ -1380,8 +1382,17 @@ void PlayPage::TalkTo(const NPC& npc)
                                StandardIcon(isReady ? "coins" : "letter")});
         }
         const int question = static_cast<int>(options.size());
-        for (const Topic& topic : npc.GetTopics())
-            options.push_back({ToQt(topic.question), StandardIcon(topic.place != nullptr && topic.place->IsHidden() ? "map" : "book")});
+        std::vector<int> questions;   // the numbers of the topics that are offered
+        for (int i = 0; i < static_cast<int>(npc.GetTopics().size()); i++)
+        {
+            const Topic& topic = npc.GetTopics()[i];
+            if (failedQuestions.count({player.GetCharacter(), &npc, i}) != 0 && wonQuestions.count({&npc, i}) == 0)
+                continue;   // not again before they rested
+            const bool needsRoll = topic.skill && wonQuestions.count({&npc, i}) == 0;
+            questions.push_back(i);
+            options.push_back({ToQt(topic.question) + (needsRoll ? " (" + ToQt(ToString(*topic.skill)) + ")" : QString()),
+                               StandardIcon(topic.place != nullptr && topic.place->IsHidden() ? "map" : "book")});
+        }
         const int rumour = static_cast<int>(options.size());
         options.push_back({"What do people say around here?", StandardIcon("book")});
         const int help = asked.count({player.GetCharacter(), &npc}) == 0 ? rumour + 1 : -2;
@@ -1392,10 +1403,25 @@ void PlayPage::TalkTo(const NPC& npc)
         const int choice = Talk(this, npc, speech, options);
         if (choice >= question && choice < rumour)
         {
-            const Topic& topic = npc.GetTopics()[choice - question];
-            speech = ToQt(topic.answer);
+            const int number = questions[choice - question];
+            const Topic& topic = npc.GetTopics()[number];
+            bool answers = true;
+            if (topic.skill && wonQuestions.count({&npc, number}) == 0)
+            {
+                const std::optional<SkillRoll> roll = RollSkill(this, ToQt(topic.question), ToQt(npc.GetInfo().name) + " looks at you and waits.",
+                                                                *topic.skill, topic.needed, {player.GetCharacter()}, campaign->GetRuleset(), true);
+                if (!roll)
+                    continue;
+                answers = roll->success;
+                if (answers)
+                    wonQuestions.insert({&npc, number});
+                else
+                    failedQuestions.insert({player.GetCharacter(), &npc, number});
+            }
+            speech = answers ? ToQt(topic.answer)
+                             : ToQt(topic.failure.empty() ? "I have nothing to say about that." : topic.failure);
             Tell(ToQt(npc.GetInfo().name) + " says: \"" + speech + "\"");
-            if (topic.place != nullptr && topic.place->IsHidden())
+            if (answers && topic.place != nullptr && topic.place->IsHidden())
             {
                 Discover(*topic.place);
                 didSomething = true;
@@ -1718,7 +1744,7 @@ void PlayPage::MeetSomething(const Biome* biome)
         return;
     }
 
-    const TravelEvent event = PickTravelEvent(biome);
+    const TravelEvent event = PickTravelEvent(biome, campaign->GetTravelEvents());
     const std::optional<SkillRoll> roll = RollSkill(this, ToQt(event.title), ToQt(event.story), event.skill, event.needed,
                                                     GetGroup(), campaign->GetRuleset(), false);
     const QString text = ToQt(roll->success ? event.successText : event.failureText);
@@ -1873,6 +1899,8 @@ void PlayPage::Sleep(const std::vector<Player*>& who)
             i = i->first == c ? searched.erase(i) : std::next(i);
         for (auto i = asked.begin(); i != asked.end();)
             i = i->first == c ? asked.erase(i) : std::next(i);
+        for (auto i = failedQuestions.begin(); i != failedQuestions.end();)
+            i = std::get<0>(*i) == c ? failedQuestions.erase(i) : std::next(i);
     }
     Tell(NamesOf(who) + (who.size() > 1 ? " sleep" : " sleeps") + (place != nullptr ? " in " + PlaceName(*who.front()) : QString(" under the stars"))
          + " until the sun comes up. Full health again, and all abilities are ready.");

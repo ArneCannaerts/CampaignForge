@@ -455,7 +455,16 @@ json SaveCharacters(const Campaign& campaign)
 
             json topics = json::array();
             for (const Topic& topic : npc.GetTopics())
-                topics.push_back({{"question", topic.question}, {"answer", topic.answer}, {"place", PoiIndex(campaign, topic.place)}});   // -1 = none
+                {
+                json t = {{"question", topic.question}, {"answer", topic.answer}, {"place", PoiIndex(campaign, topic.place)}};   // -1 = none
+                if (topic.skill)
+                {
+                    t["skill"] = ToString(*topic.skill);
+                    t["needed"] = topic.needed;
+                    t["failure"] = topic.failure;
+                }
+                topics.push_back(t);
+            }
             data["topics"] = topics;
 
             npcs.push_back(data);
@@ -712,6 +721,21 @@ json SaveMap(const Campaign& campaign)
 }
 
 // Puts every part together into one JSON object: this is the whole content of the file
+static json SaveTravelEvents(const Campaign& campaign)
+{
+    json events = json::array();
+    for (const TravelEvent& e : campaign.GetTravelEvents())
+    {
+        json event = {{"title", e.title}, {"story", e.story}, {"skill", ToString(e.skill)}, {"needed", e.needed},
+                      {"successText", e.successText}, {"success", ToString(e.success)},
+                      {"failureText", e.failureText}, {"failure", ToString(e.failure)}};
+        if (e.land)   // without it the event can happen everywhere
+            event["land"] = ToString(*e.land);
+        events.push_back(event);
+    }
+    return events;
+}
+
 static json BuildSaveData(const Campaign& campaign)
 {
     json root = SaveCampaignData(campaign);
@@ -722,6 +746,7 @@ static json BuildSaveData(const Campaign& campaign)
     root["groups"] = SaveGroups(campaign);
     root["players"] = SavePlayers(campaign);
     root["map"] = SaveMap(campaign);
+    root["travelEvents"] = SaveTravelEvents(campaign);
     return root;
 }
 
@@ -1019,6 +1044,22 @@ static void LoadGroups(Campaign& campaign, const json& data, const LoadedCharact
     }
 }
 
+static void LoadTravelEvents(Campaign& campaign, const json& data)
+{
+    std::vector<TravelEvent> events;
+    for (const json& e : data)
+    {
+        TravelEvent event{e.at("title").get<std::string>(), e.at("story").get<std::string>(),
+                          ParseEnum<Skill>(e.at("skill"), "skill"), e.at("needed").get<int>(),
+                          e.at("successText").get<std::string>(), ParseEnum<TravelResult>(e.at("success"), "travel result"),
+                          e.at("failureText").get<std::string>(), ParseEnum<TravelResult>(e.at("failure"), "travel result")};
+        if (e.contains("land"))
+            event.land = ParseEnum<BiomeKind>(e.at("land"), "biome");
+        events.push_back(event);
+    }
+    campaign.SetTravelEvents(events);
+}
+
 // What people tell about places, so when both exist
 static void LoadTopics(Campaign& campaign, const json& data, const LoadedCharacters& loaded)
 {
@@ -1028,8 +1069,15 @@ static void LoadTopics(Campaign& campaign, const json& data, const LoadedCharact
         for (const json& t : data[i].value("topics", json::array()))
         {
             const int place = t.at("place").get<int>();
-            topics.push_back({t.at("question").get<std::string>(), t.at("answer").get<std::string>(),
-                              place != -1 ? campaign.GetMap().GetPois().at(place).get() : nullptr});
+            Topic topic{t.at("question").get<std::string>(), t.at("answer").get<std::string>(),
+                        place != -1 ? campaign.GetMap().GetPois().at(place).get() : nullptr};
+            if (t.contains("skill"))
+            {
+                topic.skill = ParseEnum<Skill>(t.at("skill"), "skill");
+                topic.needed = t.value("needed", topic.needed);
+                topic.failure = t.value("failure", "");
+            }
+            topics.push_back(topic);
         }
         loaded.npcs[i]->SetTopics(topics);
     }
@@ -1409,6 +1457,7 @@ std::unique_ptr<Campaign> CForgeStorage::Load(const std::filesystem::path& path)
         LoadMap(*campaign, root.at("map"), loaded);
         LoadTopics(*campaign, root.at("characters").at("npcs"), loaded);
         LoadPlayerPositions(*campaign, root.at("players"));
+        LoadTravelEvents(*campaign, root.value("travelEvents", json::array()));
         campaign->PassTime(std::max(0, root.value("hours", campaign->GetHours()) - campaign->GetHours()));
         campaign->AddGold(std::max(0, root.value("gold", campaign->GetGold())) - campaign->GetGold());
         if (root.contains("party"))

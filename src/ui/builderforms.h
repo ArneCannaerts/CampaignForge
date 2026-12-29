@@ -40,6 +40,7 @@ bool AddEnemyForm(QWidget* parent, Campaign& campaign);
 bool AddGroupForm(QWidget* parent, Campaign& campaign);
 bool AddItemForm(QWidget* parent, Campaign& campaign);
 bool AddQuestForm(QWidget* parent, Campaign& campaign);
+bool AddTravelEventForm(QWidget* parent, Campaign& campaign);
 
 // Change something that already exists. For places, NPCs and enemies this is also the second step.
 void BiomeDetailsForm(QWidget* parent, Campaign& campaign, Biome& biome);
@@ -49,6 +50,7 @@ void NpcDetailsForm(QWidget* parent, Campaign& campaign, NPC& npc);
 void EnemyDetailsForm(QWidget* parent, Campaign& campaign, Enemy& enemy);
 void GroupDetailsForm(QWidget* parent, Campaign& campaign, EnemyGroup& group);
 void ItemDetailsForm(QWidget* parent, Campaign& campaign, Item& item);
+void TravelEventDetailsForm(QWidget* parent, Campaign& campaign, int number);
 
 } // namespace cforge
 

@@ -59,7 +59,7 @@ static const std::vector<EventOption>& EventOptions()
     return options;
 }
 
-TravelEvent PickTravelEvent(const Biome* biome)
+TravelEvent PickTravelEvent(const Biome* biome, const std::vector<TravelEvent>& own)
 {
     std::vector<const TravelEvent*> fitting;
     for (const EventOption& option : EventOptions())
@@ -70,10 +70,18 @@ TravelEvent PickTravelEvent(const Biome* biome)
             fitting.insert(fitting.end(), 3, &option.event);   // the ones that fit here come more often
     }
 
-    static const TravelEvent* last = nullptr;   // not the same one twice in a row
-    fitting.erase(std::remove(fitting.begin(), fitting.end(), last), fitting.end());
-    last = fitting[Dice::RollDice(DiceTypes::D100) % fitting.size()];
-    return *last;
+    for (const TravelEvent& event : own)   // made for this campaign, so they come more often too
+    {
+        if (!event.land || (biome != nullptr && *event.land == biome->GetKind()))
+            fitting.insert(fitting.end(), 3, &event);
+    }
+
+    static std::string last;   // not the same one twice in a row
+    fitting.erase(std::remove_if(fitting.begin(), fitting.end(), [](const TravelEvent* e) { return e->title == last; }), fitting.end());
+    // shortcut: a D100 can't reach past the 100th entry, use a bigger roll if a campaign gets ~25 events of its own
+    const TravelEvent& picked = *fitting[Dice::RollDice(DiceTypes::D100) % fitting.size()];
+    last = picked.title;
+    return picked;
 }
 
 struct Wanderer

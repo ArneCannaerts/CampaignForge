@@ -2,6 +2,7 @@
 #define TRAVELEVENTS_H
 
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -23,6 +24,18 @@ enum class TravelResult
     INSPIRATION    // for who rolled
 };
 
+inline std::string ToString(TravelResult value)
+{
+    switch (value)
+    {
+    case TravelResult::NOTHING: return "Nothing";
+    case TravelResult::HURT: return "Everybody loses health";
+    case TravelResult::HEAL: return "Everybody gets health back";
+    case TravelResult::INSPIRATION: return "Who rolled is inspired";
+    }
+    return "Unknown";
+}
+
 // Something that happens on the road. One of the players rolls for it.
 struct TravelEvent
 {
@@ -34,10 +47,12 @@ struct TravelEvent
     TravelResult success;
     std::string failureText;
     TravelResult failure;
+    std::optional<BiomeKind> land = std::nullopt;   // only for events of a campaign, nothing = everywhere
 };
 
-// One that fits the landscape, picked at random. Without a biome it is open land.
-TravelEvent PickTravelEvent(const Biome* biome);
+// One that fits the landscape, picked at random from the built-in events and those of the campaign ('own').
+// Without a biome it is open land.
+TravelEvent PickTravelEvent(const Biome* biome, const std::vector<TravelEvent>& own = {});
 
 // Wandering enemies that fit the landscape. They don't belong to the campaign, so whoever asks owns them.
 std::vector<std::unique_ptr<Enemy>> MakeWanderers(const Biome* biome, int players, int level, const Ruleset& rules);

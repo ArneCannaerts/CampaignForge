@@ -73,6 +73,8 @@ void NPC::SetTopics(const std::vector<Topic>& t)
 {
     if (std::any_of(t.begin(), t.end(), [](const Topic& topic) { return topic.question.empty() || topic.answer.empty(); }))
         throw std::invalid_argument("Something to ask about needs a question and an answer");
+    if (std::any_of(t.begin(), t.end(), [](const Topic& topic) { return topic.needed < 1 || topic.needed > 30; }))
+        throw std::invalid_argument("The number to reach is between 1 and 30");
     topics = t;
 }
 

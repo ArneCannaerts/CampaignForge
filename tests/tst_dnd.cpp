@@ -176,6 +176,39 @@ private slots:
         QCOMPARE(npc.GetTopics().front().place, places.at(1).get());
     }
 
+    void ownQuestionsAndTravelEventsLoadAgain()
+    {
+        Campaign campaign;
+        campaign.SetName("Own");
+        campaign.SetRuleset(std::make_unique<DnD5eRuleset>());
+        NPC& guard = campaign.CreateNPC(CharacterRace::HUMAN, CharacterClass::FIGHTER);
+        guard.SetName("Guard");
+        guard.SetTopics({{"Let us pass?", "Go on.", nullptr, Skill::PERSUASION, 14, "No."}, {"Who are you?", "A guard."}});
+        TravelEvent bridge{"Bridge", "It creaks.", Skill::ATHLETICS, 13, "Across.", TravelResult::INSPIRATION,
+                           "Splash.", TravelResult::HURT, BiomeKind::SWAMP};
+        campaign.SetTravelEvents({bridge});
+        bridge.story = "";
+        QVERIFY_THROWS_EXCEPTION(std::invalid_argument, campaign.SetTravelEvents({bridge}));
+
+        const QTemporaryDir folder;
+        const std::filesystem::path file = folder.filePath("own.cforge").toStdWString();
+        const CForgeStorage storage;
+        QVERIFY(storage.Save(campaign, file));
+        const std::unique_ptr<Campaign> loaded = storage.Load(file);
+
+        const NPC& npc = dynamic_cast<const NPC&>(*loaded->GetCharacters().front());
+        QVERIFY(npc.GetTopics().at(0).skill == Skill::PERSUASION);
+        QCOMPARE(npc.GetTopics().at(0).needed, 14);
+        QCOMPARE(npc.GetTopics().at(0).failure, std::string("No."));
+        QVERIFY(!npc.GetTopics().at(1).skill.has_value());
+        QCOMPARE(loaded->GetTravelEvents().size(), 1u);
+        const TravelEvent& event = loaded->GetTravelEvents().front();
+        QCOMPARE(event.title, std::string("Bridge"));
+        QCOMPARE(event.needed, 13);
+        QVERIFY(event.failure == TravelResult::HURT);
+        QVERIFY(event.land == BiomeKind::SWAMP);
+    }
+
     void savedCampaignLoadsAgain()
     {
         Campaign campaign;

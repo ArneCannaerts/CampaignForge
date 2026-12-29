@@ -170,7 +170,7 @@ NPCs are everyone who is not a player and not an enemy. Click **Add** and choose
 - an icon and the health,
 - a **greeting** that they say when somebody talks to them,
 - the **quests** that they give,
-- a **question and answer**: if the players give the right answer, a hidden place shows on the map.
+- **questions** that the players can ask, each with its answer. A question can show a hidden place on the map, and it can ask for a **skill check**: the players only get the answer when the roll succeeds, otherwise they get your text for failing and that character can try again after resting.
 
 An NPC only exists on the map when you tick them in a place.
 
@@ -289,7 +289,7 @@ When you travel, the program shows the way over the main road, a dirt path, or t
 - **Dirt path:** free, a bit more dangerous.
 - **Wilderness:** slow and dangerous, but you can find hidden places there.
 
-At night everything except the main road is more dangerous. On the way something can happen, never on a main road: wanderers, travellers, an ambush. Things that you run into ask for dice rolls, or a fight. If a place that was hidden is close to your path, you discover it (or you see a question mark on the map in the right region). Hidden places can also appear when you accept a quest, carry an item, solve a puzzle, or when an NPC tells you about them.
+You can add your own events on the tab **On the road** in the editor: a title, a story, a skill check, and what happens when it works or fails, everywhere or only in one kind of land. At night everything except the main road is more dangerous. On the way something can happen, never on a main road: wanderers, travellers, an ambush. Things that you run into ask for dice rolls, or a fight. If a place that was hidden is close to your path, you discover it (or you see a question mark on the map in the right region). Hidden places can also appear when you accept a quest, carry an item, solve a puzzle, or when an NPC tells you about them.
 
 Time passes while you travel and rest. In the open you can **forage** during a search, and you can camp, but somebody has to keep watch and now and then something wakes the group.
 

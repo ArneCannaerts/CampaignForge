@@ -7,6 +7,7 @@
 #include <memory>
 #include <optional>
 #include <set>
+#include <tuple>
 #include <utility>
 #include <vector>
 
@@ -165,6 +166,8 @@ private:
     // Until their next rest: who already searched where, and who already asked whom for help
     std::set<std::pair<const PlayerCharacter*, const POI*>> searched;
     std::set<std::pair<const PlayerCharacter*, const NPC*>> asked;
+    std::set<std::tuple<const PlayerCharacter*, const NPC*, int>> failedQuestions;   // the int is the number of the topic
+    std::set<std::pair<const NPC*, int>> wonQuestions;   // answered after a roll, so no new roll
 
     // This round. The numbers are positions in GetParty().
     Stage stage = Stage::PLANNING;

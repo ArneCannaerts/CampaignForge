@@ -138,11 +138,21 @@ The three lists hold NPCs, enemies and (in templates) no player characters. Each
 - `loadout.weapons` is a list of item ids from this character's own `inventory.items`. `loadout.armor` is `{"Chest": id}`, `loadout.equipment` is `{"Back": id}`.
 - `icon` is the name of an icon (see "Assets"), or empty for a drawn portrait.
 
-**NPCs** also have: `role` (any text, for example `"Priest"`), `greeting`, `attitude` (`Friendly`, `Neutral`, `Hostile`), `questGiver`, `locked` (`false`), `quests` (quest numbers) and `topics`: a list of `{"question":"...","answer":"...","place":-1}`. When a place number is given, the answer makes that hidden place show up on the map (use it with `"hiddenUntil": "Hidden until somebody tells them where it is"`).
+**NPCs** also have: `role` (any text, for example `"Priest"`), `greeting`, `attitude` (`Friendly`, `Neutral`, `Hostile`), `questGiver`, `locked` (`false`), `quests` (quest numbers) and `topics`: a list of `{"question":"...","answer":"...","place":-1}`. When a place number is given, the answer makes that hidden place show up on the map (use it with `"hiddenUntil": "Hidden until somebody tells them where it is"`). A topic can ask for a skill check: add `"skill"` (`Athletics`, `Stealth`, `Investigation`, `Survival`, `Persuasion` or `Intimidation`), `"needed"` (1-30, around 12 is normal) and `"failure"` (what they say when the roll fails). The answer and the place only come after a successful roll.
 
 **Enemies** also have: `challengeRating` (0.125, 0.25, 0.5, 1, 2, ...), `immunities` (damage types), and `drops` (`[{"item": id, "chance": 50}]`, chance is a percentage). Give an enemy a weapon by putting it in its inventory and in `loadout.weapons`. The game scales the health of enemies to the number of players when a game starts (`players / 4`).
 
 **Groups** (`groups`) are `{"name": "Hungry wolves", "members": [{"enemy": 0, "amount": 3}]}`. They become separate enemies when a game starts.
+
+**Travel events** (`travelEvents`, a list next to `characters`, may be left out) are things that can happen while the players travel off the main road, on top of the built-in ones:
+
+```json
+{"title": "A broken bridge", "story": "The planks creak.", "skill": "Athletics", "needed": 12,
+ "successText": "Everybody gets across.", "success": "Who rolled is inspired",
+ "failureText": "A plank breaks.", "failure": "Everybody loses health", "land": "Swamp"}
+```
+
+`success` and `failure` are `"Nothing"`, `"Everybody loses health"`, `"Everybody gets health back"` or `"Who rolled is inspired"`. `land` is a biome kind; leave it out for an event that can happen everywhere.
 
 ## The map
 

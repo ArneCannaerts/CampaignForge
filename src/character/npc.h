@@ -2,10 +2,12 @@
 #define NPC_H
 
 #include <QObject>
+#include <optional>
 #include <string>
 #include <vector>
 #include "character/character.h"
 #include "character/character_enums.h"
+#include "mechanics/check.h"
 
 namespace cforge
 {
@@ -19,6 +21,10 @@ struct Topic
     std::string question;
     std::string answer;
     POI* place = nullptr;   // they show it on the map of the players, nullptr = nothing. The map owns it.
+    // With a skill they only answer after a successful roll of at least 'needed'
+    std::optional<Skill> skill = std::nullopt;
+    int needed = 12;
+    std::string failure = "";   // what they say when the roll fails, may be empty
 };
 
 class NPC : public Character
@@ -44,7 +50,7 @@ public:
     const std::string& GetGreeting() const;
     void SetGreeting(const std::string& text);
 
-    void SetTopics(const std::vector<Topic>& topics);   // throws if a question or answer is empty
+    void SetTopics(const std::vector<Topic>& topics);   // throws if a question or answer is empty, or needed is not 1-30
     const std::vector<Topic>& GetTopics() const;
 
     //attitude

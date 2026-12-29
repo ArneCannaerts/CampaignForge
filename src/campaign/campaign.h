@@ -11,6 +11,7 @@
 #include "mechanics/ruleset/ruleset.h"
 #include "character/characterfactory.h"
 #include "character/enemygroup.h"
+#include "content/travelevents.h"
 #include "inventory/item.h"
 
 namespace cforge
@@ -100,6 +101,10 @@ public:
     const Quest* GetMainQuest() const;
     void SetMainQuest(const Quest* q);
 
+    // Things that can happen on the road, made by the creator. They come on top of the built-in ones.
+    const std::vector<TravelEvent>& GetTravelEvents() const;
+    void SetTravelEvents(const std::vector<TravelEvent>& events);   // throws if a text is empty or needed is not 1-30
+
     //items (every item that exists in this campaign, drops refer to them by ID)
     Item& AddItem(std::unique_ptr<Item> i);   // the ID must be new
     const std::vector<std::unique_ptr<Item>>& GetItems() const;
@@ -175,6 +180,7 @@ private:
     std::vector<std::unique_ptr<Character>> characters;
     std::vector<std::unique_ptr<Item>> items;
     std::vector<std::unique_ptr<EnemyGroup>> groups;
+    std::vector<TravelEvent> travelEvents;
 
 signals:
 

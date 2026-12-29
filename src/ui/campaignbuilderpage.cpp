@@ -305,6 +305,23 @@ void CampaignBuilderPage::AddListTabs()
         [this](int row) { ItemDetailsForm(this, *campaign, *GetSortedItems(*campaign)[row]); });
     items->SetIcons([this](int row) { return IconFor(*GetSortedItems(*campaign)[row]); });
     items->SetCards([this](int row) { return ItemCard(*GetSortedItems(*campaign)[row]); });
+
+    addTab("On the road", "Your own events that can happen while the players travel off the main road: somebody rolls a skill check, and it goes well or badly. They come on top of the built-in events.",
+        [this]()
+        {
+            QStringList rows;
+            for (const TravelEvent& e : campaign->GetTravelEvents())
+                rows.append(ToQt(e.title + " (" + (e.land ? ToString(*e.land) : std::string("Everywhere")) + ", " + ToString(e.skill) + ")"));
+            return rows;
+        },
+        [this]() { return AddTravelEventForm(this, *campaign); },
+        [this](int row)
+        {
+            std::vector<TravelEvent> events = campaign->GetTravelEvents();
+            events.erase(events.begin() + row);
+            campaign->SetTravelEvents(events);
+        },
+        [this](int row) { TravelEventDetailsForm(this, *campaign, row); });
 }
 
 void CampaignBuilderPage::AddMaps(ListTab* biomes, ListTab* places)
