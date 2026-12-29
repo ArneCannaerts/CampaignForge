@@ -79,6 +79,8 @@ Every link goes to the comment in the code that explains how the requirement is 
 | 51 | useful Qt class (self made) | [panel.h:13](src/ui/panel.h#L13) |
 | 52 | useful usage of signals/slots | [mainwindow.cpp:98](mainwindow.cpp#L98) |
 | 53 | test-driven development (test plan or unit tests) | [tst_dnd.cpp:1](tests/tst_dnd.cpp#L1) |
+| 54 | solve bug ticket (with pull request or commit message issue link and issue branch) | [issue #1](https://github.com/ArneCannaerts/CampaignForge/issues/1) |
+| 55 | report a bug ticket on another project | [AudioVisual issue #6](https://github.com/DriesWillekens/AudioVisual/issues/6) |
 | 56 | meaningful usage of a GUI (not just a screen that shows some text and a textfield) | [mapview.h:32](src/ui/mapview.h#L32) |
 | 58 | useful (non trivial) usage of an external library (not Qt) | [cforgestorage.cpp:46](src/persistence/cforgestorage.cpp#L46) |
 | 60 | a nice extra that you think that should deserve grading (stuff you put time in and is not rewarded by an item above) | [mapview.h:35](src/ui/mapview.h#L35) |
