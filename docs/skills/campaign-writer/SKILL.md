@@ -148,6 +148,8 @@ The three lists hold NPCs, enemies and (in templates) no player characters. Each
 
 **Stat rules**: `statMethod` is "Roll dice", "Divide points" or "Type in". `statPoints` (default 27) is what players divide, `pointsPerLevel` (default 0) is what they get with every level.
 
+**Custom rules**: give `ruleset` your own name and add `rules`, with any of `maxStat` (20-30), `averageStat`, `pointsPerModifier`, `levelXp` (list, starts at 0), `proficiency`, `proficiencyEvery`, `hitDie` ({"Fighter": 10}), `baseArmorClass`, `meleeStat`/`rangedStat`/`magicStat`, `criticalFrom`, `missUpTo`, `initiativeDie` and `enemyXpPercent`. What is left out stays 5e. Set `custom` to true.
+
 **Travel events** (`travelEvents`, a list next to `characters`, may be left out) are things that can happen while the players travel off the main road, on top of the built-in ones:
 
 ```json

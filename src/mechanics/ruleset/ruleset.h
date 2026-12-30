@@ -34,6 +34,7 @@ public:
     // Stats
     virtual int  StatModifier(int score) const = 0;
     virtual bool IsValidStat(int score) const = 0;
+    virtual int StatCap() const { return 20; }   // how high a player can raise a stat
 
     // Levelling
     virtual int MaxLevel() const = 0;

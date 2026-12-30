@@ -10,6 +10,7 @@ CampaignForge is a C++/Qt desktop application for creating and playing tabletop 
 - **Solve puzzles:** riddles, symbol locks, things in the right order, lights and cut-up pictures.
 - **Fight:** turn-based combat with dice, class abilities, conditions and death saves.
 - **Save and continue:** a campaign is saved after every action.
+- **Share:** export a character, campaign or playthrough and import it on another computer, see [Exporting and importing](#exporting-and-importing).
 
 ## Included campaigns
 
@@ -21,6 +22,20 @@ CampaignForge is a C++/Qt desktop application for creating and playing tabletop 
 *The Drowned Crown* is mostly a showcase but fully playable if you don't want to create your own just yet: it is there to show what is possible with the campaign builder. Open it with **Edit campaign** to see how everything in it is set up.
 
 Eight ready-made characters are waiting under **Import character**, so you can start right away. Enemies get more or less health depending on the number of players.
+
+## Exporting and importing
+
+**Export** makes a `.zip` of one character, campaign or playthrough, with the pictures and videos you added to it. Files that come with the game are not included.
+
+| What | Export and import it under | Folder in the zip |
+|---|---|---|
+| Character | **My characters** (you can also import one when adding a player) | `saves/characters` |
+| Campaign | **Start new campaign** or **Edit campaign** | `saves/templates` |
+| Playthrough | **Continue campaign** | `saves/campaigns` |
+
+- **Export:** click **Export** next to it and choose where to save the zip.
+- **Import:** click **Import** on the same screen and choose the zip. Nothing you already have is replaced: a file with the same name gets a number.
+- **Without the import button:** unzip into the project folder (the one that contains `saves/` and `assets/`). Unlike **Import**, unzipping can overwrite files with the same name.
 
 ## Installing the program
 
@@ -103,7 +118,7 @@ Download [Git for Windows](https://git-scm.com/download/win) and install it with
    - under **Qt**: version **6.5 or newer**, with **MinGW 64-bit**
    - under **Build Tools** (or **Developer and Designer Tools**): **MinGW 64-bit**, **CMake** and **Ninja**
    - **Qt Creator**
-3. Finish the installation. You don't need any extra Qt modules: the project only uses Qt Core and Qt Widgets.
+3. Finish the installation. You don't need any extra Qt modules: the project uses Qt Core and Qt Widgets, plus Qt's private zip classes (`GuiPrivate`) for exporting.
 
 The other library, [nlohmann/json](https://github.com/nlohmann/json), is already in `third_party/`.
 
@@ -184,7 +199,7 @@ The script sends each panel to the PlantUML server at plantuml.com, checks it fo
 ## Technical stack
 
 - **Language:** C++
-- **Application framework:** Qt 6 (Core and Widgets)
+- **Application framework:** Qt 6 (Core and Widgets, and Qt's private zip classes for exporting)
 - **Build system:** CMake
 - **Random number generation:** C++ standard library `<random>`
 - **Save files:** JSON (`.cforge`), with nlohmann/json

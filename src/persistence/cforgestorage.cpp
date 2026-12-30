@@ -38,6 +38,7 @@
 #include "world/interior.h"
 #include "world/shop.h"
 #include "world/poi.h"
+#include "mechanics/ruleset/customruleset.h"
 #include "mechanics/ruleset/dnd5eruleset.h"
 #include "campaign/player.h"
 
@@ -50,6 +51,19 @@ namespace cforge
 using json = nlohmann::json;
 
 //save helpers
+
+static json SaveRules(const CustomRules& rules)
+{
+    json hitDie = json::object();
+    for (const auto& [characterClass, die] : rules.hitDie)
+        hitDie[ToString(characterClass)] = die;
+    return {{"maxStat", rules.maxStat}, {"averageStat", rules.averageStat}, {"pointsPerModifier", rules.pointsPerModifier},
+            {"levelXp", rules.levelXp}, {"proficiency", rules.proficiency}, {"proficiencyEvery", rules.proficiencyEvery},
+            {"hitDie", hitDie}, {"baseArmorClass", rules.baseArmorClass}, {"meleeStat", ToString(rules.meleeStat)},
+            {"rangedStat", ToString(rules.rangedStat)}, {"magicStat", ToString(rules.magicStat)},
+            {"criticalFrom", rules.criticalFrom}, {"missUpTo", rules.missUpTo},
+            {"initiativeDie", static_cast<int>(rules.initiativeDie)}, {"enemyXpPercent", rules.enemyXpPercent}};
+}
 
 json SaveCampaignData(const Campaign& campaign)
 {
@@ -70,6 +84,8 @@ json SaveCampaignData(const Campaign& campaign)
     data["gold"] = campaign.GetGold();
     data["startingItems"] = campaign.GetStartingItems();   // a list of IDs
     data["ruleset"] = campaign.GetRuleset().GetName();
+    if (const auto* custom = dynamic_cast<const CustomRuleset*>(&campaign.GetRuleset()))
+        data["rules"] = SaveRules(custom->GetRules());
     return data;
 }
 
@@ -982,6 +998,37 @@ static void LoadLoadout(Character& character, const json& data)
     }
 }
 
+// A rule that isn't in the file keeps its 5e value
+static CustomRules LoadRules(const json& data, const std::string& name)
+{
+    CustomRules rules;
+    rules.name = name;
+    rules.maxStat = data.value("maxStat", rules.maxStat);
+    rules.averageStat = data.value("averageStat", rules.averageStat);
+    rules.pointsPerModifier = data.value("pointsPerModifier", rules.pointsPerModifier);
+    rules.levelXp = data.value("levelXp", rules.levelXp);
+    rules.proficiency = data.value("proficiency", rules.proficiency);
+    rules.proficiencyEvery = data.value("proficiencyEvery", rules.proficiencyEvery);
+    const json hitDie = data.value("hitDie", json::object());
+    for (const auto& [characterClass, die] : hitDie.items())
+        rules.hitDie[ParseEnum<CharacterClass>(characterClass, "class")] = die.get<int>();
+    rules.baseArmorClass = data.value("baseArmorClass", rules.baseArmorClass);
+    if (data.contains("meleeStat"))
+        rules.meleeStat = ParseEnum<StatType>(data.at("meleeStat"), "stat");
+    if (data.contains("rangedStat"))
+        rules.rangedStat = ParseEnum<StatType>(data.at("rangedStat"), "stat");
+    if (data.contains("magicStat"))
+        rules.magicStat = ParseEnum<StatType>(data.at("magicStat"), "stat");
+    rules.criticalFrom = data.value("criticalFrom", rules.criticalFrom);
+    rules.missUpTo = data.value("missUpTo", rules.missUpTo);
+    const int die = data.value("initiativeDie", 20);
+    if (die != 4 && die != 6 && die != 8 && die != 10 && die != 12 && die != 20 && die != 100)
+        throw std::runtime_error("Unknown die: d" + std::to_string(die));
+    rules.initiativeDie = static_cast<DiceTypes>(die);
+    rules.enemyXpPercent = data.value("enemyXpPercent", rules.enemyXpPercent);
+    return rules;
+}
+
 // The fields every character has. The character already exists (with race and class).
 static void LoadCharacterBase(Character& character, const json& data, const Ruleset& rules)
 {
@@ -1491,9 +1538,12 @@ std::unique_ptr<Campaign> CForgeStorage::Load(const std::filesystem::path& path)
 
         // Only one ruleset exists for now
         const std::string ruleset = root.at("ruleset").get<std::string>();
-        if (ruleset != DnD5eRuleset().GetName())
+        if (!root.contains("rules") && ruleset != DnD5eRuleset().GetName())
             throw std::runtime_error("Unknown ruleset: " + ruleset);
-        campaign->SetRuleset(std::make_unique<DnD5eRuleset>());
+        if (root.contains("rules"))
+            campaign->SetRuleset(std::make_unique<CustomRuleset>(LoadRules(root.at("rules"), ruleset)));
+        else
+            campaign->SetRuleset(std::make_unique<DnD5eRuleset>());
 
         // Order matters: items, quests and characters first, because the rest refers to them
         if (root.contains("items"))   // files from before campaign items existed don't have it

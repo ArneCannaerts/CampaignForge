@@ -136,6 +136,12 @@ QWidget* CampaignBuilderPage::BuildPlayersTab()
     statPointsField->setRange(0, 54);   // 54 makes every stat 15, the most you can buy
     levelPointsField = new QSpinBox;
     levelPointsField->setRange(0, 10);
+    rulesButton = new QPushButton("Change the rules...");
+    connect(rulesButton, &QPushButton::clicked, this, [this]()
+    {
+        if (RulesForm(this, *campaign))
+            changed = true;
+    });
     startingItems = new QListWidget;
 
     connect(minPlayersField, &QSpinBox::valueChanged, this, [this]() { changed = true; });
@@ -172,6 +178,7 @@ QWidget* CampaignBuilderPage::BuildPlayersTab()
     form->addRow("How players get their stats", statMethodField);
     form->addRow("Points to divide at the start", statPointsField);
     form->addRow("Stat points per new level", levelPointsField);
+    form->addRow("Rules of the game", rulesButton);
     form->addRow("New characters start with", startingItems);
     return tab;
 }
@@ -690,6 +697,10 @@ void CampaignBuilderPage::ShowCampaign()
     statPointsField->setValue(campaign->GetStatPoints());
     levelPointsField->setValue(campaign->GetPointsPerLevel());
     statPointsField->setEnabled(campaign->GetStatMethod() == StatMethod::POINT_BUY);
+    // A standard campaign uses the rules as they are
+    QFormLayout* rulesForm = static_cast<QFormLayout*>(rulesButton->parentWidget()->layout());
+    for (QWidget* field : std::initializer_list<QWidget*>{statPointsField, levelPointsField, rulesButton})
+        rulesForm->setRowVisible(field, campaign->IsCustom());
     biomeMap->SetMap(&campaign->GetMap());
     placeMap->SetMap(&campaign->GetMap());
     roadMap->SetMap(&campaign->GetMap());

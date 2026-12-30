@@ -311,8 +311,8 @@ void SpendStatPoints(QWidget* parent, PlayerCharacter& c, const Ruleset& rules)
         for (int i = 0; i < static_cast<int>(StatType::COUNT); i++)
         {
             const StatType stat = static_cast<StatType>(i);
-            if (c.GetStat(stat) >= 20)
-                continue;   // as high as a person gets
+            if (c.GetStat(stat) >= rules.StatCap())
+                continue;   // as high as these rules allow
             offered.push_back(stat);
             options.push_back({ToQt(ToString(stat)) + " " + QString::number(c.GetStat(stat)) + " to " + QString::number(c.GetStat(stat) + 1), QIcon()});
         }

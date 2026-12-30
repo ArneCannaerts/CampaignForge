@@ -218,7 +218,7 @@ Your own travel events, see Travelling further on.
 
 ### 12. Heroes
 
-You decide how players get their stats: roll dice, divide points (and how many points) or type them in. You can also give **stat points per new level**; players spend them by clicking their character. A character made under **My characters** has no stats yet and chooses them by your rules when it joins.
+In a **standard** campaign you use the ready-made items, enemies and rules; you can change names, descriptions and pictures, and choose whether players roll, divide or type their stats. A **custom** campaign also lets you make your own items and enemies, change their weight, value and health, set the **stat points** to divide and per new level, and **change the rules** (XP per level, hit dice, how a stat becomes a bonus, critical hits and more). A character made under **My characters** has no stats yet and chooses them when it joins.
 
 The last tab sets the rules for the group:
 

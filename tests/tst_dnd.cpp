@@ -18,6 +18,7 @@
 #include "inventory/droptable.h"
 #include "inventory/inventory.h"
 #include "inventory/weapon.h"
+#include "mechanics/ruleset/customruleset.h"
 #include "mechanics/dice/diceroll.h"
 #include "mechanics/ruleset/dnd5eruleset.h"
 #include "persistence/transfer.h"
@@ -331,6 +332,37 @@ private slots:
         const auto again = storage.LoadCharacter(single, campaign.GetRuleset());
         QVERIFY(!again->HasStats());
         QCOMPARE(again->GetStatPoints(), 4);
+    }
+
+    void customRulesAreSavedAndUsed()
+    {
+        CustomRules rules;
+        rules.name = "House rules";
+        rules.averageStat = 8;
+        rules.levelXp = {0, 10, 20};
+        rules.criticalFrom = 18;
+        rules.hitDie[CharacterClass::FIGHTER] = 20;
+        Campaign campaign;
+        campaign.SetName("Rules");
+        campaign.SetRuleset(std::make_unique<CustomRuleset>(rules));
+
+        const QTemporaryDir folder;
+        const CForgeStorage storage;
+        const std::filesystem::path file = folder.filePath("rules.cforge").toStdWString();
+        QVERIFY(storage.Save(campaign, file));
+        const std::unique_ptr<Campaign> loaded = storage.Load(file);
+        const Ruleset& r = loaded->GetRuleset();
+        QCOMPARE(r.GetName(), std::string("House rules"));
+        QCOMPARE(r.MaxLevel(), 3);
+        QCOMPARE(r.StatModifier(12), 2);
+        QCOMPARE(r.StatModifier(7), -1);
+        QVERIFY(r.IsCriticalHit(18));
+        QVERIFY(r.AttackHits(18, 0, 99));
+        PlayerCharacter& c = loaded->CreatePlayerCharacter(CharacterRace::HUMAN, CharacterClass::FIGHTER);
+        QCOMPARE(r.MaxHealth(c), 21);
+
+        rules.levelXp = {0, 10, 10};
+        QVERIFY_THROWS_EXCEPTION(std::invalid_argument, CustomRuleset{rules});
     }
 
     void savedCampaignLoadsAgain()

@@ -86,6 +86,7 @@ private:
     QComboBox* statMethodField = nullptr;
     QSpinBox* statPointsField = nullptr;
     QSpinBox* levelPointsField = nullptr;
+    QPushButton* rulesButton = nullptr;   // only for a custom campaign
     QListWidget* startingItems = nullptr;
     std::vector<ListTab*> listTabs;
     MapView* biomeMap = nullptr;   // on the Biomes tab, to draw on

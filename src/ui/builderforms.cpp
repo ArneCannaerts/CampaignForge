@@ -1,3 +1,4 @@
+#include "mechanics/ruleset/customruleset.h"
 #include "ui/builderforms.h"
 
 #include <QCheckBox>
@@ -1419,13 +1420,17 @@ void EnemyDetailsForm(QWidget* parent, Campaign& campaign, Enemy& enemy)
     form->addRow("Icon", icon);
     form->addRow("Health", health);
     form->addRow("Drops when defeated", drops);
+    form->setRowVisible(health, campaign.IsCustom());
 
     RunForm(parent, "Details of " + ToQt(enemy.GetInfo().name), form, [&]()
     {
         enemy.SetName(ReadName(name));
         enemy.SetIcon(icon->GetIconName());
-        enemy.SetMaxHealth(health->value());
-        enemy.SetHealth(health->value());
+        if (campaign.IsCustom())
+        {
+            enemy.SetMaxHealth(health->value());
+            enemy.SetHealth(health->value());
+        }
         enemy.SetDrops(drops->GetDrops());
     }, "Save details");
 }
@@ -1766,6 +1771,8 @@ void ItemDetailsForm(QWidget* parent, Campaign& campaign, Item& item)
     form->addRow("Description", description);
     form->addRow("Weight", weight);
     form->addRow("Value", value);
+    form->setRowVisible(weight, campaign.IsCustom());   // only a custom campaign changes how items work
+    form->setRowVisible(value, campaign.IsCustom());
 
     RunForm(parent, "Details of " + ToQt(item.GetName()), form, [&]()
     {
@@ -1774,8 +1781,11 @@ void ItemDetailsForm(QWidget* parent, Campaign& campaign, Item& item)
         item.SetName(text);
         item.SetIcon(icon->GetIconName());
         item.SetDesc(description->text().toStdString());
-        item.SetWeight(static_cast<float>(weight->value()));
-        item.SetValue(static_cast<float>(value->value()));
+        if (campaign.IsCustom())
+        {
+            item.SetWeight(static_cast<float>(weight->value()));
+            item.SetValue(static_cast<float>(value->value()));
+        }
     }, "Save details");
 }
 
@@ -2083,6 +2093,103 @@ bool AddRecipeForm(QWidget* parent, Campaign& campaign)
 void RecipeDetailsForm(QWidget* parent, Campaign& campaign, int number)
 {
     RecipeForm(parent, campaign, number);
+}
+
+// ---- Rules ----
+
+bool RulesForm(QWidget* parent, Campaign& campaign)
+{
+    const auto* current = dynamic_cast<const CustomRuleset*>(&campaign.GetRuleset());
+    const CustomRules old = current != nullptr ? current->GetRules() : CustomRules();
+
+    // Many fields, so they scroll
+    QWidget* page = new QWidget;
+    QFormLayout* fields = new QFormLayout(page);
+    fields->setRowWrapPolicy(QFormLayout::WrapAllRows);   // label above its field, so it stays narrow
+    auto add = [&](const QString& label, auto* field)
+    {
+        fields->addRow(label, field);
+        return field;
+    };
+    auto statBox = [&](const QString& label, StatType chosen)
+    {
+        QComboBox* box = add(label, MakeEnumBox(StatType::CHARISMA));
+        box->setCurrentIndex(static_cast<int>(chosen));
+        return box;
+    };
+
+    QLineEdit* name = add("Name of the rules", new QLineEdit(ToQt(old.name)));
+    QSpinBox* maxStat = add("Highest stat for players", MakeNumberField(20, 30, old.maxStat));
+    QSpinBox* average = add("Stat that gives +0", MakeNumberField(1, 20, old.averageStat));
+    QSpinBox* step = add("Stat points for each +1", MakeNumberField(1, 10, old.pointsPerModifier));
+    QStringList xp;
+    for (const int value : old.levelXp)
+        xp.append(QString::number(value));
+    QPlainTextEdit* levels = add("XP for each level", new QPlainTextEdit(xp.join(", ")));
+    levels->setFixedHeight(90);
+    levels->setTabChangesFocus(true);
+    QSpinBox* proficiency = add("Proficiency bonus at level 1", MakeNumberField(0, 20, old.proficiency));
+    QSpinBox* every = add("+1 bonus every so many levels", MakeNumberField(1, 100, old.proficiencyEvery));
+    QSpinBox* armor = add("Armor class without armor", MakeNumberField(0, 30, old.baseArmorClass));
+    QComboBox* melee = statBox("Melee attacks use", old.meleeStat);
+    QComboBox* ranged = statBox("Ranged attacks use", old.rangedStat);
+    QComboBox* magic = statBox("Magic attacks use", old.magicStat);
+    QSpinBox* critical = add("Critical hit from a roll of", MakeNumberField(2, 21, old.criticalFrom));
+    QSpinBox* miss = add("Always a miss up to", MakeNumberField(0, 19, old.missUpTo));
+    QComboBox* initiative = add("Initiative die", new QComboBox);
+    for (const int sides : {4, 6, 8, 10, 12, 20, 100})
+    {
+        initiative->addItem("d" + QString::number(sides), sides);
+        if (sides == static_cast<int>(old.initiativeDie))
+            initiative->setCurrentIndex(initiative->count() - 1);
+    }
+    QSpinBox* enemyXp = add("XP for enemies (% of 5e)", MakeNumberField(0, 1000, old.enemyXpPercent));
+
+    std::vector<QSpinBox*> hitDice;
+    for (int i = 0; i < static_cast<int>(CharacterClass::UNSET); i++)
+    {
+        const CharacterClass characterClass = static_cast<CharacterClass>(i);
+        const auto found = old.hitDie.find(characterClass);
+        hitDice.push_back(add("Hit die of the " + ToQt(ToString(characterClass)).toLower(),
+                              MakeNumberField(1, 100, found != old.hitDie.end() ? found->second : DefaultHitDie(characterClass))));
+    }
+
+    QScrollArea* scroll = new QScrollArea;
+    scroll->setWidget(page);
+    scroll->setWidgetResizable(true);
+    scroll->setMinimumSize(440, 440);
+    QFormLayout* form = new QFormLayout(new QWidget);
+    form->addRow(scroll);
+
+    return RunForm(parent, "Rules of the game", form, [&]()
+    {
+        CustomRules rules;
+        rules.name = ReadName(name);
+        rules.maxStat = maxStat->value();
+        rules.averageStat = average->value();
+        rules.pointsPerModifier = step->value();
+        rules.levelXp.clear();
+        for (const QString& part : levels->toPlainText().split(',', Qt::SkipEmptyParts))
+        {
+            bool isNumber = false;
+            rules.levelXp.push_back(part.trimmed().toInt(&isNumber));
+            if (!isNumber)
+                throw std::invalid_argument("The XP for the levels are numbers with a comma between them");
+        }
+        rules.proficiency = proficiency->value();
+        rules.proficiencyEvery = every->value();
+        rules.baseArmorClass = armor->value();
+        rules.meleeStat = PickedEnum<StatType>(melee);
+        rules.rangedStat = PickedEnum<StatType>(ranged);
+        rules.magicStat = PickedEnum<StatType>(magic);
+        rules.criticalFrom = critical->value();
+        rules.missUpTo = miss->value();
+        rules.initiativeDie = static_cast<DiceTypes>(initiative->currentData().toInt());
+        rules.enemyXpPercent = enemyXp->value();
+        for (std::size_t i = 0; i < hitDice.size(); i++)
+            rules.hitDie[static_cast<CharacterClass>(i)] = hitDice[i]->value();
+        campaign.SetRuleset(std::make_unique<CustomRuleset>(rules));
+    });
 }
 
 } // namespace cforge

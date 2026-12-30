@@ -92,6 +92,7 @@ qt_add_executable(dnd
     ROADMAP.md
     src/mechanics/ruleset/ruleset.h src/mechanics/ruleset/ruleset.cpp
     src/mechanics/ruleset/dnd5eruleset.h src/mechanics/ruleset/dnd5eruleset.cpp
+    src/mechanics/ruleset/customruleset.h src/mechanics/ruleset/customruleset.cpp
     src/mechanics/dice/diceroll.h src/mechanics/dice/diceroll.cpp
     src/character/characterfactory.h src/character/characterfactory.cpp
     src/effect/effect.h
