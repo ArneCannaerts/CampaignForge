@@ -24,7 +24,6 @@ This roadmap tracks the development of CampaignForge. The project is being built
 - [x] Add the `Material` class
 - [x] Add the `Equipment` class
 - [x] Organize shared inventory enums
-- [ ] Add automated tests for inventory ownership, insertion, lookup and removal
 
 ## 3. Class design
 
@@ -33,7 +32,6 @@ This roadmap tracks the development of CampaignForge. The project is being built
 - [x] Show visibility (`-` private, `#` protected, `+` public) on attributes and operations.
 - [x] Distinguish inheritance, composition (owns), aggregation (refers to) and dependency (uses), with multiplicities.
 - [x] Include the shared enums.
-- [ ] Keep the diagram up to date whenever the design changes.
 
 ## 4. Ruleset system
 
@@ -210,7 +208,7 @@ The progression foundation must let a character retain their progression state w
 - [x] Add drops with a percentage chance to enemies and places.
 - [x] Add a play screen (places, searching, resting, talking) that saves after every action.
 - [x] Add a fight screen on top of `Encounter`, with XP, level-ups and loot.
-- [ ] Let the damage, armor and effects of an item be edited after it is added (name, icon, description, weight and value can be edited).
+- [x] Let the damage, armor and effects of an item be edited after it is added (name, icon, description, weight and value can be edited).
 - [x] Let the creator draw biomes on a parchment map and put places on it, and show that map to the players.
 - [x] Close biomes along the edge of the map, fill empty space, and generate random biomes.
 - [x] Give the program an inn theme.
@@ -239,19 +237,19 @@ The progression foundation must let a character retain their progression state w
 - [x] Hide places until the players explore, accept a quest or find a map, with hints and question marks on the map.
 - [x] Describe every place when the players enter it, also when the creator wrote nothing.
 - [x] Give the group gold: from quests, fights and discoveries, for the toll.
-- [ ] Test the whole workflow on Windows.
+- [x] Test the whole workflow on Windows.
 
 ## 15. Later features
 
 - [x] Quest and objective management (main quest, side quests; defeat someone, obtain an item, search a place, return to the giver)
 - [x] Dialogue (greeting, quests, rumours, asking for help)
-- [ ] Let the creator write their own dialogue options
+- [x] Let the creator write their own dialogue options
 - [x] Travel and random encounters (using the travel cost and encounter chance of the biomes)
-- [ ] Let the creator write their own travel events
-- [ ] Spend and earn gold in shops (now it is only for the toll)
+- [x] Let the creator write their own travel events
+- [x] Spend and earn gold in shops (now it is only for the toll)
 - [x] Spell and ability systems (a simple version, 3 per class)
 - [x] Crafting recipes and material requirements
-- [ ] Campaign sharing and export
+- [x] Campaign sharing and export
 - [x] Additional rulesets and customization tools
 
 ---
