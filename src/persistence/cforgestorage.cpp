@@ -73,7 +73,13 @@ static json SaveRules(const CustomRules& rules)
                                  {"damageType", ToString(a.damageType)}, {"stat", ToString(a.stat)},
                                  {"saveStat", ToString(a.saveStat)}, {"condition", ToString(a.condition)}, {"hits", a.hits}});
     }
-    return {{"abilities", abilities}, {"maxStat", rules.maxStat}, {"averageStat", rules.averageStat}, {"pointsPerModifier", rules.pointsPerModifier},
+    json removed = json::array();
+    for (const auto& [characterClass, names] : rules.removedAbilities)
+    {
+        for (const std::string& name : names)
+            removed.push_back({{"class", ToString(characterClass)}, {"name", name}});
+    }
+    return {{"removedAbilities", removed}, {"abilities", abilities}, {"maxStat", rules.maxStat}, {"averageStat", rules.averageStat}, {"pointsPerModifier", rules.pointsPerModifier},
             {"levelXp", rules.levelXp}, {"proficiency", rules.proficiency}, {"proficiencyEvery", rules.proficiencyEvery},
             {"hitDie", hitDie}, {"baseArmorClass", rules.baseArmorClass}, {"meleeStat", ToString(rules.meleeStat)},
             {"rangedStat", ToString(rules.rangedStat)}, {"magicStat", ToString(rules.magicStat)},
@@ -1064,6 +1070,8 @@ static CustomRules LoadRules(const json& data, const std::string& name)
         a.hits = entry.value("hits", 1);
         rules.abilities[ParseEnum<CharacterClass>(entry.at("class"), "class")].push_back(a);
     }
+    for (const json& entry : data.value("removedAbilities", json::array()))
+        rules.removedAbilities[ParseEnum<CharacterClass>(entry.at("class"), "class")].insert(entry.at("name").get<std::string>());
     return rules;
 }
 

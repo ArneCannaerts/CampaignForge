@@ -378,6 +378,7 @@ private slots:
         Ability bolt = nova;
         bolt.name = "Fire Bolt";   // replaces the standard one
         rules.abilities[CharacterClass::WIZARD].push_back(bolt);
+        rules.removedAbilities[CharacterClass::FIGHTER] = {ClassAbilities(CharacterClass::FIGHTER, 1).front().name};
         Campaign campaign;
         campaign.SetName("Own things");
         campaign.SetRuleset(std::make_unique<CustomRuleset>(rules));
@@ -397,6 +398,8 @@ private slots:
         const std::vector<Ability> abilities = loaded->GetRuleset().Abilities(CharacterClass::WIZARD, 1);
         QCOMPARE(abilities.size(), ClassAbilities(CharacterClass::WIZARD, 1).size() + 1);
         QVERIFY(abilities.front().kind == AbilityKind::SAVE);   // Fire Bolt was replaced
+        QCOMPARE(loaded->GetRuleset().Abilities(CharacterClass::FIGHTER, 1).size(),
+                 ClassAbilities(CharacterClass::FIGHTER, 1).size() - 1);
         const Biome& ash = *loaded->GetMap().GetBiomes().front();
         QCOMPARE(ash.KindName(), std::string("Ashen waste"));
         QCOMPARE(ash.TravelCost(), 3.0f);

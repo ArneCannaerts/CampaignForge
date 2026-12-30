@@ -60,6 +60,11 @@ const CustomRules& CustomRuleset::GetRules() const
 std::vector<Ability> CustomRuleset::Abilities(CharacterClass characterClass, int level) const
 {
     std::vector<Ability> result = ClassAbilities(characterClass, level);
+    const auto removed = rules.removedAbilities.find(characterClass);
+    if (removed != rules.removedAbilities.end())
+        result.erase(std::remove_if(result.begin(), result.end(),
+                                    [&](const Ability& a) { return removed->second.count(a.name) > 0; }),
+                     result.end());
     const auto own = rules.abilities.find(characterClass);
     if (own == rules.abilities.end())
         return result;

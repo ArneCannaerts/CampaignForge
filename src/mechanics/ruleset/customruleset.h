@@ -2,6 +2,7 @@
 #define CUSTOMRULESET_H
 
 #include <map>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -34,6 +35,7 @@ struct CustomRules
     int enemyXpPercent = 100;   // of the XP that 5e gives for a challenge rating
     // Own abilities. One with the same name as a standard ability of that class replaces it.
     std::map<CharacterClass, std::vector<Ability>> abilities;
+    std::map<CharacterClass, std::set<std::string>> removedAbilities;   // standard ones that the class doesn't get
 };
 
 int DefaultHitDie(CharacterClass characterClass);

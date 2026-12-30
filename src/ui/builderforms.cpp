@@ -1521,8 +1521,25 @@ void EnemyDetailsForm(QWidget* parent, Campaign& campaign, Enemy& enemy)
     QComboBox* challenge = nullptr;
     std::vector<QSpinBox*> stats;
     std::vector<QCheckBox*> immunities;
+    QComboBox* weapon = nullptr;
+    std::vector<const Item*> weapons;
     if (campaign.IsCustom())
     {
+        weapon = new QComboBox;
+        QStringList held;
+        for (const ItemID id : enemy.GetLoadout().GetWeapons())
+            held.append(ToQt(enemy.GetInventory().GetItem(id)->GetName()));
+        weapon->addItem("Keep: " + (held.isEmpty() ? QString("bare hands") : held.join(" and ")));
+        weapon->addItem("Bare hands");
+        for (const std::unique_ptr<Item>& item : campaign.GetItems())
+        {
+            if (item->GetType() == ItemType::WEAPON)
+            {
+                weapons.push_back(item.get());
+                weapon->addItem(ToQt(item->GetName()));
+            }
+        }
+        fields->addRow("Weapon", weapon);
         health = MakeNumberField(1, 10000, enemy.GetMaxHealth());
         fields->addRow("Health", health);
         race = MakeChosenBox(CharacterRace::TIEFLING, enemy.GetRace());
@@ -1564,6 +1581,13 @@ void EnemyDetailsForm(QWidget* parent, Campaign& campaign, Enemy& enemy)
         enemy.SetRace(PickedEnum<CharacterRace>(race));
         enemy.SetCharacterClass(PickedEnum<CharacterClass>(characterClass));
         enemy.SetChallangeRating(challenge->currentData().toFloat());
+        if (weapon->currentIndex() > 0)   // 0 = keep
+        {
+            for (const ItemID id : enemy.GetLoadout().GetWeapons())
+                enemy.RemoveItem(id);
+            if (weapon->currentIndex() > 1)
+                enemy.Equip(enemy.AddCopy(*weapons[weapon->currentIndex() - 2]));
+        }
         for (std::size_t i = 0; i < stats.size(); i++)
             enemy.SetStat(static_cast<StatType>(i), stats[i]->value(), campaign.GetRuleset());
         for (std::size_t i = 0; i < immunities.size(); i++)
@@ -2079,7 +2103,28 @@ void ItemDetailsForm(QWidget* parent, Campaign& campaign, Item& item)
         RunForm(parent, title, Scrolling(fields), [&]()
         {
             CheckItemName(campaign, own.Name(), &item);
+            const std::string oldName = item.GetName();
             own.Apply(item);
+
+            // What characters carry are copies with their own ID, found by the old name
+            for (const std::unique_ptr<Character>& character : campaign.GetCharacters())
+            {
+                std::vector<ItemID> copies;
+                for (const auto& [id, copy] : character->GetInventory().GetItems())
+                {
+                    if (copy.get() != &item && copy->GetName() == oldName && copy->GetType() == item.GetType())
+                        copies.push_back(id);
+                }
+                for (const ItemID id : copies)
+                {
+                    const bool wasEquipped = character->GetLoadout().IsEquipped(id);
+                    std::unique_ptr<Item> copy = character->TakeItem(id);   // also takes it off
+                    own.Apply(*copy);
+                    character->AddItem(std::move(copy));
+                    if (wasEquipped)
+                        character->Equip(id);   // stays off if they can't use it any more
+                }
+            }
         }, "Save details");
         return;
     }
@@ -2609,15 +2654,38 @@ bool AbilitiesForm(QWidget* parent, Campaign& campaign)
             own.erase(own.begin() + list->currentRow());
     });
 
+    QListWidget* standard = new QListWidget;
+    std::vector<std::pair<CharacterClass, std::string>> standardRows;
+    for (int i = 0; i < static_cast<int>(CharacterClass::UNSET); i++)
+    {
+        const CharacterClass characterClass = static_cast<CharacterClass>(i);
+        const auto removed = rules.removedAbilities.find(characterClass);
+        for (const Ability& a : ClassAbilities(characterClass, 100))
+        {
+            QListWidgetItem* row = new QListWidgetItem(ToQt(ToString(characterClass)) + ": " + ToQt(a.name), standard);
+            const bool isGone = removed != rules.removedAbilities.end() && removed->second.count(a.name) > 0;
+            row->setCheckState(isGone ? Qt::Unchecked : Qt::Checked);
+            standardRows.push_back({characterClass, a.name});
+        }
+    }
+
     QFormLayout* form = new QFormLayout(new QWidget);
-    form->addRow(list);
+    form->setRowWrapPolicy(QFormLayout::WrapAllRows);
+    form->addRow("Your own", list);
     form->addRow(buttons);
+    form->addRow("Standard ones (untick to take away)", standard);
 
     return RunForm(parent, "Class abilities", form, [&]()
     {
         rules.abilities.clear();
         for (const auto& [characterClass, ability] : own)
             rules.abilities[characterClass].push_back(ability);
+        rules.removedAbilities.clear();
+        for (std::size_t i = 0; i < standardRows.size(); i++)
+        {
+            if (standard->item(static_cast<int>(i))->checkState() == Qt::Unchecked)
+                rules.removedAbilities[standardRows[i].first].insert(standardRows[i].second);
+        }
         campaign.SetRuleset(std::make_unique<CustomRuleset>(rules));
     });
 }
