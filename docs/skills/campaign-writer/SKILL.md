@@ -146,6 +146,8 @@ The three lists hold NPCs, enemies and (in templates) no player characters. Each
 
 **Crafting recipes** (`recipes`, may be left out) are `[{"result": id, "ingredients": [{"item": id, "amount": 2}]}]`, with item ids from `items`. Make sure the players can find or buy every material.
 
+**Stat rules**: `statMethod` is "Roll dice", "Divide points" or "Type in". `statPoints` (default 27) is what players divide, `pointsPerLevel` (default 0) is what they get with every level.
+
 **Travel events** (`travelEvents`, a list next to `characters`, may be left out) are things that can happen while the players travel off the main road, on top of the built-in ones:
 
 ```json

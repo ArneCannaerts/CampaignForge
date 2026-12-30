@@ -2,6 +2,7 @@
 
 #include <QComboBox>
 #include <QDialogButtonBox>
+#include <QFile>
 #include <QFormLayout>
 #include <QGridLayout>
 #include <QLineEdit>
@@ -19,14 +20,14 @@
 #include "combat/ability.h"
 #include "inventory/weapon.h"
 #include "mechanics/dice/dice.h"
+#include "persistence/cforgestorage.h"
 #include "ui/panel.h"
 #include "ui/portrait.h"
+#include "ui/storydialogs.h"
 #include "ui/uihelpers.h"
 
 namespace cforge
 {
-
-static constexpr int POINTS = 27;
 
 // 4d6, drop the lowest die
 static int RollStat()
@@ -68,6 +69,13 @@ static void FinishCharacter(PlayerCharacter& c, const Campaign& campaign)
 
     // 5e: you can carry 15 pounds for every point of strength
     c.SetMaxWeight(15.0f * c.GetStat(StatType::STRENGTH));
+    if (c.GetInventory().GetItems().empty())
+        GiveStartingItems(c, campaign);
+}
+
+void GiveStartingItems(PlayerCharacter& c, const Campaign& campaign)
+{
+    const Ruleset& rules = campaign.GetRuleset();
     std::vector<ItemID> items;
     ItemID best = 0;   // the weapon that fits this character best
     int bestBonus = -100;
@@ -152,6 +160,30 @@ std::unique_ptr<PlayerCharacter> GenerateCharacter(const Campaign& campaign)
             stat = RollStat();
         std::sort(stats.begin(), stats.end(), std::greater<int>());
     }
+    else if (campaign.GetStatMethod() == StatMethod::POINT_BUY)
+    {
+        // raise one step at a time, first towards the usual spread, then higher if points are left
+        const std::vector<int> goals = stats;
+        stats.assign(goals.size(), 8);
+        int left = campaign.GetStatPoints();
+        for (const bool beyond : {false, true})
+        {
+            for (bool raised = true; raised;)
+            {
+                raised = false;
+                for (std::size_t i = 0; i < stats.size(); i++)
+                {
+                    const int cost = PointCost(stats[i] + 1) - PointCost(stats[i]);
+                    if (stats[i] < (beyond ? 15 : goals[i]) && cost <= left)
+                    {
+                        stats[i]++;
+                        left -= cost;
+                        raised = true;
+                    }
+                }
+            }
+        }
+    }
     const std::vector<StatType> order = StatOrder(characterClass);
     for (std::size_t i = 0; i < stats.size(); i++)
         c->SetStat(order[i], stats[i], campaign.GetRuleset());
@@ -160,9 +192,145 @@ std::unique_ptr<PlayerCharacter> GenerateCharacter(const Campaign& campaign)
     return c;
 }
 
-std::unique_ptr<PlayerCharacter> CreateCharacterForm(QWidget* parent, const Campaign& campaign, std::string& player)
+// The six stats, chosen the way the creator of the campaign decided
+class StatsField : public QWidget
 {
-    const StatMethod method = campaign.GetStatMethod();
+public:
+    explicit StatsField(const Campaign& campaign)
+        : method(campaign.GetStatMethod()), points(campaign.GetStatPoints())
+    {
+        QGridLayout* grid = new QGridLayout(this);   // two next to each other, so the page fits on a small screen
+        grid->setContentsMargins(0, 0, 0, 0);
+        grid->setColumnStretch(1, 1);
+        grid->setColumnStretch(3, 1);
+        const int count = static_cast<int>(StatType::COUNT);
+        for (int i = 0; i < count; i++)
+        {
+            QSpinBox* box = new QSpinBox;
+            switch (method)
+            {
+            case StatMethod::ROLL:
+                box->setRange(3, 18);
+                box->setValue(RollStat());
+                box->setReadOnly(true);   // only the dice decide
+                box->setButtonSymbols(QAbstractSpinBox::NoButtons);
+                break;
+            case StatMethod::POINT_BUY:
+                box->setRange(8, 15);
+                break;
+            case StatMethod::MANUAL:
+                box->setRange(1, 20);
+                box->setValue(10);
+                break;
+            }
+            boxes.push_back(box);
+            QLabel* label = new QLabel(ToQt(ToString(static_cast<StatType>(i))));
+            label->setBuddy(box);
+            grid->addWidget(label, i / 2, i % 2 * 2);
+            grid->addWidget(box, i / 2, i % 2 * 2 + 1);
+        }
+
+        if (method == StatMethod::ROLL)
+        {
+            QPushButton* roll = new QPushButton("Roll again");
+            roll->setAutoDefault(false);   // so Enter in a text field doesn't roll
+            connect(roll, &QPushButton::clicked, this, [this]()
+            {
+                for (QSpinBox* box : boxes)
+                    box->setValue(RollStat());
+            });
+            grid->addWidget(roll, count / 2, 0, 1, 4);
+        }
+        else if (method == StatMethod::POINT_BUY)
+        {
+            QLabel* pointsLeft = new QLabel;
+            auto showPoints = [this, pointsLeft]()
+            {
+                pointsLeft->setText("Points left: " + QString::number(points - PointsUsed(boxes)) + " of " + QString::number(points));
+            };
+            for (QSpinBox* box : boxes)
+                connect(box, &QSpinBox::valueChanged, this, showPoints);
+            showPoints();
+            grid->addWidget(pointsLeft, count / 2, 0, 1, 4);
+        }
+    }
+
+    bool IsAllowed() const
+    {
+        return method != StatMethod::POINT_BUY || PointsUsed(boxes) <= points;
+    }
+
+    void Apply(PlayerCharacter& c, const Ruleset& rules) const
+    {
+        for (int i = 0; i < static_cast<int>(boxes.size()); i++)
+            c.SetStat(static_cast<StatType>(i), boxes[i]->value(), rules);
+    }
+
+private:
+    StatMethod method;
+    int points;
+    std::vector<QSpinBox*> boxes;
+};
+
+bool ChooseStats(QWidget* parent, PlayerCharacter& character, const Campaign& campaign)
+{
+    Panel dialog("Stats of " + ToQt(character.GetInfo().name), parent);
+    dialog.setMinimumWidth(520);
+    StatsField* stats = new StatsField(campaign);
+    QDialogButtonBox* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
+    QVBoxLayout* layout = new QVBoxLayout(&dialog);
+    layout->addWidget(stats);
+    layout->addWidget(buttons);
+    QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog, [&]()
+    {
+        if (stats->IsAllowed())
+            dialog.accept();
+        else
+            ShowError(&dialog, "You used more points than you have.");
+    });
+    if (dialog.exec() != QDialog::Accepted)
+        return false;
+
+    stats->Apply(character, campaign.GetRuleset());
+    character.SetHasStats(true);
+    FinishCharacter(character, campaign);   // health, how much can be carried and the items
+    return true;
+}
+
+void SpendStatPoints(QWidget* parent, PlayerCharacter& c, const Ruleset& rules)
+{
+    while (c.GetStatPoints() > 0)
+    {
+        std::vector<Option> options;
+        std::vector<StatType> offered;
+        for (int i = 0; i < static_cast<int>(StatType::COUNT); i++)
+        {
+            const StatType stat = static_cast<StatType>(i);
+            if (c.GetStat(stat) >= 20)
+                continue;   // as high as a person gets
+            offered.push_back(stat);
+            options.push_back({ToQt(ToString(stat)) + " " + QString::number(c.GetStat(stat)) + " to " + QString::number(c.GetStat(stat) + 1), QIcon()});
+        }
+        const int choice = AskChoice(parent, "Stat points", "You have " + QString::number(c.GetStatPoints()) + " to spend. Which stat goes up?", options);
+        if (choice < 0 || choice >= static_cast<int>(offered.size()))
+            return;
+
+        const int healthBefore = rules.MaxHealth(c);
+        c.ChangeStat(offered[choice], 1, rules);
+        c.SetStatPoints(c.GetStatPoints() - 1);
+        const int gained = rules.MaxHealth(c) - healthBefore;   // more constitution, more health
+        if (gained > 0)
+        {
+            c.SetMaxHealth(c.GetMaxHealth() + gained);
+            c.SetHealth(c.GetHealth() + gained);
+        }
+        c.SetMaxWeight(15.0f * c.GetStat(StatType::STRENGTH));
+    }
+}
+
+std::unique_ptr<PlayerCharacter> CreateCharacterForm(QWidget* parent, const Campaign& campaign, std::string* player)
+{
     const Ruleset& rules = campaign.GetRuleset();
 
     Panel dialog("Create character", parent);
@@ -180,68 +348,23 @@ std::unique_ptr<PlayerCharacter> CreateCharacterForm(QWidget* parent, const Camp
     QFormLayout* form = new QFormLayout;
     QLineEdit* playerName = new QLineEdit;
     playerName->setPlaceholderText("Your real name");
-    form->addRow("Who plays this?", playerName);
+    if (player != nullptr)
+        form->addRow("Who plays this?", playerName);
+    else
+        playerName->setParent(&dialog), playerName->hide();
     form->addRow("Name", name);
     form->addRow("Age", age);
     form->addRow("Race", race);
     form->addRow("Class", characterClass);
     form->addRow("Backstory", backstory);
 
-    // The six stats, in the order of the StatType enum
-    std::vector<QSpinBox*> stats;
-    QGridLayout* statGrid = new QGridLayout;   // two next to each other, so the page fits on a small screen
-    statGrid->setColumnStretch(1, 1);
-    statGrid->setColumnStretch(3, 1);
-    for (int i = 0; i < static_cast<int>(StatType::COUNT); i++)
+    // Outside a campaign there are no rules for stats yet
+    const bool outside = player == nullptr;
+    StatsField* stats = nullptr;
+    if (!outside)
     {
-        QSpinBox* box = new QSpinBox;
-        switch (method)
-        {
-        case StatMethod::ROLL:
-            box->setRange(3, 18);
-            box->setValue(RollStat());
-            box->setReadOnly(true);   // only the dice decide
-            box->setButtonSymbols(QAbstractSpinBox::NoButtons);
-            break;
-        case StatMethod::POINT_BUY:
-            box->setRange(8, 15);
-            break;
-        case StatMethod::MANUAL:
-            box->setRange(1, 20);
-            box->setValue(10);
-            break;
-        }
-        stats.push_back(box);
-        QLabel* label = new QLabel(ToQt(ToString(static_cast<StatType>(i))));
-        label->setBuddy(box);
-        statGrid->addWidget(label, i / 2, i % 2 * 2);
-        statGrid->addWidget(box, i / 2, i % 2 * 2 + 1);
-    }
-
-    form->addRow(statGrid);
-
-    if (method == StatMethod::ROLL)
-    {
-        QPushButton* roll = new QPushButton("Roll again");
-        roll->setAutoDefault(false);   // so Enter in a text field doesn't roll
-        QObject::connect(roll, &QPushButton::clicked, &dialog, [&stats]()
-        {
-            for (QSpinBox* box : stats)
-                box->setValue(RollStat());
-        });
-        form->addRow("", roll);
-    }
-    else if (method == StatMethod::POINT_BUY)
-    {
-        QLabel* pointsLeft = new QLabel;
-        auto showPoints = [&stats, pointsLeft]()
-        {
-            pointsLeft->setText(QString::number(POINTS - PointsUsed(stats)) + " of " + QString::number(POINTS));
-        };
-        for (QSpinBox* box : stats)
-            QObject::connect(box, &QSpinBox::valueChanged, &dialog, showPoints);
-        showPoints();
-        form->addRow("Points left", pointsLeft);
+        stats = new StatsField(campaign);
+        form->addRow(stats);
     }
 
     QDialogButtonBox* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
@@ -283,7 +406,7 @@ std::unique_ptr<PlayerCharacter> CreateCharacterForm(QWidget* parent, const Camp
     QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
     QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog, [&]()
     {
-        if (method == StatMethod::POINT_BUY && PointsUsed(stats) > POINTS)
+        if (stats != nullptr && !stats->IsAllowed())
         {
             ShowError(&dialog, "You used more points than you have.");
             return;
@@ -299,17 +422,59 @@ std::unique_ptr<PlayerCharacter> CreateCharacterForm(QWidget* parent, const Camp
         c->SetName(name->text().trimmed().toStdString());
         c->SetAge(age->value());
         c->SetBackstory(backstory->toPlainText().trimmed().toStdString());
-        for (int i = 0; i < static_cast<int>(stats.size()); i++)
-            c->SetStat(static_cast<StatType>(i), stats[i]->value(), rules);
+        if (stats != nullptr)
+            stats->Apply(*c, rules);
+        c->SetHasStats(!outside);
 
         FinishCharacter(*c, campaign);
-        player = playerName->text().trimmed().toStdString();
+        if (player != nullptr)
+            *player = playerName->text().trimmed().toStdString();
         result = std::move(c);
         dialog.accept();
     });
 
     dialog.exec();
     return result;
+}
+
+bool RenameCharacter(QWidget* parent, Character& character)
+{
+    Panel dialog("Rename character", parent);
+    dialog.setMinimumWidth(420);
+    QLineEdit* name = new QLineEdit(ToQt(character.GetInfo().name));
+    name->selectAll();
+    QDialogButtonBox* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
+    QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    QVBoxLayout* layout = new QVBoxLayout(&dialog);
+    layout->addWidget(name);
+    layout->addWidget(buttons);
+
+    if (dialog.exec() != QDialog::Accepted)
+        return false;
+    const std::string chosen = name->text().trimmed().toStdString();
+    if (chosen.empty() || chosen == character.GetInfo().name)
+        return false;
+    character.SetName(chosen);
+    return true;
+}
+
+QString CharactersFolder()
+{
+    return ProjectFolder() + "/saves/characters";
+}
+
+bool SaveToMyCharacters(QWidget* parent, const PlayerCharacter& character)
+{
+    const QString file = CharactersFolder() + "/" + FileNameFor(ToQt(character.GetInfo().name)) + ".cfchar";
+    if (QFile::exists(file) && !Confirm(parent, "There is already a saved character with this name. Replace it?"))
+        return false;
+    if (!CForgeStorage().SaveCharacter(character, ToPath(file)))
+    {
+        ShowError(parent, "The character could not be saved to " + file);
+        return false;
+    }
+    return true;
 }
 
 } // namespace cforge

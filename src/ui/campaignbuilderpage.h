@@ -84,6 +84,8 @@ private:
     QSpinBox* maxPlayersField = nullptr;
     QSpinBox* goldField = nullptr;
     QComboBox* statMethodField = nullptr;
+    QSpinBox* statPointsField = nullptr;
+    QSpinBox* levelPointsField = nullptr;
     QListWidget* startingItems = nullptr;
     std::vector<ListTab*> listTabs;
     MapView* biomeMap = nullptr;   // on the Biomes tab, to draw on

@@ -42,6 +42,7 @@ PlayersPage::PlayersPage(const QString& campaignsFolder, const QString& characte
     generateButton = new QPushButton("Generate characters");
     importButton = new QPushButton("Import character");
     QPushButton* saveButton = new QPushButton("Save character");
+    QPushButton* renameButton = new QPushButton("Rename");
     QPushButton* removeButton = new QPushButton("Remove player");
     QPushButton* backButton = new QPushButton("Back to menu");
     startButton = new QPushButton("Start campaign");
@@ -51,6 +52,7 @@ PlayersPage::PlayersPage(const QString& campaignsFolder, const QString& characte
     connect(importButton, &QPushButton::clicked, this, &PlayersPage::ImportCharacter);
     connect(saveButton, &QPushButton::clicked, this, &PlayersPage::SaveCharacter);
     connect(removeButton, &QPushButton::clicked, this, &PlayersPage::RemovePlayer);
+    connect(renameButton, &QPushButton::clicked, this, &PlayersPage::Rename);
     connect(backButton, &QPushButton::clicked, this, &PlayersPage::Back);
     connect(startButton, &QPushButton::clicked, this, &PlayersPage::Start);
 
@@ -59,6 +61,7 @@ PlayersPage::PlayersPage(const QString& campaignsFolder, const QString& characte
     playerButtons->addWidget(generateButton);
     playerButtons->addWidget(importButton);
     playerButtons->addStretch();
+    playerButtons->addWidget(renameButton);
     playerButtons->addWidget(saveButton);
     playerButtons->addWidget(removeButton);
 
@@ -118,7 +121,7 @@ void PlayersPage::ShowPlayers()
 void PlayersPage::CreateCharacter()
 {
     std::string player;
-    std::unique_ptr<PlayerCharacter> c = CreateCharacterForm(this, *campaign, player);
+    std::unique_ptr<PlayerCharacter> c = CreateCharacterForm(this, *campaign, &player);
     if (!c)
         return;   // cancelled
 
@@ -198,7 +201,15 @@ void PlayersPage::ImportCharacter()
     try
     {
         const QString file = charactersFolder + "/" + files[choice];
-        characters.push_back({CForgeStorage().LoadCharacter(ToPath(file), campaign->GetRuleset()), ""});
+        auto c = CForgeStorage().LoadCharacter(ToPath(file), campaign->GetRuleset());
+        if (!c->HasStats())   // made outside a campaign
+        {
+            if (!ChooseStats(this, *c, *campaign))
+                return;
+        }
+        else if (c->GetInventory().GetItems().empty())
+            GiveStartingItems(*c, *campaign);
+        characters.push_back({std::move(c), ""});
     }
     catch (const std::runtime_error& error)
     {
@@ -216,16 +227,20 @@ void PlayersPage::SaveCharacter()
         ShowError(this, "Select a player first.");
         return;
     }
-
-    const PlayerCharacter& c = *characters[row].character;
-    const QString file = charactersFolder + "/" + FileNameFor(ToQt(c.GetInfo().name)) + CHARACTER_EXTENSION;
-    if (QFile::exists(file) && !Confirm(this, "There is already a saved character with this name. Replace it?"))
-        return;
-
-    if (CForgeStorage().SaveCharacter(c, ToPath(file)))
+    if (SaveToMyCharacters(this, *characters[row].character))
         ShowMessage(this, "Saved", "The character was saved.");
-    else
-        ShowError(this, "The character could not be saved to " + file);
+}
+
+void PlayersPage::Rename()
+{
+    const int row = list->currentRow();
+    if (row < 0)
+    {
+        ShowError(this, "Select a player first.");
+        return;
+    }
+    if (RenameCharacter(this, *characters[row].character))
+        ShowPlayers();
 }
 
 void PlayersPage::RemovePlayer()

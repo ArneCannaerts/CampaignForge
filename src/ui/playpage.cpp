@@ -2072,6 +2072,12 @@ void PlayPage::CelebrateLevels(const std::vector<int>& before)
             if (a.level > before[i])
                 text += "\n\nNew ability: " + ToQt(a.name) + ". " + ToQt(a.description);
         }
+        const int points = (all[i]->GetLevel() - before[i]) * campaign->GetPointsPerLevel();
+        if (points > 0)
+        {
+            all[i]->SetStatPoints(all[i]->GetStatPoints() + points);
+            text += "\n\nStat points to spend: " + QString::number(all[i]->GetStatPoints()) + ". Click the character to use them.";
+        }
         Log(name + " is now level " + level + "!");
         ShowMessage(this, "Level " + level + "!", text, PortraitFor(*all[i], 140));
     }

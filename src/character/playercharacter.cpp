@@ -68,4 +68,24 @@ bool PlayerCharacter::EarnsXp() const
     return true;
 }
 
+bool PlayerCharacter::HasStats() const
+{
+    return hasStats;
+}
+
+void PlayerCharacter::SetHasStats(bool chosen)
+{
+    hasStats = chosen;
+}
+
+int PlayerCharacter::GetStatPoints() const
+{
+    return statPoints;
+}
+
+void PlayerCharacter::SetStatPoints(int points)
+{
+    statPoints = points;
+}
+
 } // namespace cforge

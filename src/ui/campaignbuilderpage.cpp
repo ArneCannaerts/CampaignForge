@@ -132,6 +132,10 @@ QWidget* CampaignBuilderPage::BuildPlayersTab()
     goldField = new QSpinBox;
     goldField->setRange(0, 100000);
     statMethodField = MakeEnumBox(StatMethod::MANUAL);
+    statPointsField = new QSpinBox;
+    statPointsField->setRange(0, 54);   // 54 makes every stat 15, the most you can buy
+    levelPointsField = new QSpinBox;
+    levelPointsField->setRange(0, 10);
     startingItems = new QListWidget;
 
     connect(minPlayersField, &QSpinBox::valueChanged, this, [this]() { changed = true; });
@@ -141,7 +145,13 @@ QWidget* CampaignBuilderPage::BuildPlayersTab()
         campaign->AddGold(gold - campaign->GetGold());
         changed = true;
     });
-    connect(statMethodField, &QComboBox::currentIndexChanged, this, [this]() { changed = true; });
+    connect(statMethodField, &QComboBox::currentIndexChanged, this, [this]()
+    {
+        changed = true;
+        statPointsField->setEnabled(PickedEnum<StatMethod>(statMethodField) == StatMethod::POINT_BUY);
+    });
+    connect(statPointsField, &QSpinBox::valueChanged, this, [this]() { changed = true; });
+    connect(levelPointsField, &QSpinBox::valueChanged, this, [this]() { changed = true; });
 
     // Ticking an item goes straight to the campaign, so it knows the item is in use
     connect(startingItems, &QListWidget::itemChanged, this, [this](QListWidgetItem* row)
@@ -160,6 +170,8 @@ QWidget* CampaignBuilderPage::BuildPlayersTab()
     form->addRow("Maximum players", maxPlayersField);
     form->addRow("Gold of the group", goldField);
     form->addRow("How players get their stats", statMethodField);
+    form->addRow("Points to divide at the start", statPointsField);
+    form->addRow("Stat points per new level", levelPointsField);
     form->addRow("New characters start with", startingItems);
     return tab;
 }
@@ -675,6 +687,9 @@ void CampaignBuilderPage::ShowCampaign()
     goldField->setValue(campaign->GetGold());
     maxPlayersField->setValue(campaign->GetMaxPlayers());
     statMethodField->setCurrentIndex(static_cast<int>(campaign->GetStatMethod()));
+    statPointsField->setValue(campaign->GetStatPoints());
+    levelPointsField->setValue(campaign->GetPointsPerLevel());
+    statPointsField->setEnabled(campaign->GetStatMethod() == StatMethod::POINT_BUY);
     biomeMap->SetMap(&campaign->GetMap());
     placeMap->SetMap(&campaign->GetMap());
     roadMap->SetMap(&campaign->GetMap());
@@ -751,6 +766,8 @@ void CampaignBuilderPage::Save()
         campaign->SetPrologueVideo(video.toStdString());
         campaign->SetPlayerLimits(minPlayersField->value(), maxPlayersField->value());
         campaign->SetStatMethod(PickedEnum<StatMethod>(statMethodField));
+        campaign->SetStatPoints(statPointsField->value());
+        campaign->SetPointsPerLevel(levelPointsField->value());
     }
     catch (const std::logic_error& error)   // the campaign refused a value
     {

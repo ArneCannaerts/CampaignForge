@@ -8,6 +8,7 @@
 
 class QLabel;
 class QListWidget;
+class QPushButton;
 
 namespace cforge
 {
@@ -42,6 +43,7 @@ private:
 
     std::vector<ItemID> shownItems;   // the item of every row in the list
     QLabel* portrait = nullptr;
+    QPushButton* spendButton = nullptr;
     QLabel* info = nullptr;
     QLabel* abilities = nullptr;
     QListWidget* items = nullptr;

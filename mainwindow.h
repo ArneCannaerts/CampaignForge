@@ -17,6 +17,7 @@ namespace cforge
 
 class CampaignBuilderPage;
 class CampaignListPage;
+class CharactersPage;
 class PlayersPage;
 class PlayPage;
 
@@ -58,6 +59,7 @@ private:
     PlayPage* playPage = nullptr;               // playing a campaign
     QWidget* choicePage = nullptr;
     CampaignBuilderPage* builderPage = nullptr;
+    CharactersPage* charactersPage = nullptr;   // the characters in saves/characters
 };
 
 } // namespace cforge

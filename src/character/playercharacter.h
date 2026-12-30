@@ -22,6 +22,14 @@ public:
     bool HasInspiration() const;
     void SetInspiration(bool i);
 
+    // false for a character that was made outside a campaign: the first campaign it joins decides how
+    bool HasStats() const;
+    void SetHasStats(bool chosen);
+
+    // Stat points from new levels that the player hasn't spent yet
+    int GetStatPoints() const;
+    void SetStatPoints(int points);
+
     bool IsLocked() const;
     void Lock();
 
@@ -36,6 +44,8 @@ private:
     std::string backstory = "";
     bool inspiration = false;
     bool locked = false;
+    bool hasStats = true;
+    int statPoints = 0;
 };
 
 } // namespace cforge

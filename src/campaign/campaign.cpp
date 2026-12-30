@@ -417,6 +417,30 @@ void Campaign::SetStatMethod(StatMethod method)
     statMethod = method;
 }
 
+int Campaign::GetStatPoints() const
+{
+    return statPoints;
+}
+
+void Campaign::SetStatPoints(int points)
+{
+    if (points < 0)
+        throw std::invalid_argument("Stat points can't be negative");
+    statPoints = points;
+}
+
+int Campaign::GetPointsPerLevel() const
+{
+    return pointsPerLevel;
+}
+
+void Campaign::SetPointsPerLevel(int points)
+{
+    if (points < 0)
+        throw std::invalid_argument("Points per level can't be negative");
+    pointsPerLevel = points;
+}
+
 void Campaign::AddStartingItem(ItemID id)
 {
     if (GetItem(id) == nullptr)

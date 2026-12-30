@@ -150,6 +150,10 @@ public:
     //rules for new characters
     StatMethod GetStatMethod() const;
     void SetStatMethod(StatMethod method);
+    int GetStatPoints() const;           // what new characters divide with "Divide points"
+    void SetStatPoints(int points);      // 0 or more
+    int GetPointsPerLevel() const;       // stat points a character gets with every new level
+    void SetPointsPerLevel(int points);  // 0 or more
     void AddStartingItem(ItemID id);      // must be an item of this campaign
     void RemoveStartingItem(ItemID id);
     const std::vector<ItemID>& GetStartingItems() const;
@@ -166,6 +170,8 @@ private:
     int minPlayers = 2;   // it is a game for a group
     int maxPlayers = 4;
     StatMethod statMethod = StatMethod::ROLL;
+    int statPoints = 27;
+    int pointsPerLevel = 0;
     std::vector<ItemID> startingItems;   // every new character gets a copy of these
     std::string name;
     std::string description;

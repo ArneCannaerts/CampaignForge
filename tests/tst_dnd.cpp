@@ -265,6 +265,33 @@ private slots:
         QCOMPARE(loaded->GetRecipes().front().ingredients.front().amount, 3);
     }
 
+    void statRulesAreSaved()
+    {
+        Campaign campaign;
+        campaign.SetName("Stats");
+        campaign.SetRuleset(std::make_unique<DnD5eRuleset>());
+        campaign.SetStatPoints(35);
+        campaign.SetPointsPerLevel(2);
+        PlayerCharacter& c = campaign.CreatePlayerCharacter(CharacterRace::HUMAN, CharacterClass::FIGHTER);
+        c.SetName("Bram");
+        c.SetHasStats(false);
+        c.SetStatPoints(4);
+
+        const QTemporaryDir folder;
+        const CForgeStorage storage;
+        const std::filesystem::path file = folder.filePath("stats.cforge").toStdWString();
+        QVERIFY(storage.Save(campaign, file));
+        const std::unique_ptr<Campaign> loaded = storage.Load(file);
+        QCOMPARE(loaded->GetStatPoints(), 35);
+        QCOMPARE(loaded->GetPointsPerLevel(), 2);
+
+        const std::filesystem::path single = folder.filePath("bram.cfchar").toStdWString();
+        QVERIFY(storage.SaveCharacter(c, single));
+        const auto again = storage.LoadCharacter(single, campaign.GetRuleset());
+        QVERIFY(!again->HasStats());
+        QCOMPARE(again->GetStatPoints(), 4);
+    }
+
     void savedCampaignLoadsAgain()
     {
         Campaign campaign;

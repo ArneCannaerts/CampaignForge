@@ -62,6 +62,8 @@ json SaveCampaignData(const Campaign& campaign)
     data["minPlayers"] = campaign.GetMinPlayers();
     data["maxPlayers"] = campaign.GetMaxPlayers();
     data["statMethod"] = ToString(campaign.GetStatMethod());
+    data["statPoints"] = campaign.GetStatPoints();
+    data["pointsPerLevel"] = campaign.GetPointsPerLevel();
     if (campaign.HasPartyPosition())
         data["party"] = {{"x", campaign.GetPartyPosition().x}, {"y", campaign.GetPartyPosition().y}};
     data["hours"] = campaign.GetHours();
@@ -390,6 +392,8 @@ static json SavePlayerCharacter(const PlayerCharacter& player)
     data["inspiration"] = player.HasInspiration();
     data["usedAbilities"] = player.GetAllUses();
     data["locked"] = player.IsLocked();
+    data["hasStats"] = player.HasStats();
+    data["statPoints"] = player.GetStatPoints();
     return data;
 }
 
@@ -1011,6 +1015,8 @@ static std::unique_ptr<PlayerCharacter> LoadPlayerCharacter(const json& data, co
     LoadCharacterBase(*player, data, rules);
     player->SetBackstory(data.at("backstory").get<std::string>());
     player->SetInspiration(data.at("inspiration").get<bool>());
+    player->SetHasStats(data.value("hasStats", true));
+    player->SetStatPoints(data.value("statPoints", 0));
     const json usedAbilities = data.value("usedAbilities", json::object());   // has to outlive the loop
     for (const auto& [ability, uses] : usedAbilities.items())
         player->SetUses(ability, uses.get<int>());
@@ -1478,6 +1484,8 @@ std::unique_ptr<Campaign> CForgeStorage::Load(const std::filesystem::path& path)
 
         // value() uses the second value if the key is missing, so older files still open
         campaign->SetPlayerLimits(root.value("minPlayers", 1), root.value("maxPlayers", 4));
+        campaign->SetStatPoints(root.value("statPoints", 27));
+        campaign->SetPointsPerLevel(root.value("pointsPerLevel", 0));
         if (root.contains("statMethod"))
             campaign->SetStatMethod(ParseEnum<StatMethod>(root.at("statMethod"), "stat method"));
 

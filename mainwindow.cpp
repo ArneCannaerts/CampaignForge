@@ -13,6 +13,7 @@
 
 #include "ui/campaignbuilderpage.h"
 #include "ui/campaignlistpage.h"
+#include "ui/characterspage.h"
 #include "ui/playerspage.h"
 #include "ui/playpage.h"
 #include "ui/uihelpers.h"
@@ -67,6 +68,7 @@ MainWindow::MainWindow(QWidget *parent)
     const QString templates = SavesFolder() + "/templates";
 
     menuPage = BuildMenuPage();
+    charactersPage = new CharactersPage;
     continuePage = new CampaignListPage("Continue campaign", campaigns, "Continue");
     startPage = new CampaignListPage("Start new campaign", templates, "Play");
     editPage = new CampaignListPage("Edit campaign", templates, "Edit");
@@ -85,6 +87,7 @@ MainWindow::MainWindow(QWidget *parent)
     pages->addWidget(playPage);
     pages->addWidget(choicePage);
     pages->addWidget(builderPage);
+    pages->addWidget(charactersPage);
     setCentralWidget(pages);
 
     // The pages only tell what was clicked, the window decides which page comes next
@@ -94,6 +97,7 @@ MainWindow::MainWindow(QWidget *parent)
     connect(playersPage, &PlayersPage::BackClicked, this, &MainWindow::ShowMenu);
     connect(playPage, &PlayPage::BackClicked, this, &MainWindow::ShowMenu);
     connect(builderPage, &CampaignBuilderPage::BackClicked, this, &MainWindow::ShowMenu);
+    connect(charactersPage, &CharactersPage::BackClicked, this, &MainWindow::ShowMenu);
 
     // Vereiste 52: useful usage of signals/slots
     // De pagina's sturen enkel een signaal met wat gekozen is. MainWindow verbindt die signalen met
@@ -141,15 +145,21 @@ QWidget* MainWindow::BuildMenuPage()
     QPushButton* startButton = new QPushButton("Start new campaign");
     QPushButton* editButton = new QPushButton("Edit campaign");
     QPushButton* createButton = new QPushButton("Create campaign");
+    QPushButton* charactersButton = new QPushButton("My characters");
     QPushButton* quitButton = new QPushButton("Quit");
 
     connect(continueButton, &QPushButton::clicked, this, [this]() { ShowList(continuePage); });
     connect(startButton, &QPushButton::clicked, this, [this]() { ShowList(startPage); });
     connect(editButton, &QPushButton::clicked, this, [this]() { ShowList(editPage); });
     connect(createButton, &QPushButton::clicked, this, [this]() { pages->setCurrentWidget(choicePage); });
+    connect(charactersButton, &QPushButton::clicked, this, [this]()
+    {
+        charactersPage->Refresh();
+        pages->setCurrentWidget(charactersPage);
+    });
     connect(quitButton, &QPushButton::clicked, this, &QWidget::close);
 
-    return BuildButtonPage("CampaignForge", {continueButton, startButton, editButton, createButton, quitButton});
+    return BuildButtonPage("CampaignForge", {continueButton, startButton, editButton, createButton, charactersButton, quitButton});
 }
 
 QWidget* MainWindow::BuildChoicePage()

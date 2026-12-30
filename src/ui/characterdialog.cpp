@@ -1,3 +1,4 @@
+#include "ui/characterform.h"
 #include "ui/characterdialog.h"
 
 #include <QHBoxLayout>
@@ -53,6 +54,27 @@ CharacterDialog::CharacterDialog(PlayerCharacter& character, const std::vector<P
     QPushButton* pictureButton = new QPushButton("Own picture");
     pictureButton->setAutoDefault(false);
     connect(pictureButton, &QPushButton::clicked, this, &CharacterDialog::ChoosePicture);
+    QPushButton* renameButton = new QPushButton("Rename");
+    renameButton->setAutoDefault(false);
+    connect(renameButton, &QPushButton::clicked, this, [this]()
+    {
+        if (RenameCharacter(this, this->character))
+            Refresh();
+    });
+    spendButton = new QPushButton;
+    spendButton->setAutoDefault(false);
+    connect(spendButton, &QPushButton::clicked, this, [this]()
+    {
+        SpendStatPoints(this, this->character, this->rules);
+        Refresh();
+    });
+    QPushButton* keepButton = new QPushButton("Save to my characters");
+    keepButton->setAutoDefault(false);
+    connect(keepButton, &QPushButton::clicked, this, [this]()
+    {
+        if (SaveToMyCharacters(this, this->character))
+            ShowMessage(this, "Saved", "The character can now be used in other campaigns.");
+    });
     giveButton->setEnabled(!others.empty());
 
     connect(items, &QListWidget::currentRowChanged, this, [this]()
@@ -90,6 +112,9 @@ CharacterDialog::CharacterDialog(PlayerCharacter& character, const std::vector<P
     QVBoxLayout* picture = new QVBoxLayout;
     picture->addWidget(portrait);
     picture->addWidget(pictureButton);
+    picture->addWidget(renameButton);
+    picture->addWidget(keepButton);
+    picture->addWidget(spendButton);
     QHBoxLayout* top = new QHBoxLayout;
     top->addLayout(picture);
     top->addWidget(info, 1);
@@ -104,6 +129,8 @@ CharacterDialog::CharacterDialog(PlayerCharacter& character, const std::vector<P
 void CharacterDialog::Refresh()
 {
     portrait->setPixmap(PortraitFor(character, 180));
+    spendButton->setVisible(character.GetStatPoints() > 0);
+    spendButton->setText("Spend stat points (" + QString::number(character.GetStatPoints()) + ")");
     // The names below come from the rules, so there is nothing to escape
     auto fact = [](const QString& name, const QString& value)
     {

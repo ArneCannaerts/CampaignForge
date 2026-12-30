@@ -115,6 +115,7 @@ qt_add_executable(dnd
     src/ui/characterdialog.h src/ui/characterdialog.cpp
     src/ui/fightdialog.h src/ui/fightdialog.cpp
     src/ui/characterform.h src/ui/characterform.cpp
+    src/ui/characterspage.h src/ui/characterspage.cpp
     src/ui/uihelpers.h
     src/ui/mapview.h src/ui/mapview.cpp
     src/ui/theme.h src/ui/theme.cpp

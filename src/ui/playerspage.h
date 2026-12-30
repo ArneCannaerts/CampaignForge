@@ -39,6 +39,7 @@ private:
     void GenerateCharacters();   // asks the names of the players and makes a character for each
     void ImportCharacter();
     void SaveCharacter();
+    void Rename();
     void RemovePlayer();
     void Start();
     void Back();
