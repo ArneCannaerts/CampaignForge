@@ -7,7 +7,7 @@
 
 [Setup]
 AppName=CampaignForge
-AppVersion=1.0.0
+AppVersion=1.1.0
 DefaultDirName={autopf}\CampaignForge
 DefaultGroupName=CampaignForge
 ; Install for the current user only: the program saves next to its .exe
@@ -25,7 +25,8 @@ Name: desktopicon; Description: "Create a desktop shortcut"
 Source: "..\build\dist\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
 Source: "..\saves\templates\*.cforge"; DestDir: "{app}\bin\saves\templates"
 Source: "..\assets\maps\*"; DestDir: "{app}\bin\assets\maps"; Flags: ignoreversion
-Source: "..\saves\characters\*.cfchar"; DestDir: "{app}\bin\saves\characters"; Excludes: "test_*"
+; An update keeps the heroes that the players changed
+Source: "..\saves\characters\*.cfchar"; DestDir: "{app}\bin\saves\characters"; Excludes: "test_*"; Flags: onlyifdoesntexist
 
 [Icons]
 Name: "{group}\CampaignForge"; Filename: "{app}\bin\dnd.exe"

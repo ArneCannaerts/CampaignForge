@@ -247,7 +247,6 @@ package "Enums" <<Rectangle>> {
   }
   enum InteriorKind <<enum class>> {
     INN
-    SHOP
     TEMPLE
     HOUSE
     HALL
@@ -260,6 +259,7 @@ package "Enums" <<Rectangle>> {
     DUNGEON
     INTERIOR
     ENEMIES
+    SHOP
   }
   enum HiddenUntil <<enum class>> {
     VISIBLE
@@ -336,6 +336,10 @@ class Campaign {
   + GetItem(id : ItemID) : const Item* <<const>>
   + NextItemID() : ItemID <<const>>
   + RemoveItem(id : ItemID) : void
+  + GetTravelEvents() : const std::vector<TravelEvent>& <<const>>
+  + SetTravelEvents(events : const std::vector<TravelEvent>&) : void
+  + GetRecipes() : const std::vector<Recipe>& <<const>>
+  + SetRecipes(list : const std::vector<Recipe>&) : void
   + CreatePlayerCharacter(race : CharacterRace, characterClass : CharacterClass) : PlayerCharacter&
   + CreateNPC(race : CharacterRace, characterClass : CharacterClass) : NPC&
   + CreateEnemy(race : CharacterRace, characterClass : CharacterClass) : Enemy&
@@ -357,6 +361,10 @@ class Campaign {
   + SetPlayerLimits(min : int, max : int) : void
   + GetStatMethod() : StatMethod <<const>>
   + SetStatMethod(method : StatMethod) : void
+  + GetStatPoints() : int <<const>>
+  + SetStatPoints(points : int) : void
+  + GetPointsPerLevel() : int <<const>>
+  + SetPointsPerLevel(points : int) : void
   + AddStartingItem(id : ItemID) : void
   + RemoveStartingItem(id : ItemID) : void
   + GetStartingItems() : const std::vector<ItemID>& <<const>>
@@ -370,6 +378,10 @@ class Campaign {
   - minPlayers : int = 2
   - maxPlayers : int = 4
   - statMethod : StatMethod = StatMethod::ROLL
+  - statPoints : int = 27
+  - pointsPerLevel : int = 0
+  - travelEvents : std::vector<TravelEvent>
+  - recipes : std::vector<Recipe>
   - startingItems : std::vector<ItemID>
   - name : std::string
   - description : std::string
@@ -466,6 +478,8 @@ Campaign o-- Quest
 Campaign *-- "0..*" Character
 Campaign *-- "0..*" Item
 Campaign *-- "0..*" EnemyGroup
+Campaign *-- "0..*" Recipe
+Campaign *-- "0..*" TravelEvent
 Player o-- PlayerCharacter
 Player *-- Coordinate
 Player o-- POI
@@ -475,6 +489,21 @@ Quest o-- POI
 CampaignStorage <|-- CForgeStorage
 CampaignStorage ..> Campaign : saves / creates
 Campaign ..> CharacterFactory : creates characters with
+class Ingredient <<struct>> {
+  + item : ItemID
+  + amount : int
+}
+class Recipe <<struct>> {
+  + result : ItemID
+  + ingredients : std::vector<Ingredient>
+}
+Recipe *-- "1..*" Ingredient
+class "transfer.h" as fn_transfer <<functions>> {
+  + ExportFile(from : const QString&, to : const QString&, assets : const QString&) : void
+  + ReadExport(from : const QString&, tempFolder : const QString&) : QString
+  + ImportFile(from : const QString&, folder : const QString&, assets : const QString&, isCampaign : bool) : QString
+}
+
 
 ' =====================================================================
 ' Content
@@ -499,6 +528,7 @@ class TravelEvent <<struct>> {
   + success : TravelResult
   + failureText : std::string
   + failure : TravelResult
+  + land : std::optional<BiomeKind>
 }
 class "ambience.h" as fn_ambience <<functions>> {
   + LookOf(place : const POI*, biome : const Biome*) : std::string
@@ -513,9 +543,14 @@ class "defaultoptions.h" as fn_defaultoptions <<functions>> {
   + DefaultNpcRoles() : const std::vector<std::string>&
 }
 class "travelevents.h" as fn_travelevents <<functions>> {
-  + PickTravelEvent(biome : const Biome*) : TravelEvent
+  + PickTravelEvent(biome : const Biome*, own : const std::vector<TravelEvent>& = {}) : TravelEvent
   + MakeWanderers(biome : const Biome*, players : int, level : int, rules : const Ruleset&) : std::vector<std::unique_ptr<Enemy>>
 }
+class "shops.h" as fn_shops <<functions>> {
+  + BuyPrice(item : const Item&) : int
+  + SellPrice(item : const Item&) : int
+}
+
 
 ' =====================================================================
 ' Mechanics: dice + ruleset
@@ -566,6 +601,8 @@ abstract class Ruleset {
   + GetName() : std::string <<const>> {abstract}
   + StatModifier(score : int) : int <<const>> {abstract}
   + IsValidStat(score : int) : bool <<const>> {abstract}
+  + Abilities(characterClass : CharacterClass, level : int) : std::vector<Ability> <<const>> <<virtual>>
+  + StatCap() : int <<const>> <<virtual>>
   + MaxLevel() : int <<const>> {abstract}
   + XpForLevel(level : int) : int <<const>> {abstract}
   + ProficiencyBonus(level : int) : int <<const>> {abstract}
@@ -579,8 +616,54 @@ abstract class Ruleset {
   + AttackHits(naturalRoll : int, attackBonus : int, targetArmorClass : int) : bool <<const>> <<virtual>>
   + RollInitiative(c : const Character&) : int <<const>> <<virtual>>
 }
-class CustomRuleset <<planned>> {
+class CustomRules <<struct>> {
+  + name : std::string = "Custom rules"
+  + maxStat : int = 20
+  + averageStat : int = 10
+  + pointsPerModifier : int = 2
+  + levelXp : std::vector<int>
+  + proficiency : int = 2
+  + proficiencyEvery : int = 4
+  + hitDie : std::map<CharacterClass, int>
+  + baseArmorClass : int = 10
+  + meleeStat : StatType = StatType::STRENGTH
+  + rangedStat : StatType = StatType::DEXTERITY
+  + magicStat : StatType = StatType::INTELLIGENCE
+  + criticalFrom : int = 20
+  + missUpTo : int = 1
+  + initiativeDie : DiceTypes = DiceTypes::D20
+  + enemyXpPercent : int = 100
+  + abilities : std::map<CharacterClass, std::vector<Ability>>
+  + removedAbilities : std::map<CharacterClass, std::set<std::string>>
 }
+class CustomRuleset <<final>> {
+  + CustomRuleset(rules : const CustomRules&)
+  + GetRules() : const CustomRules& <<const>>
+  + GetName() : std::string <<const>> <<override>>
+  + StatModifier(score : int) : int <<const>> <<override>>
+  + IsValidStat(score : int) : bool <<const>> <<override>>
+  + StatCap() : int <<const>> <<override>>
+  + Abilities(characterClass : CharacterClass, level : int) : std::vector<Ability> <<const>> <<override>>
+  + MaxLevel() : int <<const>> <<override>>
+  + XpForLevel(level : int) : int <<const>> <<override>>
+  + ProficiencyBonus(level : int) : int <<const>> <<override>>
+  + XpForChallenge(cr : float) : int <<const>> <<override>>
+  + MaxHealth(c : const Character&) : int <<const>> <<override>>
+  + LevelUpHealth(c : const Character&) : int <<const>> <<override>>
+  + ArmorClass(c : const Character&) : int <<const>> <<override>>
+  + AttackBonus(attacker : const Character&, weapon : const Weapon&) : int <<const>> <<override>>
+  + SavingThrow(c : const Character&, stat : StatType, dc : int) : bool <<const>> <<override>>
+  + IsCriticalHit(naturalRoll : int) : bool <<const>> <<override>>
+  + AttackHits(naturalRoll : int, attackBonus : int, targetArmorClass : int) : bool <<const>> <<override>>
+  + RollInitiative(c : const Character&) : int <<const>> <<override>>
+  - HitDie(characterClass : CharacterClass) : int <<const>>
+  - rules : CustomRules
+}
+class "customruleset.h" as fn_customruleset <<functions>> {
+  + DefaultHitDie(characterClass : CharacterClass) : int
+}
+CustomRuleset *-- CustomRules
+CustomRules *-- "0..*" Ability
 class "check.h" as fn_check <<functions>> {
   + StatFor(skill : Skill) : StatType
   + IsTrained(characterClass : CharacterClass, skill : Skill) : bool
@@ -731,6 +814,9 @@ class Topic <<struct>> {
   + question : std::string
   + answer : std::string
   + place : POI* = nullptr
+  + skill : std::optional<Skill>
+  + needed : int = 12
+  + failure : std::string
 }
 class NPC {
   + NPC(parent : QObject * = nullptr)
@@ -767,6 +853,10 @@ class PlayerCharacter {
   + SetBackstory(b : const std::string&) : void
   + HasInspiration() : bool <<const>>
   + SetInspiration(i : bool) : void
+  + HasStats() : bool <<const>>
+  + SetHasStats(chosen : bool) : void
+  + GetStatPoints() : int <<const>>
+  + SetStatPoints(points : int) : void
   + IsLocked() : bool <<const>>
   + Lock() : void
   + GetSummary() : std::string <<const>> <<override>>
@@ -776,6 +866,8 @@ class PlayerCharacter {
   - backstory : std::string = ""
   - inspiration : bool = false
   - locked : bool = false
+  - hasStats : bool = true
+  - statPoints : int = 0
 }
 QObject <|-- Character
 Character *-- CharacterStat
@@ -874,6 +966,7 @@ class Consumable {
   + GetUses() : int <<const>>
   + SetUses(uses : int) : void
   + AddEffect(effect : std::unique_ptr<Effect>) : void
+  + ClearEffects() : void
   + GetEffects() : const std::vector<std::unique_ptr<Effect>>& <<const>>
   + Use(target : Character&, rules : const Ruleset&) : void <<override>>
   + IsConsumed() : bool <<const>> <<override>>
@@ -1119,6 +1212,7 @@ class Encounter {
 }
 class "ability.h" as fn_ability <<functions>> {
   + ClassAbilities(characterClass : CharacterClass, level : int) : std::vector<Ability>
+  + ScaleWithLevel(ability : Ability&, level : int) : void
   + MaxUses(ability : const Ability&, level : int) : int
 }
 Ability *-- DiceRoll
@@ -1208,6 +1302,11 @@ abstract class POI {
   + IsSafeToRest() : bool <<const>> {abstract}
   + GetKind() : POIKind <<const>> {abstract}
   + GetName() : const std::string& <<const>>
+  + SetOwnKind(kindName : const std::string&, safeToRest : std::optional<bool>) : void
+  + GetOwnKindName() : const std::string& <<const>>
+  + GetOwnSafeToRest() : std::optional<bool> <<const>>
+  + CanRestHere() : bool <<const>>
+  + Summary() : std::string <<const>>
   + GetCoordinates() : Coordinate <<const>>
   + GetBiome() : const Biome* <<const>>
   + SetParent(parent : const POI*) : void
@@ -1253,6 +1352,8 @@ abstract class POI {
   # CountEnemies() : int <<const>>
   - parent : const POI* = nullptr
   - biome : const Biome* = nullptr
+  - ownKindName : std::string
+  - ownSafeToRest : std::optional<bool>
   - position : Coordinate
   - name : std::string
   - icon : std::string
@@ -1331,6 +1432,22 @@ POI o-- "0..*" NPC
 POI o-- "0..*" Enemy
 POI o-- "0..*" EnemyGroup
 Road *-- "0..*" Coordinate
+class Ware <<struct>> {
+  + item : ItemID
+  + price : int
+}
+class Shop {
+  + Shop(name : const std::string&, position : Coordinate, biome : const Biome*)
+  + SetWares(list : const std::vector<Ware>&) : void
+  + GetWares() : const std::vector<Ware>& <<const>>
+  + Describe() : std::string <<const>> <<override>>
+  + IsSafeToRest() : bool <<const>> <<override>>
+  + GetKind() : POIKind <<const>> <<override>>
+  - wares : std::vector<Ware>
+}
+POI <|-- Shop
+Shop *-- "0..*" Ware
+
 
 ' =====================================================================
 ' Biomes and time
@@ -1353,6 +1470,13 @@ abstract class Biome {
   + ~Biome() <<virtual>> = default
   + GetName() : const std::string& <<const>>
   + SetName(name : const std::string&) : void
+  + SetOwnKind(kindName : const std::string&, travelCost : std::optional<float>, danger : std::optional<float>) : void
+  + GetOwnKindName() : const std::string& <<const>>
+  + GetOwnTravelCost() : std::optional<float> <<const>>
+  + GetOwnDanger() : std::optional<float> <<const>>
+  + KindName() : std::string <<const>>
+  + TravelCost() : float <<const>>
+  + Danger() : float <<const>>
   + GetArea() : const Area& <<const>>
   + GetOutline() : const std::vector<Coordinate>& <<const>>
   + SetOutline(points : const std::vector<Coordinate>&) : void
@@ -1364,6 +1488,9 @@ abstract class Biome {
   - name : std::string
   - area : Area
   - outline : std::vector<Coordinate>
+  - ownKindName : std::string
+  - ownTravelCost : std::optional<float>
+  - ownDanger : std::optional<float>
 }
 class Caves {
   + Caves(name : const std::string&, area : Area, depth : int = 50)
@@ -1492,6 +1619,7 @@ class MainWindow {
   - playPage : PlayPage* = nullptr
   - choicePage : QWidget* = nullptr
   - builderPage : CampaignBuilderPage* = nullptr
+  - charactersPage : CharactersPage* = nullptr
 }
 class CampaignBuilderPage {
   + CampaignBuilderPage(templatesFolder : const QString&, parent : QWidget* = nullptr)
@@ -1515,6 +1643,10 @@ class CampaignBuilderPage {
   - maxPlayersField : QSpinBox* = nullptr
   - goldField : QSpinBox* = nullptr
   - statMethodField : QComboBox* = nullptr
+  - statPointsField : QSpinBox* = nullptr
+  - levelPointsField : QSpinBox* = nullptr
+  - abilitiesButton : QPushButton* = nullptr
+  - rulesButton : QPushButton* = nullptr
   - startingItems : QListWidget* = nullptr
   - listTabs : std::vector<ListTab*>
   - biomeMap : MapView* = nullptr
@@ -1531,12 +1663,13 @@ class CampaignBuilderPage {
   - saveButton : QPushButton* = nullptr
 }
 class CampaignListPage {
-  + CampaignListPage(title : const QString&, folder : const QString&, buttonText : const QString&, parent : QWidget* = nullptr)
+  + CampaignListPage(title : const QString&, folder : const QString&, buttonText : const QString&, playthroughs : bool = false, parent : QWidget* = nullptr)
   + Refresh() : void
   + CampaignChosen(path : const QString&) : void <<signal>>
   + BackClicked() : void <<signal>>
   - folder : QString
   - buttonText : QString
+  - playthroughs : bool
   - rows : QWidget* = nullptr
   - rowsLayout : QVBoxLayout* = nullptr
 }
@@ -1566,6 +1699,12 @@ class ListTab {
   - addButton : QPushButton* = nullptr
   - picture : QLabel* = nullptr
   - page : QTextBrowser* = nullptr
+}
+class CharactersPage {
+  + CharactersPage(parent : QWidget* = nullptr)
+  + Refresh() : void
+  + BackClicked() : void <<signal>>
+  - list : QListWidget* = nullptr
 }
 class PlayersPage {
   + PlayersPage(campaignsFolder : const QString&, charactersFolder : const QString&, parent : QWidget* = nullptr)
@@ -1598,6 +1737,10 @@ class "builderforms.h" as fn_builderforms <<functions>> {
   + AddGroupForm(parent : QWidget*, campaign : Campaign&) : bool
   + AddItemForm(parent : QWidget*, campaign : Campaign&) : bool
   + AddQuestForm(parent : QWidget*, campaign : Campaign&) : bool
+  + AbilitiesForm(parent : QWidget*, campaign : Campaign&) : bool
+  + RulesForm(parent : QWidget*, campaign : Campaign&) : bool
+  + AddRecipeForm(parent : QWidget*, campaign : Campaign&) : bool
+  + AddTravelEventForm(parent : QWidget*, campaign : Campaign&) : bool
   + BiomeDetailsForm(parent : QWidget*, campaign : Campaign&, biome : Biome&) : void
   + QuestDetailsForm(parent : QWidget*, campaign : Campaign&, quest : Quest&) : void
   + PoiDetailsForm(parent : QWidget*, campaign : Campaign&, poi : POI&) : void
@@ -1605,14 +1748,25 @@ class "builderforms.h" as fn_builderforms <<functions>> {
   + EnemyDetailsForm(parent : QWidget*, campaign : Campaign&, enemy : Enemy&) : void
   + GroupDetailsForm(parent : QWidget*, campaign : Campaign&, group : EnemyGroup&) : void
   + ItemDetailsForm(parent : QWidget*, campaign : Campaign&, item : Item&) : void
+  + TravelEventDetailsForm(parent : QWidget*, campaign : Campaign&, number : int) : void
+  + RecipeDetailsForm(parent : QWidget*, campaign : Campaign&, number : int) : void
 }
 class "characterform.h" as fn_characterform <<functions>> {
-  + CreateCharacterForm(parent : QWidget*, campaign : const Campaign&, player : std::string&) : std::unique_ptr<PlayerCharacter>
+  + CreateCharacterForm(parent : QWidget*, campaign : const Campaign&, player : std::string*) : std::unique_ptr<PlayerCharacter>
   + GenerateCharacter(campaign : const Campaign&) : std::unique_ptr<PlayerCharacter>
+  + ChooseStats(parent : QWidget*, character : PlayerCharacter&, campaign : const Campaign&) : bool
+  + SpendStatPoints(parent : QWidget*, character : PlayerCharacter&, rules : const Ruleset&) : void
+  + GiveStartingItems(character : PlayerCharacter&, campaign : const Campaign&) : void
+  + RenameCharacter(parent : QWidget*, character : Character&) : bool
+  + CharactersFolder() : QString
+  + SaveToMyCharacters(parent : QWidget*, character : const PlayerCharacter&) : bool
+  + ImportCharacterFile(parent : QWidget*) : QString
 }
 QMainWindow <|-- MainWindow
 MainWindow *-- CampaignListPage
 MainWindow *-- PlayersPage
+MainWindow *-- CharactersPage
+QWidget <|-- CharactersPage
 MainWindow *-- PlayPage
 MainWindow *-- CampaignBuilderPage
 QWidget <|-- CampaignBuilderPage
@@ -1635,6 +1789,7 @@ class CharacterDialog {
   - rules : const Ruleset&
   - shownItems : std::vector<ItemID>
   - portrait : QLabel* = nullptr
+  - spendButton : QPushButton* = nullptr
   - info : QLabel* = nullptr
   - abilities : QLabel* = nullptr
   - items : QListWidget* = nullptr
@@ -1678,6 +1833,8 @@ class PlayPage {
   - selectedSpot : Coordinate
   - searched : std::set<std::pair<const PlayerCharacter*, const POI*>>
   - asked : std::set<std::pair<const PlayerCharacter*, const NPC*>>
+  - failedQuestions : std::set<std::tuple<const PlayerCharacter*, const NPC*, int>>
+  - wonQuestions : std::set<std::pair<const NPC*, int>>
   - stage : Stage = Stage::PLANNING
   - current : int = 0
   - turnNumber : int = 0
@@ -1711,6 +1868,8 @@ class PlayPage {
   - searchButton : QPushButton* = nullptr
   - puzzleButton : QPushButton* = nullptr
   - talkButton : QPushButton* = nullptr
+  - shopButton : QPushButton* = nullptr
+  - craftButton : QPushButton* = nullptr
   - restButton : QPushButton* = nullptr
 }
 class PuzzleResult <<struct>> {
@@ -1794,9 +1953,10 @@ class DieView {
   - animation : QVariantAnimation
 }
 class IconField {
-  + IconField(chosen : const std::string&, current : const QIcon&, parent : QWidget* = nullptr)
+  + IconField(chosen : const std::string&, current : const QIcon&, parent : QWidget* = nullptr, choices : const std::vector<std::pair<QString, QString>>& = {})
   + GetIconName() : std::string <<const>>
   - name : QString
+  - choices : std::vector<std::pair<QString, QString>>
 }
 class MapView {
   + MapView(mode : Mode, parent : QWidget* = nullptr)
