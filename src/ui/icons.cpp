@@ -109,8 +109,9 @@ QIcon IconFor(const POI& poi)
 
 // ---- Picking an icon ----
 
-IconField::IconField(const std::string& chosen, const QIcon& current, QWidget* parent)
-    : QPushButton(current, "Change", parent), name(ToQt(chosen))
+IconField::IconField(const std::string& chosen, const QIcon& current, QWidget* parent,
+                     const std::vector<std::pair<QString, QString>>& choices)
+    : QPushButton(current, "Change", parent), name(ToQt(chosen)), choices(choices)
 {
     setIconSize({40, 40});
     setAutoDefault(false);
@@ -132,11 +133,17 @@ void IconField::Pick()
     icons->setResizeMode(QListView::Adjust);
     icons->setMovement(QListView::Static);
     icons->setIconSize({56, 56});
-    for (const QString& file : QDir(":/icons").entryList({"*.png"}, QDir::Files, QDir::Name))
+    std::vector<std::pair<QString, QString>> shown = choices;
+    if (shown.empty())
     {
-        QListWidgetItem* row = new QListWidgetItem(QIcon(":/icons/" + file), "", icons);
-        row->setToolTip(file.chopped(4));
-        row->setData(Qt::UserRole, file.chopped(4));
+        for (const QString& file : QDir(":/icons").entryList({"*.png"}, QDir::Files, QDir::Name))
+            shown.push_back({file.chopped(4), file.chopped(4)});
+    }
+    for (const auto& [icon, tip] : shown)
+    {
+        QListWidgetItem* row = new QListWidgetItem(QIcon(":/icons/" + icon + ".png"), "", icons);
+        row->setToolTip(tip);
+        row->setData(Qt::UserRole, icon);
     }
     connect(icons, &QListWidget::itemClicked, &picker, [&](QListWidgetItem* row)
     {

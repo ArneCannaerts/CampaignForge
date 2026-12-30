@@ -36,6 +36,7 @@
 #include "world/dungeon.h"
 #include "world/enemyspot.h"
 #include "world/interior.h"
+#include "world/shop.h"
 #include "world/poi.h"
 #include "mechanics/ruleset/dnd5eruleset.h"
 #include "campaign/player.h"
@@ -629,6 +630,14 @@ static void SavePoiExtra(const POI& p, const Campaign& campaign, json& poi)
     case POIKind::INTERIOR:
         poi["type"] = ToString(static_cast<const Interior&>(p).GetType());
         break;
+    case POIKind::SHOP:
+    {
+        json wares = json::array();
+        for (const Ware& ware : static_cast<const Shop&>(p).GetWares())
+            wares.push_back({{"item", ware.item}, {"price", ware.price}});
+        poi["wares"] = wares;
+        break;
+    }
     case POIKind::ENEMIES:
         break;   // no fields of its own
     }
@@ -1285,7 +1294,11 @@ static std::unique_ptr<POI> LoadPoi(const json& data, const std::vector<Biome*>&
     case POIKind::DUNGEON:
         return std::make_unique<Dungeon>(name, position, biome, data.at("difficulty").get<int>());
     case POIKind::INTERIOR:   // LoadMap sets the parent, when every place exists
+        if (data.at("type") == "Shop")   // from before shops were their own kind of place
+            return std::make_unique<Shop>(name, position, biome);
         return std::make_unique<Interior>(name, position, nullptr, ParseEnum<InteriorKind>(data.at("type"), "interior"));
+    case POIKind::SHOP:
+        return std::make_unique<Shop>(name, position, biome);
     case POIKind::ENEMIES:
         return std::make_unique<EnemySpot>(name, position, biome);
     }
@@ -1362,6 +1375,17 @@ static void LoadMap(Campaign& campaign, const json& data, const LoadedCharacters
             poi.HideUntilItem(item);
         }
         poi.SetHinted(p.value("hinted", false));
+        if (poi.GetKind() == POIKind::SHOP)
+        {
+            std::vector<Ware> wares;
+            for (const json& w : p.value("wares", json::array()))
+            {
+                wares.push_back({w.at("item").get<ItemID>(), w.at("price").get<int>()});
+                if (campaign.GetItem(wares.back().item) == nullptr)
+                    throw std::runtime_error(poi.GetName() + " sells an item that doesn't exist");
+            }
+            static_cast<Shop&>(poi).SetWares(wares);
+        }
         if (p.contains("puzzle"))
             poi.SetPuzzle(LoadPuzzle(p.at("puzzle")));
     }

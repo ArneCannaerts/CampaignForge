@@ -119,7 +119,7 @@ Click inside a biome to put a place there, or drag a place to move it. A place h
 - **Dungeon:** has a difficulty.
 - **Enemies:** a spot where enemies stand, in the wild or anywhere else. They show up with a red edge.
 
-**Every place has its own map.** Select a place and click **Go inside** (or double-click it) to put buildings and rooms in it: an **inn, shop, temple, house, hall, chamber or cellar**, or enemies. Click **Go back** to return to the map one level up. A building can have buildings in it too. You can also upload a picture as the map of a place.
+**Every place has its own map.** Select a place and click **Go inside** (or double-click it) to put buildings and rooms in it: an **inn, temple, house, hall, chamber or cellar**, a shop (see below) or enemies. Click **Go back** to return to the map one level up. A building can have buildings in it too. You can also upload a picture as the map of a place.
 
 In the **Details** of a place you set:
 
@@ -280,6 +280,12 @@ The game is played in **rounds**. Every round has three parts:
 | **Look around on the map first** | Closes the page so you can look at the map, and then gives the choices again. |
 
 A round lasts as long as the longest action in it, and at least one hour. Then a new discussion starts. If you close the game in the middle of a round, you start with the discussion again next time.
+
+### Shops
+
+A shop is its own place, like a town. In the editor, add it on the map with the kind **Shop**. In its details you choose the **icon** (general store, blacksmith, weaponsmith, bow maker, herbalist, magic shop, or a picture that you upload) and what is **For sale**: tick items of your campaign and give each its price, or make one with **New item**. Click inside a town (**Go inside**) to give the town several shops, or put one on the world map as a travelling merchant. Like any place it can be hidden until the players explore there, accept a quest, have an item, solve a puzzle or are told about it (**On the map** in its details).
+
+In the game, **Go shopping** appears at a shop or at a place with shops inside it. The gold is of the whole group, what you buy goes in the bag of whoever's turn it is. You can sell things for half their value (or half the lowest price a shop asks, if that is less), but not what you wear or hold, or what a quest still needs.
 
 ### Travelling
 

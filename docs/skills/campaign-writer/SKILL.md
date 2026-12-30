@@ -198,7 +198,8 @@ plus the fields of the kind:
 | `City` | `population` | |
 | `Castle` | `guardCount`, `ruler` (NPC number or -1) | |
 | `Dungeon` | `difficulty` (1-30) | |
-| `Interior` | `type`: `Inn`, `Shop`, `Temple`, `House`, `Hall`, `Chamber`, `Cellar` | A room or building *inside* another place |
+| `Interior` | `type`: `Inn`, `Temple`, `House`, `Hall`, `Chamber`, `Cellar` | A room or building *inside* another place |
+| `Shop` | `wares`: `[{"item": id, "price": 10}]`, items from `items` with the price in gold | Inside another place, or on the world map as a merchant (then `biome` counts, and it can be hidden like any place). `icon` is `shop` (general store), `anvil` (blacksmith), `sword` (weaponsmith), `feather-bow` (bow maker), `herbs` (herbalist), `moon-staff` (magic shop) or an `uploads/<file>` picture |
 | `Enemies` | none | A spot where `enemies` and `groups` wait |
 
 - A place on the **world map** has `"parent": -1` and a `biome` (its position lies inside that biome). A place **inside** another place (an `Interior` or an `Enemies` spot) has `"parent"` = the number of that place, and `position` is a spot on the inner map of the parent (0-1000, 0-563). Use `"biome": 0` or the biome of the parent; inside places it isn't used.

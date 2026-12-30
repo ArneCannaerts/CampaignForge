@@ -611,8 +611,9 @@ void MapView::DrawSky(QPainter& painter, double seconds) const
     if (IsUnderRoof(openPlace))
     {
         // Rooms are as bright as their candles, everything below the ground only has a torch
-        const bool isRoom = openPlace->GetKind() == POIKind::INTERIOR
-                            && static_cast<const Interior&>(*openPlace).GetType() < InteriorKind::CHAMBER;
+        const bool isRoom = openPlace->GetKind() == POIKind::SHOP
+                            || (openPlace->GetKind() == POIKind::INTERIOR
+                                && static_cast<const Interior&>(*openPlace).GetType() < InteriorKind::CHAMBER);
         const double flicker = 1 + 0.02 * std::sin(seconds * 11) + 0.02 * std::sin(seconds * 17);
         QRadialGradient torch(rect.center(), rect.width() * 0.6 * flicker);
         torch.setColorAt(0, QColor(255, 180, 80, 25));

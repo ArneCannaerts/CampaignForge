@@ -22,6 +22,7 @@
 #include "campaign/quest.h"
 #include "content/ambience.h"
 #include "content/defaultoptions.h"
+#include "content/shops.h"
 #include "effect/healeffect.h"
 #include "effect/statmodifiereffect.h"
 #include "inventory/armor.h"
@@ -45,6 +46,7 @@
 #include "world/jungle.h"
 #include "world/mountain.h"
 #include "world/plains.h"
+#include "world/shop.h"
 #include "world/snow.h"
 #include "world/swamp.h"
 #include "world/volcanic.h"
@@ -288,6 +290,94 @@ private:
     std::vector<Row> rows;
 };
 
+// What a shop sells: tick an item of the campaign and say what it costs
+class WaresField : public QWidget
+{
+public:
+    WaresField(Campaign& campaign, const std::vector<Ware>& current)
+    {
+        QWidget* content = new QWidget;
+        QVBoxLayout* contentLayout = new QVBoxLayout(content);
+        lines = new QVBoxLayout;
+        contentLayout->addLayout(lines);
+        contentLayout->addStretch();
+        for (const Item* item : GetSortedItems(campaign))
+            AddRow(*item);
+        for (const Ware& ware : current)
+        {
+            for (const Row& row : rows)
+            {
+                if (row.id == ware.item)
+                {
+                    row.sells->setChecked(true);
+                    row.price->setValue(ware.price);
+                }
+            }
+        }
+
+        QScrollArea* scroll = new QScrollArea;
+        scroll->setWidget(content);
+        scroll->setWidgetResizable(true);
+        scroll->setMaximumHeight(140);
+
+        QPushButton* button = new QPushButton("New item");
+        button->setAutoDefault(false);
+        connect(button, &QPushButton::clicked, this, [this, &campaign]()
+        {
+            if (!AddItemForm(this, campaign))
+                return;
+            AddRow(*campaign.GetItems().back());
+            rows.back().sells->setChecked(true);
+        });
+
+        QVBoxLayout* layout = new QVBoxLayout(this);
+        layout->setContentsMargins(0, 0, 0, 0);
+        layout->addWidget(scroll);
+        layout->addWidget(button);
+    }
+
+    std::vector<Ware> GetWares() const
+    {
+        std::vector<Ware> wares;
+        for (const Row& row : rows)
+        {
+            if (row.sells->isChecked())
+                wares.push_back({row.id, row.price->value()});
+        }
+        return wares;
+    }
+
+private:
+    struct Row
+    {
+        ItemID id;
+        QCheckBox* sells;
+        QSpinBox* price;
+    };
+
+    void AddRow(const Item& item)
+    {
+        Row row;
+        row.id = item.GetID();
+        row.sells = new QCheckBox(ToQt(item.GetName()));
+        row.sells->setIcon(IconFor(item));
+        row.sells->setIconSize({24, 24});
+        row.price = MakeNumberField(0, 1000000, BuyPrice(item));
+        row.price->setSuffix(" gold");
+        row.price->setEnabled(false);
+        connect(row.sells, &QCheckBox::toggled, row.price, &QWidget::setEnabled);
+
+        QHBoxLayout* line = new QHBoxLayout;
+        line->addWidget(row.sells, 1);
+        line->addWidget(row.price);
+        lines->addLayout(line);
+        rows.push_back(row);
+    }
+
+    QVBoxLayout* lines = nullptr;
+    std::vector<Row> rows;
+};
+
 // ---- Biome ----
 
 static std::unique_ptr<Biome> MakeBiome(BiomeKind kind, const std::string& name, const Area& area)
@@ -499,10 +589,12 @@ bool AddPoiForm(QWidget* parent, Campaign& campaign, Coordinate position, const 
     }
 
     // On the map of the world you put cities and so on, inside a place its rooms and buildings.
-    // Enemies can stand on both, they are always the last row.
+    // A shop or enemies can stand on both, they are always the last rows.
     QComboBox* kind = outer == nullptr ? MakeEnumBox(POIKind::DUNGEON) : MakeEnumBox(InteriorKind::CELLAR);
     for (int i = 0; i < kind->count(); i++)
         kind->setItemIcon(i, StandardIcon(kind->itemText(i).toLower().toStdString()));
+    const int shopRow = kind->count();
+    kind->addItem(StandardIcon("shop"), "Shop");
     const int enemiesRow = kind->count();
     kind->addItem(StandardIcon("enemy"), "Enemies");
     QLineEdit* name = new QLineEdit;
@@ -571,6 +663,11 @@ bool AddPoiForm(QWidget* parent, Campaign& campaign, Coordinate position, const 
                 poi->AddEnemy(enemy);
                 poi->SetIcon(enemy.GetInfo().icon);
             }
+            poi->SetParent(outer);
+        }
+        else if (kind->currentIndex() == shopRow)
+        {
+            poi = std::make_unique<Shop>(ReadName(name), position, biome);
             poi->SetParent(outer);
         }
         else if (outer != nullptr)
@@ -719,7 +816,12 @@ void PoiDetailsForm(QWidget* parent, Campaign& campaign, POI& poi)
     QFormLayout* form = new QFormLayout(new QWidget);
     QLineEdit* name = new QLineEdit(ToQt(poi.GetName()));
     form->addRow("Name", name);
-    IconField* icon = new IconField(poi.GetIcon(), IconFor(poi));
+    // A shop only gets the picture of a kind of shop, or one that the creator uploads
+    std::vector<std::pair<QString, QString>> choices;
+    if (poi.GetKind() == POIKind::SHOP)
+        choices = {{"shop", "General store"}, {"anvil", "Blacksmith"}, {"sword", "Weaponsmith"},
+                   {"feather-bow", "Bow maker"}, {"herbs", "Herbalist"}, {"moon-staff", "Magic shop"}};
+    IconField* icon = new IconField(poi.GetIcon(), IconFor(poi), nullptr, choices);
     form->addRow("Icon", icon);
     QPlainTextEdit* description = new QPlainTextEdit(ToQt(poi.GetDescription()));
     description->setPlaceholderText("What the players read when they get here. If you leave it empty: " + ToQt(LookOf(&poi, poi.GetBiome())));
@@ -778,6 +880,7 @@ void PoiDetailsForm(QWidget* parent, Campaign& campaign, POI& poi)
     // Each kind of place has its own fields, the others stay null
     QSpinBox* number = nullptr;   // population, guards or difficulty
     QComboBox* ruler = nullptr;
+    WaresField* wares = nullptr;   // what a shop sells
 
     switch (poi.GetKind())
     {
@@ -808,6 +911,10 @@ void PoiDetailsForm(QWidget* parent, Campaign& campaign, POI& poi)
         form->addRow("Difficulty", number);
         break;
     }
+    case POIKind::SHOP:
+        wares = new WaresField(campaign, static_cast<Shop&>(poi).GetWares());
+        form->addRow("For sale", wares);
+        break;
     case POIKind::INTERIOR:
     case POIKind::ENEMIES:
         break;   // no fields of their own
@@ -893,6 +1000,9 @@ void PoiDetailsForm(QWidget* parent, Campaign& campaign, POI& poi)
             dungeon.SetDifficulty(number->value());
             break;
         }
+        case POIKind::SHOP:
+            static_cast<Shop&>(poi).SetWares(wares->GetWares());
+            break;
         case POIKind::INTERIOR:
         case POIKind::ENEMIES:
             break;

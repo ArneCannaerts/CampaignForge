@@ -132,6 +132,8 @@ qt_add_executable(dnd
     # Default options and drops
     src/content/defaultoptions.h src/content/defaultoptions.cpp
     src/content/travelevents.h src/content/travelevents.cpp
+    src/content/shops.h src/content/shops.cpp
+    src/world/shop.h src/world/shop.cpp
     src/content/ambience.h src/content/ambience.cpp
     src/world/worldclock.h src/world/worldclock.cpp
     src/world/route.h src/world/route.cpp

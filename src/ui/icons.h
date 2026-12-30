@@ -5,6 +5,8 @@
 #include <QPushButton>
 #include <QString>
 #include <string>
+#include <utility>
+#include <vector>
 
 namespace cforge
 {
@@ -38,8 +40,10 @@ class IconField : public QPushButton
     Q_OBJECT
 
 public:
-    // 'chosen' is the saved icon (may be empty), 'current' is what it looks like now
-    IconField(const std::string& chosen, const QIcon& current, QWidget* parent = nullptr);
+    // 'chosen' is the saved icon (may be empty), 'current' is what it looks like now.
+    // 'choices' = the only built-in icons to pick from, each with its tooltip. Empty = all of them.
+    IconField(const std::string& chosen, const QIcon& current, QWidget* parent = nullptr,
+              const std::vector<std::pair<QString, QString>>& choices = {});
 
     std::string GetIconName() const;
 
@@ -48,6 +52,7 @@ private:
     void Upload(QWidget* picker);
 
     QString name;
+    std::vector<std::pair<QString, QString>> choices;   // icon name and tooltip
 };
 
 } // namespace cforge

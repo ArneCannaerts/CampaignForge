@@ -23,6 +23,7 @@
 #include "campaign/quest.h"
 #include "combat/ability.h"
 #include "content/ambience.h"
+#include "content/shops.h"
 #include "content/travelevents.h"
 #include "mechanics/dice/dice.h"
 #include "persistence/cforgestorage.h"
@@ -94,6 +95,7 @@ PlayPage::PlayPage(QWidget* parent)
     searchButton = new QPushButton("Search for items");
     puzzleButton = new QPushButton("Solve the puzzle");
     talkButton = new QPushButton("Talk");
+    shopButton = new QPushButton("Go shopping");
     restButton = new QPushButton("Rest");
     waitButton = new QPushButton("Do nothing");
     endRoundButton = new QPushButton("End the round");
@@ -102,6 +104,7 @@ PlayPage::PlayPage(QWidget* parent)
     searchButton->setIcon(StandardIcon("map"));
     puzzleButton->setIcon(StandardIcon("key"));
     talkButton->setIcon(StandardIcon("book"));
+    shopButton->setIcon(StandardIcon("coins"));
     restButton->setIcon(StandardIcon("camp"));
 
     splitButton->setIcon(StandardIcon("map"));
@@ -145,13 +148,14 @@ PlayPage::PlayPage(QWidget* parent)
     connect(searchButton, &QPushButton::clicked, this, &PlayPage::Search);
     connect(puzzleButton, &QPushButton::clicked, this, &PlayPage::SolvePuzzle);
     connect(talkButton, &QPushButton::clicked, this, &PlayPage::TalkToSomeone);
+    connect(shopButton, &QPushButton::clicked, this, &PlayPage::GoShopping);
     connect(restButton, &QPushButton::clicked, this, &PlayPage::Rest);
     connect(back, &QPushButton::clicked, this, &PlayPage::BackClicked);
 
     QHBoxLayout* placeButtons = new QHBoxLayout;
     // The first three while planning, the others during the turns
     for (QPushButton* button : {splitButton, restTogetherButton, startTurnsButton,
-                                fightButton, puzzleButton, searchButton, talkButton, restButton, waitButton})
+                                fightButton, puzzleButton, searchButton, talkButton, shopButton, restButton, waitButton})
         placeButtons->addWidget(button);
 
     QGridLayout* grid = new QGridLayout;
@@ -390,6 +394,8 @@ void PlayPage::ShowPlace()
     searchButton->setEnabled(isHere && !danger);
     talkButton->setEnabled(isHere && place != nullptr && !place->GetResidents().empty());
     restButton->setEnabled(isHere && !danger);
+    shopButton->setVisible(!isPlanning && !GetShops().empty());
+    shopButton->setEnabled(isHere && !danger);
     restButton->setText(place != nullptr && place->IsSafeToRest() ? "Rest" : "Camp in the open");
     searchButton->setText(place != nullptr ? "Search for items" : "Explore this area");
 
@@ -941,6 +947,8 @@ void PlayPage::AskTurn()
         add("Solve the puzzle, everybody who is here can help", "key", [this]() { SolvePuzzle(); });
     if (talkButton->isEnabled())
         add("Talk to somebody", "book", [this]() { TalkToSomeone(); });
+    if (shopButton->isEnabled() && !GetShops().empty())
+        add("Go shopping", "coins", [this]() { GoShopping(); });
     if (!danger)
     {
         if (searched.count({&character, place}) == 0)
@@ -1524,6 +1532,159 @@ QString PlayPage::GetRumour()
     if (rumours.isEmpty())
         return "It has been quiet lately. Thanks to you, I hear!";
     return rumours[Dice::RollDice(DiceTypes::D100) % rumours.size()];
+}
+
+// ---- Shopping ----
+
+std::vector<const Shop*> PlayPage::GetShops() const
+{
+    std::vector<const Shop*> shops;
+    POI* place = SelectedPlace();
+    if (place == nullptr)
+        return shops;
+    std::vector<POI*> around = campaign->GetMap().GetPlacesInside(place);
+    around.insert(around.begin(), place);
+    for (const POI* p : around)
+    {
+        if (p->GetKind() == POIKind::SHOP && !p->IsHidden() && GetOpponents(*p).empty())
+            shops.push_back(static_cast<const Shop*>(p));
+    }
+    return shops;
+}
+
+void PlayPage::GoShopping()
+{
+    const std::vector<const Shop*> shops = GetShops();
+    std::vector<Option> options;
+    for (const Shop* s : shops)
+        options.push_back({ToQt(s->GetName()), IconFor(*s)});
+    if (shops.empty())
+        return;
+    const int choice = shops.size() == 1 ? 0 : AskChoice(this, "Shops", "Where do you want to go?", options);
+    if (choice < 0)
+        return;
+
+    const Shop& shop = *shops[choice];
+    Player& player = *GetParty()[current];
+    group = GetPlayersWith(player);
+    PlayerCharacter& character = *player.GetCharacter();
+    bool didSomething = false;   // only looking around doesn't take your turn
+    while (true)
+    {
+        const int todo = AskChoice(this, ToQt(shop.GetName()),
+                                   ToQt(character.GetInfo().name) + " looks around. You have " + QString::number(campaign->GetGold()) + " gold together.",
+                                   {{"Buy something", StandardIcon("coins")}, {"Sell something", StandardIcon("coins")}, {"Leave the shop", QIcon()}});
+        if (todo == 0)
+            didSomething = Buy(character, shop) || didSomething;
+        else if (todo == 1)
+            didSomething = Sell(character) || didSomething;
+        else
+            break;
+    }
+    if (didSomething)
+        EndTurn({&player}, "You went shopping at " + ToQt(shop.GetName()), 1);
+}
+
+bool PlayPage::Buy(PlayerCharacter& buyer, const Shop& shop)
+{
+    bool bought = false;
+    while (true)
+    {
+        std::vector<Option> options;
+        for (const Ware& ware : shop.GetWares())
+        {
+            const Item& item = *campaign->GetItem(ware.item);
+            // without the name, and for a potion only what it does
+            const QString details = ToQt(item.GetSummary()).section('\n', item.GetType() == ItemType::CONSUMABLE ? 2 : 1).remove("- ");
+            options.push_back({ToQt(item.GetName()) + ": " + QString::number(ware.price) + " gold" + (details.isEmpty() ? "" : "\n" + details), IconFor(item)});
+        }
+        options.push_back({"Back", QIcon()});
+        const int choice = AskChoice(this, "Buy", shop.GetWares().empty() ? QString("The shelves are empty.")
+                                                  : "You have " + QString::number(campaign->GetGold()) + " gold.", options);
+        if (choice < 0 || choice >= static_cast<int>(shop.GetWares().size()))
+            return bought;
+
+        const Ware& ware = shop.GetWares()[choice];
+        const Item& item = *campaign->GetItem(ware.item);
+        if (ware.price > campaign->GetGold())
+        {
+            ShowMessage(this, "Too expensive", "You don't have enough gold for that.");
+            continue;
+        }
+        campaign->AddGold(-ware.price);
+        buyer.AddCopy(item);
+        Tell(ToQt(buyer.GetInfo().name) + " buys: " + ToQt(item.GetName()) + " for " + QString::number(ware.price) + " gold.");
+        bought = true;
+        SaveAndRefresh();
+    }
+}
+
+bool PlayPage::Sell(PlayerCharacter& seller)
+{
+    bool sold = false;
+    while (true)
+    {
+        std::vector<ItemID> ids;
+        for (const auto& [id, item] : seller.GetInventory().GetItems())
+        {
+            if (OfferFor(*item) > 0 && !seller.GetLoadout().IsEquipped(id) && !IsNeeded(*item))
+                ids.push_back(id);
+        }
+        std::sort(ids.begin(), ids.end());
+        std::vector<Option> options;
+        for (ItemID id : ids)
+        {
+            const Item& item = *seller.GetInventory().GetItem(id);
+            options.push_back({ToQt(item.GetName()) + ": " + QString::number(OfferFor(item)) + " gold", IconFor(item)});
+        }
+        options.push_back({"Back", QIcon()});
+        const int choice = AskChoice(this, "Sell",
+                                     ids.empty() ? "You have nothing to sell. Take something off first if you want to sell what you wear or hold."
+                                                 : "The shop pays half of what a thing is worth.", options);
+        if (choice < 0 || choice >= static_cast<int>(ids.size()))
+            return sold;
+
+        const Item& item = *seller.GetInventory().GetItem(ids[choice]);
+        const int price = OfferFor(item);
+        Tell(ToQt(seller.GetInfo().name) + " sells: " + ToQt(item.GetName()) + " for " + QString::number(price) + " gold.");
+        campaign->AddGold(price);
+        seller.RemoveItem(ids[choice]);
+        sold = true;
+        SaveAndRefresh();
+    }
+}
+
+int PlayPage::OfferFor(const Item& item) const
+{
+    // Never more than half of what a shop asks for it, or the players could buy it cheap and sell it back for more
+    int offer = SellPrice(item);
+    for (const std::unique_ptr<POI>& place : campaign->GetMap().GetPois())
+    {
+        if (place->GetKind() != POIKind::SHOP)
+            continue;
+        for (const Ware& ware : static_cast<const Shop&>(*place).GetWares())
+        {
+            if (campaign->GetItem(ware.item)->GetName() == item.GetName())
+                offer = std::min(offer, ware.price / 2);
+        }
+    }
+    return offer;
+}
+
+bool PlayPage::IsNeeded(const Item& item) const
+{
+    // Like GetOwner: every character has its own copy, so the name tells which item it is
+    auto isSame = [this, &item](ItemID id)
+    {
+        const Item* other = campaign->GetItem(id);
+        return other != nullptr && other->GetName() == item.GetName();
+    };
+    const auto& quests = campaign->GetQuests();
+    const auto& places = campaign->GetMap().GetPois();
+    return std::any_of(quests.begin(), quests.end(), [&isSame](const std::unique_ptr<Quest>& q)
+           { return q->GetGoal() == QuestGoal::OBTAIN_ITEM && q->GetStatus() != QuestStatus::COMPLETED && isSame(q->GetItem()); })
+        || std::any_of(places.begin(), places.end(), [&isSame](const std::unique_ptr<POI>& p)
+           { return p->GetHiddenUntil() == HiddenUntil::ITEM && isSame(p->GetRevealItem()); });
 }
 
 // ---- Travelling and resting ----

@@ -496,6 +496,7 @@
                     "Strength": 10,
                     "Wisdom": 10
                 },
+                "topics": [],
                 "xp": 0
             },
             {
@@ -532,6 +533,7 @@
                     "Strength": 10,
                     "Wisdom": 10
                 },
+                "topics": [],
                 "xp": 0
             },
             {
@@ -568,6 +570,7 @@
                     "Strength": 10,
                     "Wisdom": 10
                 },
+                "topics": [],
                 "xp": 0
             },
             {
@@ -604,6 +607,7 @@
                     "Strength": 10,
                     "Wisdom": 10
                 },
+                "topics": [],
                 "xp": 0
             },
             {
@@ -638,6 +642,7 @@
                     "Strength": 10,
                     "Wisdom": 10
                 },
+                "topics": [],
                 "xp": 0
             }
         ],
@@ -950,6 +955,62 @@
             "rarity": "Rare",
             "type": "Material",
             "value": 10.0,
+            "weight": 1.0
+        },
+        {
+            "armorClassBonus": 1,
+            "category": "Light",
+            "description": "",
+            "icon": "",
+            "id": 16,
+            "name": "Leather armor",
+            "requirements": {},
+            "resistances": {},
+            "slot": "Chest",
+            "type": "Armor",
+            "value": 10.0,
+            "weight": 10.0
+        },
+        {
+            "armorClassBonus": 2,
+            "category": "Light",
+            "description": "",
+            "icon": "",
+            "id": 17,
+            "name": "Studded leather",
+            "requirements": {},
+            "resistances": {},
+            "slot": "Chest",
+            "type": "Armor",
+            "value": 45.0,
+            "weight": 13.0
+        },
+        {
+            "armorClassBonus": 8,
+            "category": "Heavy",
+            "description": "",
+            "icon": "",
+            "id": 18,
+            "name": "Plate armor",
+            "requirements": {
+                "Strength": 15
+            },
+            "resistances": {},
+            "slot": "Chest",
+            "type": "Armor",
+            "value": 1500.0,
+            "weight": 65.0
+        },
+        {
+            "category": "Metal",
+            "craftingValue": 0,
+            "description": "",
+            "icon": "",
+            "id": 19,
+            "name": "Iron ingot",
+            "rarity": "Common",
+            "type": "Material",
+            "value": 0.10000000149011612,
             "weight": 1.0
         }
     ],
@@ -2110,6 +2171,7 @@
                 },
                 "residents": [],
                 "revealItem": 0,
+                "revealPlace": -1,
                 "revealQuest": -1
             },
             {
@@ -2138,6 +2200,7 @@
                     1
                 ],
                 "revealItem": 0,
+                "revealPlace": -1,
                 "revealQuest": -1,
                 "type": "Inn"
             },
@@ -2167,6 +2230,7 @@
                     0
                 ],
                 "revealItem": 0,
+                "revealPlace": -1,
                 "revealQuest": -1,
                 "type": "Temple"
             },
@@ -2183,8 +2247,8 @@
                 "groups": [],
                 "hiddenUntil": "Always on the map",
                 "hinted": false,
-                "icon": "shop",
-                "kind": "Interior",
+                "icon": "anvil",
+                "kind": "Shop",
                 "mapImage": "",
                 "name": "Dorrik's Smithy",
                 "parent": 0,
@@ -2196,8 +2260,38 @@
                     2
                 ],
                 "revealItem": 0,
+                "revealPlace": -1,
                 "revealQuest": -1,
-                "type": "Shop"
+                "wares": [
+                    {
+                        "item": 16,
+                        "price": 10
+                    },
+                    {
+                        "item": 17,
+                        "price": 45
+                    },
+                    {
+                        "item": 2,
+                        "price": 50
+                    },
+                    {
+                        "item": 8,
+                        "price": 75
+                    },
+                    {
+                        "item": 18,
+                        "price": 1500
+                    },
+                    {
+                        "item": 7,
+                        "price": 10
+                    },
+                    {
+                        "item": 19,
+                        "price": 1
+                    }
+                ]
             },
             {
                 "biome": 0,
@@ -2227,6 +2321,7 @@
                 },
                 "residents": [],
                 "revealItem": 0,
+                "revealPlace": -1,
                 "revealQuest": -1,
                 "type": "House"
             },
@@ -2251,6 +2346,7 @@
                 },
                 "residents": [],
                 "revealItem": 0,
+                "revealPlace": -1,
                 "revealQuest": 4
             },
             {
@@ -2285,6 +2381,7 @@
                 },
                 "residents": [],
                 "revealItem": 0,
+                "revealPlace": -1,
                 "revealQuest": 1
             },
             {
@@ -2316,6 +2413,7 @@
                 },
                 "residents": [],
                 "revealItem": 0,
+                "revealPlace": -1,
                 "revealQuest": -1
             },
             {
@@ -2345,6 +2443,7 @@
                 },
                 "residents": [],
                 "revealItem": 0,
+                "revealPlace": -1,
                 "revealQuest": -1
             },
             {
@@ -2373,6 +2472,7 @@
                 },
                 "residents": [],
                 "revealItem": 0,
+                "revealPlace": -1,
                 "revealQuest": -1,
                 "type": "Chamber"
             },
@@ -2403,6 +2503,7 @@
                 },
                 "residents": [],
                 "revealItem": 0,
+                "revealPlace": -1,
                 "revealQuest": -1
             },
             {
@@ -2435,6 +2536,7 @@
                     3
                 ],
                 "revealItem": 0,
+                "revealPlace": -1,
                 "revealQuest": -1,
                 "type": "House"
             },
@@ -2465,6 +2567,7 @@
                     4
                 ],
                 "revealItem": 0,
+                "revealPlace": -1,
                 "revealQuest": -1
             },
             {
@@ -2496,6 +2599,7 @@
                 },
                 "residents": [],
                 "revealItem": 0,
+                "revealPlace": -1,
                 "revealQuest": -1
             },
             {
@@ -2525,6 +2629,7 @@
                 },
                 "residents": [],
                 "revealItem": 15,
+                "revealPlace": -1,
                 "revealQuest": -1
             },
             {
@@ -2559,6 +2664,7 @@
                 },
                 "residents": [],
                 "revealItem": 0,
+                "revealPlace": -1,
                 "revealQuest": -1,
                 "type": "Chamber"
             },
@@ -2590,6 +2696,7 @@
                 },
                 "residents": [],
                 "revealItem": 0,
+                "revealPlace": -1,
                 "revealQuest": -1,
                 "type": "Cellar"
             }
@@ -3068,11 +3175,14 @@
     "prologueVideo": "",
     "quests": [
         {
+            "after": [],
             "description": "Osric Vane stole the bell of Mirefield. Stop him in the crypt under the Sunken Chapel, then tell Brother Tomas that it is over. Only the ferryman still knows the way through the marsh.",
+            "ending": "",
             "goal": "Defeat someone",
             "item": 0,
             "mustReturn": true,
             "place": -1,
+            "startsByItself": false,
             "status": "Open",
             "targetEnemies": [
                 7
@@ -3082,11 +3192,14 @@
             "title": "Silence the Bell"
         },
         {
+            "after": [],
             "description": "Osric's helpers made a camp in Gallows Wood. Their leader Marla carries the clapper of the bell. Bring it back to the temple.",
+            "ending": "",
             "goal": "Obtain an item",
             "item": 14,
             "mustReturn": true,
             "place": -1,
+            "startsByItself": false,
             "status": "Open",
             "targetEnemies": [],
             "targetGroup": -1,
@@ -3094,11 +3207,14 @@
             "title": "The silver clapper"
         },
         {
+            "after": [],
             "description": "The dead walk in the Old Graveyard. Put them to rest again, so the villagers can bury the bell ringers in peace.",
+            "ending": "",
             "goal": "Defeat someone",
             "item": 0,
             "mustReturn": true,
             "place": -1,
+            "startsByItself": false,
             "status": "Open",
             "targetEnemies": [],
             "targetGroup": 2,
@@ -3106,11 +3222,14 @@
             "title": "Back to sleep"
         },
         {
+            "after": [],
             "description": "Wil the ferryman went to the marsh to check on his boat and never came back. Hanna has a bad feeling. Look for him in his hut at the Ferry Landing.",
+            "ending": "",
             "goal": "Search a place",
             "item": 0,
             "mustReturn": true,
             "place": 11,
+            "startsByItself": false,
             "status": "Open",
             "targetEnemies": [],
             "targetGroup": -1,
@@ -3118,11 +3237,14 @@
             "title": "The missing ferryman"
         },
         {
+            "after": [],
             "description": "A pack of hungry wolves scares away every cart. Dorrik wants them gone from the edge of Gallows Wood.",
+            "ending": "",
             "goal": "Defeat someone",
             "item": 0,
             "mustReturn": true,
             "place": -1,
+            "startsByItself": false,
             "status": "Open",
             "targetEnemies": [],
             "targetGroup": 0,
@@ -3130,11 +3252,14 @@
             "title": "Wolves on the road"
         },
         {
+            "after": [],
             "description": "Wil's grandfather told him about a sword of light in the oldest tomb of the graveyard. Its owner still guards it.",
+            "ending": "",
             "goal": "Defeat someone",
             "item": 0,
             "mustReturn": false,
             "place": -1,
+            "startsByItself": false,
             "status": "Open",
             "targetEnemies": [
                 6
@@ -3152,5 +3277,6 @@
         5,
         3
     ],
-    "statMethod": "Divide points"
+    "statMethod": "Divide points",
+    "travelEvents": []
 }

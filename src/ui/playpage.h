@@ -8,6 +8,9 @@
 #include <optional>
 #include <set>
 #include <tuple>
+#include <vector>
+
+#include "world/shop.h"
 #include <utility>
 #include <vector>
 
@@ -110,6 +113,13 @@ private:
     void Search();
     void SolvePuzzle();                  // everybody who is there thinks along
     void TalkToSomeone();
+    // The selected place if it is a shop, and the shops inside it
+    std::vector<const Shop*> GetShops() const;
+    void GoShopping();
+    bool Buy(PlayerCharacter& buyer, const Shop& shop);   // true if something was bought
+    bool Sell(PlayerCharacter& seller);                // true if something was sold
+    int OfferFor(const Item& item) const;              // what a shop pays for it
+    bool IsNeeded(const Item& item) const;             // a quest or a hidden place asks for it
     void TalkTo(const NPC& npc);
     void Rest();
     void RestTogether();                 // everybody, instead of taking turns
@@ -203,6 +213,7 @@ private:
     QPushButton* searchButton = nullptr;
     QPushButton* puzzleButton = nullptr;
     QPushButton* talkButton = nullptr;
+    QPushButton* shopButton = nullptr;
     QPushButton* restButton = nullptr;
 };
 

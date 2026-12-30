@@ -7282,6 +7282,252 @@
             "type": "Material",
             "value": 300.0,
             "weight": 1.0
+        },
+        {
+            "armorClassBonus": 2,
+            "category": "Light",
+            "description": "",
+            "icon": "",
+            "id": 61,
+            "name": "Studded leather",
+            "requirements": {},
+            "resistances": {},
+            "slot": "Chest",
+            "type": "Armor",
+            "value": 45.0,
+            "weight": 13.0
+        },
+        {
+            "category": "Container",
+            "description": "",
+            "icon": "",
+            "id": 62,
+            "name": "Backpack",
+            "requiredHands": 0,
+            "slot": "Back",
+            "type": "Equipment",
+            "value": 2.0,
+            "weight": 5.0
+        },
+        {
+            "category": "Toolkit",
+            "description": "",
+            "icon": "",
+            "id": 63,
+            "name": "Thieves' tools",
+            "requiredHands": 0,
+            "slot": "Belt",
+            "type": "Equipment",
+            "value": 25.0,
+            "weight": 1.0
+        },
+        {
+            "description": "",
+            "duration": 0,
+            "effects": [
+                {
+                    "dice": {
+                        "bonus": 0,
+                        "count": 1,
+                        "die": 4
+                    },
+                    "kind": "Heal"
+                }
+            ],
+            "icon": "",
+            "id": 64,
+            "name": "Healing herbs",
+            "type": "Consumable",
+            "uses": 1,
+            "value": 10.0,
+            "weight": 0.5
+        },
+        {
+            "description": "",
+            "duration": 0,
+            "effects": [
+                {
+                    "dice": {
+                        "bonus": 8,
+                        "count": 8,
+                        "die": 4
+                    },
+                    "kind": "Heal"
+                }
+            ],
+            "icon": "",
+            "id": 65,
+            "name": "Potion of superior healing",
+            "type": "Consumable",
+            "uses": 1,
+            "value": 450.0,
+            "weight": 0.5
+        },
+        {
+            "canDualWield": false,
+            "category": "Ranged",
+            "damage": {
+                "bonus": 0,
+                "count": 1,
+                "die": 8
+            },
+            "damageType": "Piercing",
+            "description": "",
+            "icon": "",
+            "id": 66,
+            "name": "Light crossbow",
+            "range": 80,
+            "twoHands": true,
+            "type": "Weapon",
+            "value": 25.0,
+            "weight": 5.0
+        },
+        {
+            "canDualWield": false,
+            "category": "Melee",
+            "damage": {
+                "bonus": 0,
+                "count": 1,
+                "die": 6
+            },
+            "damageType": "Piercing",
+            "description": "",
+            "icon": "",
+            "id": 67,
+            "name": "Spear",
+            "range": 5,
+            "twoHands": false,
+            "type": "Weapon",
+            "value": 1.0,
+            "weight": 3.0
+        },
+        {
+            "canDualWield": false,
+            "category": "Melee",
+            "damage": {
+                "bonus": 0,
+                "count": 1,
+                "die": 8
+            },
+            "damageType": "Slashing",
+            "description": "",
+            "icon": "",
+            "id": 68,
+            "name": "Battleaxe",
+            "range": 5,
+            "twoHands": false,
+            "type": "Weapon",
+            "value": 10.0,
+            "weight": 4.0
+        },
+        {
+            "canDualWield": false,
+            "category": "Melee",
+            "damage": {
+                "bonus": 0,
+                "count": 1,
+                "die": 8
+            },
+            "damageType": "Bludgeoning",
+            "description": "",
+            "icon": "",
+            "id": 69,
+            "name": "Warhammer",
+            "range": 5,
+            "twoHands": false,
+            "type": "Weapon",
+            "value": 15.0,
+            "weight": 2.0
+        },
+        {
+            "canDualWield": false,
+            "category": "Melee",
+            "damage": {
+                "bonus": 0,
+                "count": 1,
+                "die": 8
+            },
+            "damageType": "Piercing",
+            "description": "",
+            "icon": "",
+            "id": 70,
+            "name": "Rapier",
+            "range": 5,
+            "twoHands": false,
+            "type": "Weapon",
+            "value": 25.0,
+            "weight": 2.0
+        },
+        {
+            "canDualWield": false,
+            "category": "Magic",
+            "damage": {
+                "bonus": 0,
+                "count": 1,
+                "die": 10
+            },
+            "damageType": "Cold",
+            "description": "",
+            "icon": "",
+            "id": 71,
+            "name": "Frost wand",
+            "range": 120,
+            "twoHands": false,
+            "type": "Weapon",
+            "value": 120.0,
+            "weight": 1.0
+        },
+        {
+            "canDualWield": false,
+            "category": "Magic",
+            "damage": {
+                "bonus": 0,
+                "count": 2,
+                "die": 8
+            },
+            "damageType": "Lightning",
+            "description": "",
+            "icon": "",
+            "id": 72,
+            "name": "Storm staff",
+            "range": 120,
+            "twoHands": true,
+            "type": "Weapon",
+            "value": 400.0,
+            "weight": 4.0
+        },
+        {
+            "canDualWield": false,
+            "category": "Melee",
+            "damage": {
+                "bonus": 2,
+                "count": 1,
+                "die": 8
+            },
+            "damageType": "Slashing",
+            "description": "",
+            "icon": "",
+            "id": 73,
+            "name": "Moonsteel sword",
+            "range": 5,
+            "twoHands": false,
+            "type": "Weapon",
+            "value": 500.0,
+            "weight": 2.0
+        },
+        {
+            "armorClassBonus": 5,
+            "category": "Light",
+            "description": "",
+            "icon": "",
+            "id": 74,
+            "name": "Elven chain",
+            "requirements": {},
+            "resistances": {},
+            "slot": "Chest",
+            "type": "Armor",
+            "value": 800.0,
+            "weight": 10.0
         }
     ],
     "mainQuest": 0,
@@ -10770,7 +11016,7 @@
                 "hiddenUntil": "Always on the map",
                 "hinted": false,
                 "icon": "anvil",
-                "kind": "Interior",
+                "kind": "Shop",
                 "mapImage": "",
                 "name": "Bracken's Forge",
                 "parent": 0,
@@ -10784,7 +11030,36 @@
                 "revealItem": 0,
                 "revealPlace": -1,
                 "revealQuest": -1,
-                "type": "Shop"
+                "wares": [
+                    {
+                        "item": 10,
+                        "price": 10
+                    },
+                    {
+                        "item": 61,
+                        "price": 45
+                    },
+                    {
+                        "item": 11,
+                        "price": 50
+                    },
+                    {
+                        "item": 12,
+                        "price": 75
+                    },
+                    {
+                        "item": 13,
+                        "price": 1500
+                    },
+                    {
+                        "item": 14,
+                        "price": 10
+                    },
+                    {
+                        "item": 20,
+                        "price": 1
+                    }
+                ]
             },
             {
                 "biome": 1,
@@ -12072,8 +12347,8 @@
                 "groups": [],
                 "hiddenUntil": "Always on the map",
                 "hinted": false,
-                "icon": "market",
-                "kind": "Interior",
+                "icon": "shop",
+                "kind": "Shop",
                 "mapImage": "",
                 "name": "Bridge market",
                 "parent": 40,
@@ -12087,7 +12362,32 @@
                 "revealItem": 0,
                 "revealPlace": -1,
                 "revealQuest": -1,
-                "type": "Shop"
+                "wares": [
+                    {
+                        "item": 62,
+                        "price": 2
+                    },
+                    {
+                        "item": 17,
+                        "price": 1
+                    },
+                    {
+                        "item": 63,
+                        "price": 25
+                    },
+                    {
+                        "item": 1,
+                        "price": 2
+                    },
+                    {
+                        "item": 64,
+                        "price": 10
+                    },
+                    {
+                        "item": 15,
+                        "price": 50
+                    }
+                ]
             },
             {
                 "biome": 1,
@@ -12824,7 +13124,7 @@
                 "hiddenUntil": "Always on the map",
                 "hinted": false,
                 "icon": "herbs",
-                "kind": "Interior",
+                "kind": "Shop",
                 "mapImage": "",
                 "name": "Moss and Remedies",
                 "parent": 65,
@@ -12838,7 +13138,24 @@
                 "revealItem": 0,
                 "revealPlace": -1,
                 "revealQuest": -1,
-                "type": "Shop"
+                "wares": [
+                    {
+                        "item": 64,
+                        "price": 10
+                    },
+                    {
+                        "item": 15,
+                        "price": 50
+                    },
+                    {
+                        "item": 16,
+                        "price": 150
+                    },
+                    {
+                        "item": 65,
+                        "price": 450
+                    }
+                ]
             },
             {
                 "biome": 5,
@@ -12854,7 +13171,7 @@
                 "hiddenUntil": "Always on the map",
                 "hinted": false,
                 "icon": "feather-bow",
-                "kind": "Interior",
+                "kind": "Shop",
                 "mapImage": "",
                 "name": "Bow maker's platform",
                 "parent": 65,
@@ -12868,7 +13185,20 @@
                 "revealItem": 0,
                 "revealPlace": -1,
                 "revealQuest": -1,
-                "type": "Shop"
+                "wares": [
+                    {
+                        "item": 7,
+                        "price": 25
+                    },
+                    {
+                        "item": 66,
+                        "price": 25
+                    },
+                    {
+                        "item": 8,
+                        "price": 50
+                    }
+                ]
             },
             {
                 "biome": 5,
@@ -13388,8 +13718,8 @@
                 "groups": [],
                 "hiddenUntil": "Always on the map",
                 "hinted": false,
-                "icon": "anvil",
-                "kind": "Interior",
+                "icon": "sword",
+                "kind": "Shop",
                 "mapImage": "",
                 "name": "The Great Forge",
                 "parent": 84,
@@ -13403,7 +13733,48 @@
                 "revealItem": 0,
                 "revealPlace": -1,
                 "revealQuest": -1,
-                "type": "Shop"
+                "wares": [
+                    {
+                        "item": 1,
+                        "price": 2
+                    },
+                    {
+                        "item": 67,
+                        "price": 1
+                    },
+                    {
+                        "item": 6,
+                        "price": 5
+                    },
+                    {
+                        "item": 2,
+                        "price": 10
+                    },
+                    {
+                        "item": 68,
+                        "price": 10
+                    },
+                    {
+                        "item": 3,
+                        "price": 15
+                    },
+                    {
+                        "item": 69,
+                        "price": 15
+                    },
+                    {
+                        "item": 70,
+                        "price": 25
+                    },
+                    {
+                        "item": 5,
+                        "price": 30
+                    },
+                    {
+                        "item": 4,
+                        "price": 50
+                    }
+                ]
             },
             {
                 "biome": 4,
@@ -13991,8 +14362,8 @@
                 "groups": [],
                 "hiddenUntil": "Always on the map",
                 "hinted": false,
-                "icon": "mushrooms",
-                "kind": "Interior",
+                "icon": "herbs",
+                "kind": "Shop",
                 "mapImage": "",
                 "name": "Mushroom market",
                 "parent": 102,
@@ -14004,7 +14375,24 @@
                 "revealItem": 0,
                 "revealPlace": -1,
                 "revealQuest": -1,
-                "type": "Shop"
+                "wares": [
+                    {
+                        "item": 64,
+                        "price": 10
+                    },
+                    {
+                        "item": 15,
+                        "price": 50
+                    },
+                    {
+                        "item": 16,
+                        "price": 150
+                    },
+                    {
+                        "item": 65,
+                        "price": 450
+                    }
+                ]
             },
             {
                 "biome": 4,
@@ -14338,8 +14726,8 @@
                 "groups": [],
                 "hiddenUntil": "Always on the map",
                 "hinted": false,
-                "icon": "shop",
-                "kind": "Interior",
+                "icon": "sword",
+                "kind": "Shop",
                 "mapImage": "",
                 "name": "Bone and iron",
                 "parent": 111,
@@ -14351,7 +14739,48 @@
                 "revealItem": 0,
                 "revealPlace": -1,
                 "revealQuest": -1,
-                "type": "Shop"
+                "wares": [
+                    {
+                        "item": 1,
+                        "price": 2
+                    },
+                    {
+                        "item": 67,
+                        "price": 1
+                    },
+                    {
+                        "item": 6,
+                        "price": 5
+                    },
+                    {
+                        "item": 2,
+                        "price": 10
+                    },
+                    {
+                        "item": 68,
+                        "price": 10
+                    },
+                    {
+                        "item": 3,
+                        "price": 15
+                    },
+                    {
+                        "item": 69,
+                        "price": 15
+                    },
+                    {
+                        "item": 70,
+                        "price": 25
+                    },
+                    {
+                        "item": 5,
+                        "price": 30
+                    },
+                    {
+                        "item": 4,
+                        "price": 50
+                    }
+                ]
             },
             {
                 "biome": 3,
@@ -14911,8 +15340,8 @@
                 "groups": [],
                 "hiddenUntil": "Always on the map",
                 "hinted": false,
-                "icon": "market",
-                "kind": "Interior",
+                "icon": "moon-staff",
+                "kind": "Shop",
                 "mapImage": "",
                 "name": "The night bazaar",
                 "parent": 131,
@@ -14926,7 +15355,32 @@
                 "revealItem": 0,
                 "revealPlace": -1,
                 "revealQuest": -1,
-                "type": "Shop"
+                "wares": [
+                    {
+                        "item": 9,
+                        "price": 100
+                    },
+                    {
+                        "item": 71,
+                        "price": 120
+                    },
+                    {
+                        "item": 72,
+                        "price": 400
+                    },
+                    {
+                        "item": 73,
+                        "price": 500
+                    },
+                    {
+                        "item": 74,
+                        "price": 800
+                    },
+                    {
+                        "item": 65,
+                        "price": 450
+                    }
+                ]
             },
             {
                 "biome": 6,
@@ -15813,8 +16267,8 @@
                 "groups": [],
                 "hiddenUntil": "Always on the map",
                 "hinted": false,
-                "icon": "market",
-                "kind": "Interior",
+                "icon": "shop",
+                "kind": "Shop",
                 "mapImage": "",
                 "name": "Fish market",
                 "parent": 158,
@@ -15828,7 +16282,32 @@
                 "revealItem": 0,
                 "revealPlace": -1,
                 "revealQuest": -1,
-                "type": "Shop"
+                "wares": [
+                    {
+                        "item": 62,
+                        "price": 2
+                    },
+                    {
+                        "item": 17,
+                        "price": 1
+                    },
+                    {
+                        "item": 63,
+                        "price": 25
+                    },
+                    {
+                        "item": 1,
+                        "price": 2
+                    },
+                    {
+                        "item": 64,
+                        "price": 10
+                    },
+                    {
+                        "item": 15,
+                        "price": 50
+                    }
+                ]
             },
             {
                 "biome": 2,
@@ -16391,7 +16870,7 @@
                 "hiddenUntil": "Always on the map",
                 "hinted": false,
                 "icon": "herbs",
-                "kind": "Interior",
+                "kind": "Shop",
                 "mapImage": "",
                 "name": "House of leeches",
                 "parent": 176,
@@ -16405,7 +16884,24 @@
                 "revealItem": 0,
                 "revealPlace": -1,
                 "revealQuest": -1,
-                "type": "Shop"
+                "wares": [
+                    {
+                        "item": 64,
+                        "price": 10
+                    },
+                    {
+                        "item": 15,
+                        "price": 50
+                    },
+                    {
+                        "item": 16,
+                        "price": 150
+                    },
+                    {
+                        "item": 65,
+                        "price": 450
+                    }
+                ]
             },
             {
                 "biome": 7,
@@ -16905,8 +17401,8 @@
                 "groups": [],
                 "hiddenUntil": "Always on the map",
                 "hinted": false,
-                "icon": "market",
-                "kind": "Interior",
+                "icon": "moon-staff",
+                "kind": "Shop",
                 "mapImage": "",
                 "name": "Everything Must Go",
                 "parent": 193,
@@ -16918,7 +17414,32 @@
                 "revealItem": 0,
                 "revealPlace": -1,
                 "revealQuest": -1,
-                "type": "Shop"
+                "wares": [
+                    {
+                        "item": 9,
+                        "price": 100
+                    },
+                    {
+                        "item": 71,
+                        "price": 120
+                    },
+                    {
+                        "item": 72,
+                        "price": 400
+                    },
+                    {
+                        "item": 73,
+                        "price": 500
+                    },
+                    {
+                        "item": 74,
+                        "price": 800
+                    },
+                    {
+                        "item": 65,
+                        "price": 450
+                    }
+                ]
             },
             {
                 "biome": 9,
@@ -17697,7 +18218,7 @@
                 "hiddenUntil": "Always on the map",
                 "hinted": false,
                 "icon": "anvil",
-                "kind": "Interior",
+                "kind": "Shop",
                 "mapImage": "",
                 "name": "The lava forge",
                 "parent": 218,
@@ -17711,7 +18232,36 @@
                 "revealItem": 0,
                 "revealPlace": -1,
                 "revealQuest": -1,
-                "type": "Shop"
+                "wares": [
+                    {
+                        "item": 10,
+                        "price": 10
+                    },
+                    {
+                        "item": 61,
+                        "price": 45
+                    },
+                    {
+                        "item": 11,
+                        "price": 50
+                    },
+                    {
+                        "item": 12,
+                        "price": 75
+                    },
+                    {
+                        "item": 13,
+                        "price": 1500
+                    },
+                    {
+                        "item": 14,
+                        "price": 10
+                    },
+                    {
+                        "item": 20,
+                        "price": 1
+                    }
+                ]
             },
             {
                 "biome": 8,
@@ -19946,5 +20496,6 @@
         10,
         15
     ],
-    "statMethod": "Divide points"
+    "statMethod": "Divide points",
+    "travelEvents": []
 }

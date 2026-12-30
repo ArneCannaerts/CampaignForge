@@ -38,6 +38,14 @@ static const std::vector<WeaponOption> WEAPONS = {
     {"Shortbow",     {1, DiceTypes::D6},  DamageTypes::PIERCING,    WeaponCategory::RANGED, 80,  true,  false, 2,  25},
     {"Longbow",      {1, DiceTypes::D8},  DamageTypes::PIERCING,    WeaponCategory::RANGED, 150, true,  false, 2,  50},
     {"Fire wand",    {1, DiceTypes::D10}, DamageTypes::FIRE,        WeaponCategory::MAGIC,  120, false, false, 1,  100},
+    {"Spear",        {1, DiceTypes::D6},  DamageTypes::PIERCING,    WeaponCategory::MELEE,  5,   false, false, 3,  1},
+    {"Battleaxe",    {1, DiceTypes::D8},  DamageTypes::SLASHING,    WeaponCategory::MELEE,  5,   false, false, 4,  10},
+    {"Warhammer",    {1, DiceTypes::D8},  DamageTypes::BLUDGEONING, WeaponCategory::MELEE,  5,   false, false, 2,  15},
+    {"Rapier",       {1, DiceTypes::D8},  DamageTypes::PIERCING,    WeaponCategory::MELEE,  5,   false, false, 2,  25},
+    {"Light crossbow", {1, DiceTypes::D8}, DamageTypes::PIERCING,   WeaponCategory::RANGED, 80,  true,  false, 5,  25},
+    {"Frost wand",   {1, DiceTypes::D10}, DamageTypes::COLD,        WeaponCategory::MAGIC,  120, false, false, 1,  120},
+    {"Storm staff",  {2, DiceTypes::D8},  DamageTypes::LIGHTNING,   WeaponCategory::MAGIC,  120, true,  false, 4,  400},
+    {"Moonsteel sword", {1, DiceTypes::D8, 2}, DamageTypes::SLASHING, WeaponCategory::MELEE, 5,  false, false, 2,  500},
 };
 
 struct ArmorOption
@@ -57,6 +65,8 @@ static const std::vector<ArmorOption> ARMORS = {
     {"Chain mail",    6, ArmorSlot::CHEST,  ArmorCategory::HEAVY,  13, 55, 75},
     {"Plate armor",   8, ArmorSlot::CHEST,  ArmorCategory::HEAVY,  15, 65, 1500},
     {"Shield",        2, ArmorSlot::SHIELD, ArmorCategory::SHIELD, 0,  6,  10},
+    {"Studded leather", 2, ArmorSlot::CHEST, ArmorCategory::LIGHT, 0,  13, 45},
+    {"Elven chain",   5, ArmorSlot::CHEST,  ArmorCategory::LIGHT,  0,  10, 800},
 };
 
 struct PotionOption
@@ -69,6 +79,8 @@ struct PotionOption
 static const std::vector<PotionOption> POTIONS = {
     {"Potion of healing",         {2, DiceTypes::D4, 2}, 50},
     {"Potion of greater healing", {4, DiceTypes::D4, 4}, 150},
+    {"Potion of superior healing", {8, DiceTypes::D4, 8}, 450},
+    {"Healing herbs",             {1, DiceTypes::D4},     10},
 };
 
 struct EquipmentOption

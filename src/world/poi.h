@@ -30,7 +30,8 @@ enum class POIKind
     CASTLE,
     DUNGEON,
     INTERIOR,  // a place inside another place, such as an inn in a city
-    ENEMIES    // no building, only enemies that stand on the map
+    ENEMIES,   // no building, only enemies that stand on the map
+    SHOP       // where the players buy and sell, inside a place or out in the world
 };
 
 inline std::string ToString(POIKind value)
@@ -42,6 +43,7 @@ inline std::string ToString(POIKind value)
     case POIKind::DUNGEON: return "Dungeon";
     case POIKind::INTERIOR: return "Interior";
     case POIKind::ENEMIES: return "Enemies";
+    case POIKind::SHOP: return "Shop";
     }
     return "Unknown";
 }

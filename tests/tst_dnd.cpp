@@ -10,6 +10,9 @@
 
 #include "campaign/campaign.h"
 #include "campaign/quest.h"
+#include "content/defaultoptions.h"
+#include "content/shops.h"
+#include "world/shop.h"
 #include "character/npc.h"
 #include "inventory/consumable.h"
 #include "inventory/droptable.h"
@@ -207,6 +210,36 @@ private slots:
         QCOMPARE(event.needed, 13);
         QVERIFY(event.failure == TravelResult::HURT);
         QVERIFY(event.land == BiomeKind::SWAMP);
+    }
+
+    void shopsAreSavedWithTheirWares()
+    {
+        Campaign campaign;
+        campaign.SetName("Shops");
+        campaign.SetRuleset(std::make_unique<DnD5eRuleset>());
+        const ItemID torch = campaign.AddItem(CreateDefaultItem("Torch", campaign.NextItemID())).GetID();
+        QCOMPARE(BuyPrice(*campaign.GetItem(torch)), 1);    // proposed price, never free
+        QCOMPARE(SellPrice(*campaign.GetItem(torch)), 0);
+        POI& town = campaign.GetMap().AddPoi(std::make_unique<City>("Town", Coordinate{10, 10}, nullptr, 100));
+        Shop& stall = static_cast<Shop&>(campaign.GetMap().AddPoi(std::make_unique<Shop>("Stall", Coordinate{5, 5}, nullptr)));
+        stall.SetParent(&town);
+        stall.SetWares({{torch, 7}});
+        QVERIFY_THROWS_EXCEPTION(std::invalid_argument, stall.SetWares({{torch, -1}}));
+        QVERIFY_THROWS_EXCEPTION(std::invalid_argument, stall.SetWares({{torch, 1}, {torch, 2}}));
+        QVERIFY_THROWS_EXCEPTION(std::logic_error, campaign.RemoveItem(torch));   // the shop sells it
+
+        const QTemporaryDir folder;
+        const std::filesystem::path file = folder.filePath("shops.cforge").toStdWString();
+        const CForgeStorage storage;
+        QVERIFY(storage.Save(campaign, file));
+        const std::unique_ptr<Campaign> loaded = storage.Load(file);
+        const auto& places = loaded->GetMap().GetPois();
+        QVERIFY(places.at(1)->GetKind() == POIKind::SHOP);
+        QCOMPARE(places.at(1)->GetParent(), places.at(0).get());
+        const Shop& shop = static_cast<const Shop&>(*places.at(1));
+        QCOMPARE(shop.GetWares().size(), 1u);
+        QCOMPARE(shop.GetWares().front().item, torch);
+        QCOMPARE(shop.GetWares().front().price, 7);
     }
 
     void savedCampaignLoadsAgain()

@@ -9,7 +9,6 @@ namespace cforge
 enum class InteriorKind
 {
     INN,
-    SHOP,
     TEMPLE,
     HOUSE,
     HALL,
@@ -22,7 +21,6 @@ inline std::string ToString(InteriorKind value)
     switch (value)
     {
     case InteriorKind::INN: return "Inn";
-    case InteriorKind::SHOP: return "Shop";
     case InteriorKind::TEMPLE: return "Temple";
     case InteriorKind::HOUSE: return "House";
     case InteriorKind::HALL: return "Hall";

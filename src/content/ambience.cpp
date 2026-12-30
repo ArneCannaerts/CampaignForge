@@ -3,6 +3,7 @@
 #include "world/biome.h"
 #include "world/city.h"
 #include "world/interior.h"
+#include "world/shop.h"
 #include "world/poi.h"
 
 namespace cforge
@@ -17,7 +18,8 @@ static std::string Pick(const Texts& texts, int number)
 
 bool IsUnderRoof(const POI* place)
 {
-    return place != nullptr && (place->GetKind() == POIKind::INTERIOR || place->GetKind() == POIKind::DUNGEON);
+    return place != nullptr && (place->GetKind() == POIKind::INTERIOR || place->GetKind() == POIKind::DUNGEON
+                                || (place->GetKind() == POIKind::SHOP && place->GetParent() != nullptr));
 }
 
 static std::string SkyText(PartOfDay time, Weather weather, int number)
@@ -81,8 +83,6 @@ static std::string InsideText(InteriorKind kind, PartOfDay time, int number)
         return late ? Pick({"The last guest sleeps with his head on the bar.", "The fire is almost out, and somebody snores upstairs."}, number)
                     : Pick({"Somebody plays the lute, badly. Nobody minds.", "Two farmers argue about a cow.",
                             "A dog sleeps in front of the fire, right in everybody's way."}, number);
-    case InteriorKind::SHOP:
-        return late ? "Only one candle is still burning." : Pick({"A customer leaves with a very big parcel.", "A cat walks over the counter as if it owns the place."}, number);
     case InteriorKind::TEMPLE: return Pick({"Candles flicker, although there is no wind.", "An old woman prays in the first row."}, number);
     case InteriorKind::HOUSE: return Pick({"A floorboard creaks above you.", "It smells like old bread and wood."}, number);
     case InteriorKind::HALL: return Pick({"Your footsteps echo.", "The people in the paintings follow you with their eyes."}, number);
@@ -172,6 +172,12 @@ std::string LookOf(const POI* place, const Biome* biome)
     case POIKind::ENEMIES:
         return Pick({"The grass is trampled, and the remains of a fire still smoke. You are not alone here.",
                      "Bones lie around, picked clean. Something moves behind the rocks."}, number);
+    case POIKind::SHOP:
+        if (place->GetParent() == nullptr)   // a merchant out in the world
+            return "A wagon full of crates stands here, with a small fire next to it. " + name + " looks you over and starts to unpack."
+                   + Surroundings(place->GetBiome());
+        return Pick({"Shelves up to the ceiling, full of things you need and things you never heard of. A little bell rings when the door opens.",
+                     "It is hard to walk here without knocking something over. Every object has a tag with a price that is too high."}, number);
     case POIKind::INTERIOR:
         break;
     }
@@ -179,8 +185,6 @@ std::string LookOf(const POI* place, const Biome* biome)
     {
     case InteriorKind::INN: return Pick({"A low room full of smoke, laughter and the smell of stew. The tables are scratched with a hundred names.",
                                          "A big fire, a long bar and a stair that creaks. All eyes turn to the door when you come in."}, number);
-    case InteriorKind::SHOP: return Pick({"Shelves up to the ceiling, full of things you need and things you never heard of. A little bell rings when the door opens.",
-                                          "It is hard to walk here without knocking something over. Every object has a tag with a price that is too high."}, number);
     case InteriorKind::TEMPLE: return "Colored light falls through the high windows on rows of worn benches. Your whisper comes back to you.";
     case InteriorKind::HOUSE: return Pick({"A small room with a table, a bed and a cold hearth. Somebody lives here, and left in a hurry.",
                                            "Herbs hang from the ceiling, and a chair still rocks a little."}, number);
@@ -197,11 +201,14 @@ std::string AmbientText(const POI* place, const Biome* biome, int hours, int num
     const PartOfDay time = PartOfDayAt(hours);
     if (place != nullptr && place->GetKind() == POIKind::INTERIOR)
         return InsideText(static_cast<const Interior&>(*place).GetType(), time, number);
+    if (place != nullptr && place->GetKind() == POIKind::SHOP && place->GetParent() != nullptr)
+        return time == PartOfDay::NIGHT ? "Only one candle is still burning."
+                                        : Pick({"A customer leaves with a very big parcel.", "A cat walks over the counter as if it owns the place."}, number);
     if (IsUnderRoof(place))
         return Pick({"Cold air comes from below.", "Your torch makes the shadows walk along with you.", "Somewhere, a stone falls."}, number);
 
     const std::string sky = SkyText(time, WeatherAt(hours, biome), number);
-    if (place == nullptr || place->GetKind() == POIKind::ENEMIES)
+    if (place == nullptr || place->GetKind() == POIKind::ENEMIES || place->GetKind() == POIKind::SHOP)
         return sky + " " + WildText(biome, time, number / 3);
     if (place->GetKind() == POIKind::CASTLE)
         return sky + " " + (time == PartOfDay::NIGHT ? "A guard walks along the wall with a torch." : Pick({"Guards change places at the gate.", "Flags snap in the wind."}, number / 3));

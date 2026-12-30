@@ -5,6 +5,7 @@
 #include "campaign/quest.h"
 #include "mechanics/ruleset/dnd5eruleset.h"
 #include "world/poi.h"
+#include "world/shop.h"
 
 namespace cforge
 {
@@ -377,6 +378,12 @@ void Campaign::RemoveItem(ItemID id)
             throw std::logic_error(p->GetName() + " still drops this item");
         if (p->GetHiddenUntil() == HiddenUntil::ITEM && p->GetRevealItem() == id)
             throw std::logic_error(p->GetName() + " is hidden until the players have this item");
+        if (p->GetKind() == POIKind::SHOP)
+        {
+            const std::vector<Ware>& wares = static_cast<const Shop&>(*p).GetWares();
+            if (std::any_of(wares.begin(), wares.end(), [id](const Ware& w) { return w.item == id; }))
+                throw std::logic_error(p->GetName() + " still sells this item");
+        }
     }
     for (const std::unique_ptr<Character>& c : characters)
     {
