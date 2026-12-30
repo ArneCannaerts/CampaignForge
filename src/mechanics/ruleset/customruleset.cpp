@@ -45,11 +45,37 @@ CustomRuleset::CustomRuleset(const CustomRules& values)
     check(rules.missUpTo >= 0 && rules.criticalFrom <= 21 && rules.missUpTo < rules.criticalFrom,
           "Missing has to be a lower roll than a critical hit");
     check(rules.enemyXpPercent >= 0, "Enemy XP can't be negative");
+    for (const auto& [characterClass, own] : rules.abilities)
+    {
+        for (const Ability& a : own)
+            check(!a.name.empty() && a.level >= 1 && a.uses >= 0 && a.hits >= 1, "An ability needs a name, a level and at least 1 hit");
+    }
 }
 
 const CustomRules& CustomRuleset::GetRules() const
 {
     return rules;
+}
+
+std::vector<Ability> CustomRuleset::Abilities(CharacterClass characterClass, int level) const
+{
+    std::vector<Ability> result = ClassAbilities(characterClass, level);
+    const auto own = rules.abilities.find(characterClass);
+    if (own == rules.abilities.end())
+        return result;
+    for (Ability ability : own->second)
+    {
+        if (ability.level > level)
+            continue;
+        ScaleWithLevel(ability, level);
+        const auto same = std::find_if(result.begin(), result.end(),
+                                       [&](const Ability& a) { return a.name == ability.name; });
+        if (same != result.end())
+            *same = ability;
+        else
+            result.push_back(ability);
+    }
+    return result;
 }
 
 std::string CustomRuleset::GetName() const

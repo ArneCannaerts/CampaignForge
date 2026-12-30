@@ -46,6 +46,11 @@ void Consumable::SetUses(int u)
 }
 
 // Effects
+void Consumable::ClearEffects()
+{
+    effects.clear();
+}
+
 void Consumable::AddEffect(std::unique_ptr<Effect> effect)
 {
     if (!effect)

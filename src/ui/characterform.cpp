@@ -387,7 +387,7 @@ std::unique_ptr<PlayerCharacter> CreateCharacterForm(QWidget* parent, const Camp
             c->SetName(name->text().trimmed().toStdString());   // the face depends on it
         picture->setPixmap(PortraitFor(*c, 180));
         QString text;
-        for (const Ability& a : ClassAbilities(picked, 1))
+        for (const Ability& a : rules.Abilities(picked, 1))
             text += "<b>" + ToQt(a.name) + "</b><br>" + ToQt(a.description) + "<br><br>";
         about->setText("<i>What you can do</i><br><br>" + text);
     };

@@ -159,7 +159,7 @@ void CharacterDialog::Refresh()
     info->setText(text);
 
     text.clear();
-    for (const Ability& ability : ClassAbilities(character.GetCharacterClass(), character.GetLevel()))
+    for (const Ability& ability : rules.Abilities(character.GetCharacterClass(), character.GetLevel()))
     {
         const int uses = MaxUses(ability, character.GetLevel());
         text += ToQt(ability.name) + (ability.isBonus ? ", bonus action" : "");

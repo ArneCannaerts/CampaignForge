@@ -298,7 +298,7 @@ bool Encounter::HasBonusAction() const
 
 std::vector<Ability> Encounter::GetAbilities(const Character& c) const
 {
-    return ClassAbilities(c.GetCharacterClass(), c.GetLevel());
+    return rules->Abilities(c.GetCharacterClass(), c.GetLevel());
 }
 
 int Encounter::UsesLeft(const Character& c, const Ability& ability) const

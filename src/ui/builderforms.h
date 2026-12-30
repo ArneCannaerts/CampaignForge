@@ -43,6 +43,7 @@ bool AddQuestForm(QWidget* parent, Campaign& campaign);
 bool AddTravelEventForm(QWidget* parent, Campaign& campaign);
 bool AddRecipeForm(QWidget* parent, Campaign& campaign);
 bool RulesForm(QWidget* parent, Campaign& campaign);   // custom campaigns: change the rules of the game
+bool AbilitiesForm(QWidget* parent, Campaign& campaign);   // custom campaigns: own class abilities
 
 // Change something that already exists. For places, NPCs and enemies this is also the second step.
 void BiomeDetailsForm(QWidget* parent, Campaign& campaign, Biome& biome);

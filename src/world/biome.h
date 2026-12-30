@@ -2,6 +2,7 @@
 #define BIOME_H
 
 #include "area.h"
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -53,6 +54,15 @@ public:
 
     const std::string& GetName() const;
     void SetName(const std::string& name);   // must not be empty
+
+    // Own land of a custom campaign: its own name and numbers. The kind still gives its colour and scenery.
+    void SetOwnKind(const std::string& kindName, std::optional<float> travelCost, std::optional<float> danger);
+    const std::string& GetOwnKindName() const;   // empty = the normal kind
+    std::optional<float> GetOwnTravelCost() const;
+    std::optional<float> GetOwnDanger() const;
+    std::string KindName() const;
+    float TravelCost() const;    // own number, or that of the kind
+    float Danger() const;        // the chance of an encounter
     const Area& GetArea() const;   // the smallest rectangle around the outline
 
     // The line around the biome, as the creator drew it on the map. Without one it is a rectangle.
@@ -71,6 +81,9 @@ protected:
     Biome(const std::string& name, Area area);
 
 private:
+    std::string ownKindName;
+    std::optional<float> ownTravelCost;
+    std::optional<float> ownDanger;
     std::string name;
     // Vereiste 6: useful and correct object composition (explain why)
     // Object composition: een Biome heeft een Area (het gebied dat het inneemt) als lidvariabele.

@@ -86,6 +86,7 @@ private:
     QComboBox* statMethodField = nullptr;
     QSpinBox* statPointsField = nullptr;
     QSpinBox* levelPointsField = nullptr;
+    QPushButton* abilitiesButton = nullptr;
     QPushButton* rulesButton = nullptr;   // only for a custom campaign
     QListWidget* startingItems = nullptr;
     std::vector<ListTab*> listTabs;

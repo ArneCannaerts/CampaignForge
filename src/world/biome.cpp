@@ -68,4 +68,45 @@ bool Biome::Contains(Coordinate c) const
     return inside;
 }
 
+void Biome::SetOwnKind(const std::string& kindName, std::optional<float> travelCost, std::optional<float> danger)
+{
+    if (travelCost && !(*travelCost > 0))
+        throw std::invalid_argument("Travelling has to take some time");
+    if (danger && !(*danger >= 0 && *danger <= 1))
+        throw std::invalid_argument("The chance of an encounter is between 0 and 1");
+    ownKindName = kindName;
+    ownTravelCost = travelCost;
+    ownDanger = danger;
+}
+
+const std::string& Biome::GetOwnKindName() const
+{
+    return ownKindName;
+}
+
+std::optional<float> Biome::GetOwnTravelCost() const
+{
+    return ownTravelCost;
+}
+
+std::optional<float> Biome::GetOwnDanger() const
+{
+    return ownDanger;
+}
+
+std::string Biome::KindName() const
+{
+    return ownKindName.empty() ? ToString(GetKind()) : ownKindName;
+}
+
+float Biome::TravelCost() const
+{
+    return ownTravelCost.value_or(TravelCostMultiplier());
+}
+
+float Biome::Danger() const
+{
+    return ownDanger.value_or(EncounterChance());
+}
+
 } // namespace cforge

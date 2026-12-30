@@ -8,6 +8,8 @@
 #include <memory>
 #include <stdexcept>
 
+#include "world/dungeon.h"
+#include "world/forest.h"
 #include "campaign/campaign.h"
 #include "campaign/quest.h"
 #include "content/defaultoptions.h"
@@ -363,6 +365,45 @@ private slots:
 
         rules.levelXp = {0, 10, 10};
         QVERIFY_THROWS_EXCEPTION(std::invalid_argument, CustomRuleset{rules});
+    }
+
+    void ownAbilitiesAndPlacesAreSaved()
+    {
+        CustomRules rules;
+        Ability nova;
+        nova.name = "Frost Nova";
+        nova.kind = AbilityKind::SAVE;
+        nova.target = AbilityTarget::ALL_ENEMIES;
+        rules.abilities[CharacterClass::WIZARD] = {nova};
+        Ability bolt = nova;
+        bolt.name = "Fire Bolt";   // replaces the standard one
+        rules.abilities[CharacterClass::WIZARD].push_back(bolt);
+        Campaign campaign;
+        campaign.SetName("Own things");
+        campaign.SetRuleset(std::make_unique<CustomRuleset>(rules));
+        auto land = std::make_unique<Forest>("Ash", Area({0, 10}, {10, 0}));
+        land->SetOwnKind("Ashen waste", 3.0f, 0.5f);
+        Biome& biome = campaign.GetMap().AddBiome(std::move(land));
+        auto tower = std::make_unique<Dungeon>("Spire", Coordinate{5, 5}, &biome);
+        tower->SetOwnKind("Wizard tower", false);
+        campaign.GetMap().AddPoi(std::move(tower));
+
+        const QTemporaryDir folder;
+        const CForgeStorage storage;
+        const std::filesystem::path file = folder.filePath("own.cforge").toStdWString();
+        QVERIFY(storage.Save(campaign, file));
+        const std::unique_ptr<Campaign> loaded = storage.Load(file);
+
+        const std::vector<Ability> abilities = loaded->GetRuleset().Abilities(CharacterClass::WIZARD, 1);
+        QCOMPARE(abilities.size(), ClassAbilities(CharacterClass::WIZARD, 1).size() + 1);
+        QVERIFY(abilities.front().kind == AbilityKind::SAVE);   // Fire Bolt was replaced
+        const Biome& ash = *loaded->GetMap().GetBiomes().front();
+        QCOMPARE(ash.KindName(), std::string("Ashen waste"));
+        QCOMPARE(ash.TravelCost(), 3.0f);
+        QCOMPARE(ash.Danger(), 0.5f);
+        const POI& spire = *loaded->GetMap().GetPois().front();
+        QCOMPARE(spire.GetOwnKindName(), std::string("Wizard tower"));
+        QVERIFY(!spire.CanRestHere());
     }
 
     void savedCampaignLoadsAgain()

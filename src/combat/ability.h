@@ -24,6 +24,21 @@ enum class AbilityKind
     EXTRA_ACTION
 };
 
+inline std::string ToString(AbilityKind value)
+{
+    switch (value)
+    {
+    case AbilityKind::SPELL_ATTACK: return "Attack roll";
+    case AbilityKind::SAVE: return "Saving throw";
+    case AbilityKind::ALWAYS_HITS: return "Always hits";
+    case AbilityKind::WEAPON: return "Weapon attack with extra damage";
+    case AbilityKind::HEAL: return "Heals";
+    case AbilityKind::CONDITION: return "Gives a condition";
+    case AbilityKind::EXTRA_ACTION: return "Extra action";
+    }
+    return "Unknown";
+}
+
 enum class AbilityTarget
 {
     ENEMY,
@@ -32,6 +47,19 @@ enum class AbilityTarget
     ALLIES,
     SELF
 };
+
+inline std::string ToString(AbilityTarget value)
+{
+    switch (value)
+    {
+    case AbilityTarget::ENEMY: return "An enemy";
+    case AbilityTarget::ALL_ENEMIES: return "All enemies";
+    case AbilityTarget::ALLY: return "A friend or yourself";
+    case AbilityTarget::ALLIES: return "All friends";
+    case AbilityTarget::SELF: return "Yourself";
+    }
+    return "Unknown";
+}
 
 // Something that is going on with a fighter
 enum class Condition
@@ -89,6 +117,8 @@ struct Ability
 
 // Everything a class can do at this level, a simple version of the 5e rules
 std::vector<Ability> ClassAbilities(CharacterClass characterClass, int level);
+
+void ScaleWithLevel(Ability& ability, int level);   // ClassAbilities does this already
 
 int MaxUses(const Ability& ability, int level);   // a bit more often at higher levels, 0 = no limit
 

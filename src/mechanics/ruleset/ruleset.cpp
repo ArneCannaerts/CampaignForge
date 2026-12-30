@@ -10,6 +10,11 @@ namespace cforge
 // Default implementations
 // Rulesets inherit these unless they override them.
 // ---------------------------------------------------------------------
+std::vector<Ability> Ruleset::Abilities(CharacterClass characterClass, int level) const
+{
+    return ClassAbilities(characterClass, level);
+}
+
 int Ruleset::RollInitiative(const Character& c) const
 {
     // d20 + DEX modifier. StatModifier() is virtual, so each ruleset's own

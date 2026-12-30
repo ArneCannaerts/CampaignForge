@@ -86,6 +86,13 @@ public:
 
     //getters
     const std::string& GetName() const;
+
+    // Own kind of place of a custom campaign: its own name, and whether you can rest there
+    void SetOwnKind(const std::string& kindName, std::optional<bool> safeToRest);
+    const std::string& GetOwnKindName() const;   // empty = the normal kind
+    std::optional<bool> GetOwnSafeToRest() const;
+    bool CanRestHere() const;       // never while there are enemies
+    std::string Summary() const;    // Describe(), or the own kind
     Coordinate GetCoordinates() const;   // on the map of the place it lies in, or on the map of the world
     const Biome* GetBiome() const;
 
@@ -160,6 +167,8 @@ protected:
 private:
     const POI* parent = nullptr;
     const Biome* biome = nullptr;
+    std::string ownKindName;
+    std::optional<bool> ownSafeToRest;
     Coordinate position;
     std::string name;
     std::string icon;

@@ -52,12 +52,28 @@ using json = nlohmann::json;
 
 //save helpers
 
+static json SaveDice(const DiceRoll& roll)
+{
+    // DiceTypes holds the number of sides (D6 = 6), so it is saved as that number
+    return {{"count", roll.GetCount()}, {"die", static_cast<int>(roll.GetDie())}, {"bonus", roll.GetBonus()}};
+}
+
 static json SaveRules(const CustomRules& rules)
 {
     json hitDie = json::object();
     for (const auto& [characterClass, die] : rules.hitDie)
         hitDie[ToString(characterClass)] = die;
-    return {{"maxStat", rules.maxStat}, {"averageStat", rules.averageStat}, {"pointsPerModifier", rules.pointsPerModifier},
+    json abilities = json::array();
+    for (const auto& [characterClass, own] : rules.abilities)
+    {
+        for (const Ability& a : own)
+            abilities.push_back({{"class", ToString(characterClass)}, {"name", a.name}, {"description", a.description},
+                                 {"level", a.level}, {"uses", a.uses}, {"bonusAction", a.isBonus},
+                                 {"kind", ToString(a.kind)}, {"target", ToString(a.target)}, {"dice", SaveDice(a.dice)},
+                                 {"damageType", ToString(a.damageType)}, {"stat", ToString(a.stat)},
+                                 {"saveStat", ToString(a.saveStat)}, {"condition", ToString(a.condition)}, {"hits", a.hits}});
+    }
+    return {{"abilities", abilities}, {"maxStat", rules.maxStat}, {"averageStat", rules.averageStat}, {"pointsPerModifier", rules.pointsPerModifier},
             {"levelXp", rules.levelXp}, {"proficiency", rules.proficiency}, {"proficiencyEvery", rules.proficiencyEvery},
             {"hitDie", hitDie}, {"baseArmorClass", rules.baseArmorClass}, {"meleeStat", ToString(rules.meleeStat)},
             {"rangedStat", ToString(rules.rangedStat)}, {"magicStat", ToString(rules.magicStat)},
@@ -199,12 +215,6 @@ json SaveQuests(const Campaign& campaign)
 }
 
 // ---- Items, inventory and loadout ----
-
-static json SaveDice(const DiceRoll& roll)
-{
-    // DiceTypes holds the number of sides (D6 = 6), so it is saved as that number
-    return {{"count", roll.GetCount()}, {"die", static_cast<int>(roll.GetDie())}, {"bonus", roll.GetBonus()}};
-}
 
 // The effects of a consumable. GetKind() tells which class each one really is.
 static json SaveEffects(const Consumable& consumable)
@@ -694,6 +704,12 @@ json SaveMap(const Campaign& campaign)
             outline.push_back(SaveCoordinate(c));
         biome["outline"] = outline;
         SaveBiomeExtra(*b, biome);
+        if (!b->GetOwnKindName().empty())
+            biome["ownKind"] = b->GetOwnKindName();
+        if (b->GetOwnTravelCost())
+            biome["travelCost"] = *b->GetOwnTravelCost();
+        if (b->GetOwnDanger())
+            biome["danger"] = *b->GetOwnDanger();
         biomesaves.push_back(biome);
     }
     data["biomes"] = biomesaves;
@@ -709,6 +725,10 @@ json SaveMap(const Campaign& campaign)
         poi["icon"] = p->GetIcon();
         poi["mapImage"] = p->GetMapImage();
         poi["description"] = p->GetDescription();
+        if (!p->GetOwnKindName().empty())
+            poi["ownKind"] = p->GetOwnKindName();
+        if (p->GetOwnSafeToRest())
+            poi["safeToRest"] = *p->GetOwnSafeToRest();
         poi["hiddenUntil"] = ToString(p->GetHiddenUntil());
         poi["revealQuest"] = QuestIndex(campaign, p->GetRevealQuest());   // -1 = none
         poi["revealItem"] = p->GetRevealItem();
@@ -1026,6 +1046,24 @@ static CustomRules LoadRules(const json& data, const std::string& name)
         throw std::runtime_error("Unknown die: d" + std::to_string(die));
     rules.initiativeDie = static_cast<DiceTypes>(die);
     rules.enemyXpPercent = data.value("enemyXpPercent", rules.enemyXpPercent);
+    for (const json& entry : data.value("abilities", json::array()))
+    {
+        Ability a;
+        a.name = entry.at("name").get<std::string>();
+        a.description = entry.value("description", "");
+        a.level = entry.value("level", 1);
+        a.uses = entry.value("uses", 0);
+        a.isBonus = entry.value("bonusAction", false);
+        a.kind = ParseEnum<AbilityKind>(entry.at("kind"), "ability kind");
+        a.target = ParseEnum<AbilityTarget>(entry.at("target"), "ability target");
+        a.dice = LoadDice(entry.at("dice"));
+        a.damageType = ParseEnum<DamageTypes>(entry.at("damageType"), "damage type");
+        a.stat = ParseEnum<StatType>(entry.at("stat"), "stat");
+        a.saveStat = ParseEnum<StatType>(entry.at("saveStat"), "stat");
+        a.condition = ParseEnum<Condition>(entry.at("condition"), "condition");
+        a.hits = entry.value("hits", 1);
+        rules.abilities[ParseEnum<CharacterClass>(entry.at("class"), "class")].push_back(a);
+    }
     return rules;
 }
 
@@ -1406,6 +1444,12 @@ static void LoadMap(Campaign& campaign, const json& data, const LoadedCharacters
     for (const json& b : data.at("biomes"))
     {
         Biome& biome = campaign.GetMap().AddBiome(LoadBiome(b));
+        std::optional<float> travelCost, danger;
+        if (b.contains("travelCost"))
+            travelCost = b.at("travelCost").get<float>();
+        if (b.contains("danger"))
+            danger = b.at("danger").get<float>();
+        biome.SetOwnKind(b.value("ownKind", ""), travelCost, danger);
         std::vector<Coordinate> outline;
         for (const json& point : b.value("outline", json::array()))
             outline.push_back(LoadCoordinate(point));
@@ -1435,6 +1479,10 @@ static void LoadMap(Campaign& campaign, const json& data, const LoadedCharacters
         poi.SetIcon(p.value("icon", ""));
         poi.SetMapImage(p.value("mapImage", ""));
         poi.SetDescription(p.value("description", ""));
+        std::optional<bool> safeToRest;
+        if (p.contains("safeToRest"))
+            safeToRest = p.at("safeToRest").get<bool>();
+        poi.SetOwnKind(p.value("ownKind", ""), safeToRest);
         for (const json& number : p.value("enemies", json::array()))
             poi.AddEnemy(PickFromList(loaded.enemies, number.get<int>(), "enemy"));
         for (const json& number : p.value("groups", json::array()))

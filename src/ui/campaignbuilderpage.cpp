@@ -142,6 +142,12 @@ QWidget* CampaignBuilderPage::BuildPlayersTab()
         if (RulesForm(this, *campaign))
             changed = true;
     });
+    abilitiesButton = new QPushButton("Own class abilities...");
+    connect(abilitiesButton, &QPushButton::clicked, this, [this]()
+    {
+        if (AbilitiesForm(this, *campaign))
+            changed = true;
+    });
     startingItems = new QListWidget;
 
     connect(minPlayersField, &QSpinBox::valueChanged, this, [this]() { changed = true; });
@@ -179,6 +185,7 @@ QWidget* CampaignBuilderPage::BuildPlayersTab()
     form->addRow("Points to divide at the start", statPointsField);
     form->addRow("Stat points per new level", levelPointsField);
     form->addRow("Rules of the game", rulesButton);
+    form->addRow("Abilities of the classes", abilitiesButton);
     form->addRow("New characters start with", startingItems);
     return tab;
 }
@@ -205,7 +212,7 @@ void CampaignBuilderPage::AddListTabs()
         {
             QStringList rows;
             for (const std::unique_ptr<Biome>& b : campaign->GetMap().GetBiomes())
-                rows.append(ToQt(b->GetName() + " (" + ToString(b->GetKind()) + ")"));
+                rows.append(ToQt(b->GetName() + " (" + b->KindName() + ")"));
             return rows;
         },
         nullptr,   // you add them on the map
@@ -221,7 +228,7 @@ void CampaignBuilderPage::AddListTabs()
                 QString arrows;   // one for every place around it
                 for (const POI* outer = p->GetParent(); outer != nullptr; outer = outer->GetParent())
                     arrows += "- ";
-                rows.append(arrows + ToQt(p->Describe()) + " NPCs: "
+                rows.append(arrows + ToQt(p->Summary()) + " NPCs: "
                             + QString::number(p->GetResidents().size()) + (p->IsHidden() ? " (hidden)" : ""));
             }
             return rows;
@@ -699,7 +706,7 @@ void CampaignBuilderPage::ShowCampaign()
     statPointsField->setEnabled(campaign->GetStatMethod() == StatMethod::POINT_BUY);
     // A standard campaign uses the rules as they are
     QFormLayout* rulesForm = static_cast<QFormLayout*>(rulesButton->parentWidget()->layout());
-    for (QWidget* field : std::initializer_list<QWidget*>{statPointsField, levelPointsField, rulesButton})
+    for (QWidget* field : std::initializer_list<QWidget*>{statPointsField, levelPointsField, rulesButton, abilitiesButton})
         rulesForm->setRowVisible(field, campaign->IsCustom());
     biomeMap->SetMap(&campaign->GetMap());
     placeMap->SetMap(&campaign->GetMap());

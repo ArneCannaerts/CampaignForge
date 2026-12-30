@@ -48,7 +48,7 @@ Core classes must be able to ask for rule results (modifiers, XP thresholds, arm
 - [x] Add armor class and initiative calculations to the ruleset.
 - [x] Allow a campaign to own and switch its active ruleset.
 - [x] Add a `DiceRoll` value class (count, die, bonus; e.g. `2d6+1`) built on `Dice`.
-- [ ] Investigate a data-driven `CustomRuleset` without changing the core campaign data model.
+- [x] Investigate a data-driven `CustomRuleset` without changing the core campaign data model.
 
 ## 5. Character progression and data validation
 
@@ -252,7 +252,7 @@ The progression foundation must let a character retain their progression state w
 - [x] Spell and ability systems (a simple version, 3 per class)
 - [x] Crafting recipes and material requirements
 - [ ] Campaign sharing and export
-- [ ] Additional rulesets and customization tools
+- [x] Additional rulesets and customization tools
 
 ---
 

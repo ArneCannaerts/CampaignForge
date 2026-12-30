@@ -4,6 +4,7 @@
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDialogButtonBox>
+#include <QDoubleSpinBox>
 #include <QFormLayout>
 #include <QHBoxLayout>
 #include <QLineEdit>
@@ -24,6 +25,7 @@
 #include "content/ambience.h"
 #include "content/defaultoptions.h"
 #include "content/shops.h"
+#include "effect/damageeffect.h"
 #include "effect/healeffect.h"
 #include "effect/statmodifiereffect.h"
 #include "inventory/armor.h"
@@ -143,6 +145,39 @@ static QSpinBox* MakeNumberField(int min, int max, int value)
     box->setRange(min, max);
     box->setValue(value);
     return box;
+}
+
+static QComboBox* MakeDieBox(DiceTypes chosen)
+{
+    QComboBox* box = new QComboBox;
+    for (DiceTypes d : {DiceTypes::D4, DiceTypes::D6, DiceTypes::D8, DiceTypes::D10, DiceTypes::D12, DiceTypes::D20, DiceTypes::D100})
+    {
+        box->addItem("d" + QString::number(static_cast<int>(d)), static_cast<int>(d));
+        if (d == chosen)
+            box->setCurrentIndex(box->count() - 1);
+    }
+    return box;
+}
+
+template <typename E>
+static QComboBox* MakeChosenBox(E last, E chosen)
+{
+    QComboBox* box = MakeEnumBox(last);
+    box->setCurrentIndex(static_cast<int>(chosen));
+    return box;
+}
+
+// A form with many fields scrolls
+static QFormLayout* Scrolling(QFormLayout* fields)
+{
+    fields->setRowWrapPolicy(QFormLayout::WrapAllRows);   // label above its field, so it stays narrow
+    QScrollArea* scroll = new QScrollArea;
+    scroll->setWidget(fields->parentWidget());
+    scroll->setWidgetResizable(true);
+    scroll->setMinimumSize(440, 440);
+    QFormLayout* form = new QFormLayout(new QWidget);
+    form->addRow(scroll);
+    return form;
 }
 
 // A list where every row can be ticked, with a button to make a new one without leaving the form
@@ -549,10 +584,40 @@ void BiomeDetailsForm(QWidget* parent, Campaign& campaign, Biome& biome)
     form->addRow("Name", name);
     form->addRow("The places here", places);
 
+    // Own land: its own name, how slow it is and how dangerous
+    QLineEdit* ownKind = nullptr;
+    QDoubleSpinBox* travelCost = nullptr;
+    QSpinBox* danger = nullptr;
+    if (campaign.IsCustom())
+    {
+        ownKind = new QLineEdit(ToQt(biome.GetOwnKindName()));
+        ownKind->setPlaceholderText(ToQt(ToString(biome.GetKind())));
+        form->addRow("Own kind of land", ownKind);
+        travelCost = new QDoubleSpinBox;
+        travelCost->setRange(0.1, 100);
+        travelCost->setSingleStep(0.1);
+        travelCost->setValue(biome.TravelCost());
+        form->addRow("Travel time (1 = normal)", travelCost);
+        danger = MakeNumberField(0, 100, qRound(biome.Danger() * 100));
+        danger->setSuffix("%");
+        form->addRow("Chance of an encounter", danger);
+    }
+
     bool isNewMap = false;
     RunForm(parent, "Details of " + ToQt(biome.GetName()), form, [&]()
     {
         biome.SetName(ReadName(name));
+        if (ownKind != nullptr)
+        {
+            // Only remember a number that differs from what the kind already does
+            std::optional<float> ownCost;
+            std::optional<float> ownDanger;
+            if (std::abs(travelCost->value() - biome.TravelCostMultiplier()) > 0.01)
+                ownCost = static_cast<float>(travelCost->value());
+            if (danger->value() != qRound(biome.EncounterChance() * 100))
+                ownDanger = danger->value() / 100.0f;
+            biome.SetOwnKind(ownKind->text().trimmed().toStdString(), ownCost, ownDanger);
+        }
         for (POI* p : campaign.GetMap().GetPlacesInside(nullptr))
         {
             if (p->GetBiome() != &biome || p->GetKind() == POIKind::ENEMIES || p == campaign.GetPartyPlace())
@@ -824,6 +889,19 @@ void PoiDetailsForm(QWidget* parent, Campaign& campaign, POI& poi)
     QFormLayout* form = new QFormLayout(new QWidget);
     QLineEdit* name = new QLineEdit(ToQt(poi.GetName()));
     form->addRow("Name", name);
+    QLineEdit* ownKind = nullptr;   // own kind of place, only in a custom campaign
+    QComboBox* rest = nullptr;
+    if (campaign.IsCustom())
+    {
+        ownKind = new QLineEdit(ToQt(poi.GetOwnKindName()));
+        ownKind->setPlaceholderText(ToQt(ToString(poi.GetKind())) + ", or for example Wizard tower");
+        form->addRow("Own kind of place", ownKind);
+        rest = new QComboBox;
+        rest->addItems({"As usual for this kind", "You can rest when there are no enemies", "You can never rest here"});
+        if (poi.GetOwnSafeToRest())
+            rest->setCurrentIndex(*poi.GetOwnSafeToRest() ? 1 : 2);
+        form->addRow("Resting", rest);
+    }
     // A shop only gets the picture of a kind of shop, or one that the creator uploads
     std::vector<std::pair<QString, QString>> choices;
     if (poi.GetKind() == POIKind::SHOP)
@@ -988,6 +1066,13 @@ void PoiDetailsForm(QWidget* parent, Campaign& campaign, POI& poi)
     RunForm(parent, "Details of " + ToQt(poi.GetName()), form, [&]()
     {
         poi.SetName(ReadName(name));
+        if (ownKind != nullptr)
+        {
+            std::optional<bool> safe;
+            if (rest->currentIndex() > 0)
+                safe = rest->currentIndex() == 1;
+            poi.SetOwnKind(ownKind->text().trimmed().toStdString(), safe);
+        }
         poi.SetPuzzle(puzzle->GetPuzzle());
 
         // Ask again, because new ones may have been made from this form
@@ -1336,6 +1421,9 @@ bool AddEnemyForm(QWidget* parent, Campaign& campaign)
     QSpinBox* strength = MakeNumberField(1, 30, 10);
     QSpinBox* dexterity = MakeNumberField(1, 30, 10);
     QSpinBox* intelligence = MakeNumberField(1, 30, 10);
+    QSpinBox* constitution = MakeNumberField(1, 30, 10);
+    QSpinBox* wisdom = MakeNumberField(1, 30, 10);
+    QSpinBox* charisma = MakeNumberField(1, 30, 10);
     QComboBox* weapon = new QComboBox;
     weapon->addItem("Bare hands");
     std::vector<const Item*> weapons;
@@ -1353,7 +1441,8 @@ bool AddEnemyForm(QWidget* parent, Campaign& campaign)
     form->addRow("Name", name);
     const std::vector<std::pair<QString, QWidget*>> ownFields = {
         {"Race", race}, {"Class", characterClass}, {"Challenge", challenge}, {"Health", health},
-        {"Strength", strength}, {"Dexterity", dexterity}, {"Intelligence", intelligence}, {"Weapon", weapon}};
+        {"Strength", strength}, {"Dexterity", dexterity}, {"Constitution", constitution},
+        {"Intelligence", intelligence}, {"Wisdom", wisdom}, {"Charisma", charisma}, {"Weapon", weapon}};
     for (const auto& [label, field] : ownFields)
         form->addRow(label, field);
 
@@ -1398,6 +1487,12 @@ bool AddEnemyForm(QWidget* parent, Campaign& campaign)
         enemy.SetStat(StatType::STRENGTH, option.strength, rules);
         enemy.SetStat(StatType::DEXTERITY, option.dexterity, rules);
         enemy.SetStat(StatType::INTELLIGENCE, option.intelligence, rules);
+        if (isOwn())
+        {
+            enemy.SetStat(StatType::CONSTITUTION, constitution->value(), rules);
+            enemy.SetStat(StatType::WISDOM, wisdom->value(), rules);
+            enemy.SetStat(StatType::CHARISMA, charisma->value(), rules);
+        }
         if (ownWeapon)
             enemy.Equip(enemy.AddCopy(*ownWeapon));
         added = &enemy;
@@ -1411,27 +1506,73 @@ bool AddEnemyForm(QWidget* parent, Campaign& campaign)
 void EnemyDetailsForm(QWidget* parent, Campaign& campaign, Enemy& enemy)
 {
     QLineEdit* name = new QLineEdit(ToQt(enemy.GetInfo().name));
-    QSpinBox* health = MakeNumberField(1, 10000, enemy.GetMaxHealth());
     IconField* icon = new IconField(enemy.GetInfo().icon, IconFor(enemy));
     DropsField* drops = new DropsField(campaign, enemy.GetDrops());
 
-    QFormLayout* form = new QFormLayout(new QWidget);
-    form->addRow("Name", name);
-    form->addRow("Icon", icon);
-    form->addRow("Health", health);
-    form->addRow("Drops when defeated", drops);
-    form->setRowVisible(health, campaign.IsCustom());
+    QFormLayout* fields = new QFormLayout(new QWidget);
+    fields->addRow("Name", name);
+    fields->addRow("Icon", icon);
+    fields->addRow("Drops when defeated", drops);
+
+    // A custom campaign can change everything about an enemy
+    QSpinBox* health = nullptr;
+    QComboBox* race = nullptr;
+    QComboBox* characterClass = nullptr;
+    QComboBox* challenge = nullptr;
+    std::vector<QSpinBox*> stats;
+    std::vector<QCheckBox*> immunities;
+    if (campaign.IsCustom())
+    {
+        health = MakeNumberField(1, 10000, enemy.GetMaxHealth());
+        fields->addRow("Health", health);
+        race = MakeChosenBox(CharacterRace::TIEFLING, enemy.GetRace());
+        fields->addRow("Race", race);
+        characterClass = MakeChosenBox(CharacterClass::WIZARD, enemy.GetCharacterClass());
+        fields->addRow("Class", characterClass);
+        challenge = MakeChallengeBox();
+        for (int i = 0; i < challenge->count(); i++)
+        {
+            if (challenge->itemData(i).toFloat() == enemy.GetChallangeRating())
+                challenge->setCurrentIndex(i);
+        }
+        fields->addRow("Challenge", challenge);
+        for (int i = 0; i <= static_cast<int>(StatType::CHARISMA); i++)
+        {
+            const StatType stat = static_cast<StatType>(i);
+            stats.push_back(MakeNumberField(1, 30, enemy.GetStat(stat)));
+            fields->addRow(ToQt(ToString(stat)), stats.back());
+        }
+        for (int i = 0; i <= static_cast<int>(DamageTypes::TRUE_DAMAGE); i++)
+        {
+            const DamageTypes damage = static_cast<DamageTypes>(i);
+            immunities.push_back(new QCheckBox("Immune to " + ToQt(ToString(damage)).toLower() + " damage"));
+            immunities.back()->setChecked(enemy.GetImmunities().count(damage) > 0);
+            fields->addRow(immunities.back());
+        }
+    }
+    QFormLayout* form = campaign.IsCustom() ? Scrolling(fields) : fields;
 
     RunForm(parent, "Details of " + ToQt(enemy.GetInfo().name), form, [&]()
     {
         enemy.SetName(ReadName(name));
         enemy.SetIcon(icon->GetIconName());
-        if (campaign.IsCustom())
-        {
-            enemy.SetMaxHealth(health->value());
-            enemy.SetHealth(health->value());
-        }
         enemy.SetDrops(drops->GetDrops());
+        if (!campaign.IsCustom())
+            return;
+        enemy.SetMaxHealth(health->value());
+        enemy.SetHealth(health->value());
+        enemy.SetRace(PickedEnum<CharacterRace>(race));
+        enemy.SetCharacterClass(PickedEnum<CharacterClass>(characterClass));
+        enemy.SetChallangeRating(challenge->currentData().toFloat());
+        for (std::size_t i = 0; i < stats.size(); i++)
+            enemy.SetStat(static_cast<StatType>(i), stats[i]->value(), campaign.GetRuleset());
+        for (std::size_t i = 0; i < immunities.size(); i++)
+        {
+            const DamageTypes damage = static_cast<DamageTypes>(i);
+            enemy.RemoveImmunity(damage);
+            if (immunities[i]->isChecked())
+                enemy.AddImmunity(damage);
+        }
     }, "Save details");
 }
 
@@ -1525,6 +1666,316 @@ void GroupDetailsForm(QWidget* parent, Campaign& campaign, EnemyGroup& group)
 
 // ---- Item ----
 
+// What a potion and the like does: as many effects as the creator wants
+class EffectsField : public QWidget
+{
+public:
+    explicit EffectsField(const Consumable* current)
+    {
+        rows = new QVBoxLayout(this);
+        rows->setContentsMargins(0, 0, 0, 0);
+        QPushButton* add = new QPushButton("Another effect");
+        add->setAutoDefault(false);
+        rows->addWidget(add);
+        connect(add, &QPushButton::clicked, this, [this]() { AddRow(nullptr); });
+        if (current == nullptr)
+            AddRow(nullptr);
+        else
+            for (const std::unique_ptr<Effect>& effect : current->GetEffects())
+                AddRow(effect.get());
+    }
+
+    void Fill(Consumable& consumable) const
+    {
+        consumable.ClearEffects();
+        for (const Row& row : effects)
+        {
+            const DiceRoll dice(row.count->value(), static_cast<DiceTypes>(row.die->currentData().toInt()), row.bonus->value());
+            switch (row.kind->currentIndex())
+            {
+            case 0: consumable.AddEffect(std::make_unique<HealEffect>(dice)); break;
+            case 1: consumable.AddEffect(std::make_unique<DamageEffect>(dice, PickedEnum<DamageTypes>(row.damage))); break;
+            case 2: consumable.AddEffect(std::make_unique<StatModifierEffect>(PickedEnum<StatType>(row.stat), row.amount->value())); break;
+            default: break;   // "Nothing" takes the effect away
+            }
+        }
+    }
+
+private:
+    struct Row
+    {
+        QComboBox* kind;
+        QSpinBox* count;
+        QComboBox* die;
+        QSpinBox* bonus;
+        QComboBox* damage;
+        QComboBox* stat;
+        QSpinBox* amount;
+    };
+
+    void AddRow(const Effect* effect)
+    {
+        int kind = 0;
+        int count = 1;
+        DiceTypes die = DiceTypes::D4;
+        int bonus = 0;
+        DamageTypes damage = DamageTypes::FIRE;
+        StatType stat = StatType::STRENGTH;
+        int amount = 1;
+        auto takeDice = [&](const DiceRoll& roll)
+        {
+            count = roll.GetCount();
+            die = roll.GetDie();
+            bonus = roll.GetBonus();
+        };
+        if (effect != nullptr && effect->GetKind() == EffectKind::HEAL)
+            takeDice(static_cast<const HealEffect*>(effect)->GetRoll());
+        else if (effect != nullptr && effect->GetKind() == EffectKind::DAMAGE)
+        {
+            kind = 1;
+            takeDice(static_cast<const DamageEffect*>(effect)->GetRoll());
+            damage = static_cast<const DamageEffect*>(effect)->GetDamageType();
+        }
+        else if (effect != nullptr)
+        {
+            kind = 2;
+            stat = static_cast<const StatModifierEffect*>(effect)->GetStat();
+            amount = static_cast<const StatModifierEffect*>(effect)->GetAmount();
+        }
+
+        Row row{new QComboBox, MakeNumberField(1, 100, count), MakeDieBox(die), MakeNumberField(-100, 1000, bonus),
+                MakeChosenBox(DamageTypes::TRUE_DAMAGE, damage), MakeChosenBox(StatType::CHARISMA, stat),
+                MakeNumberField(-30, 30, amount)};
+        row.kind->addItems({"Heals", "Does damage", "Changes a stat", "Nothing (remove)"});
+        row.kind->setCurrentIndex(kind);
+
+        QWidget* box = new QWidget;
+        QVBoxLayout* lines = new QVBoxLayout(box);   // two lines, so it stays narrow
+        lines->setContentsMargins(0, 0, 0, 0);
+        QHBoxLayout* what = new QHBoxLayout;
+        QHBoxLayout* howMuch = new QHBoxLayout;
+        for (QWidget* field : std::vector<QWidget*>{row.kind, row.damage, row.stat})
+            what->addWidget(field);
+        for (QWidget* field : std::vector<QWidget*>{row.count, row.die, row.bonus, row.amount})
+            howMuch->addWidget(field);
+        lines->addLayout(what);
+        lines->addLayout(howMuch);
+        auto show = [row]()
+        {
+            const int picked = row.kind->currentIndex();
+            row.count->setVisible(picked < 2);
+            row.die->setVisible(picked < 2);
+            row.bonus->setVisible(picked < 2);
+            row.damage->setVisible(picked == 1);
+            row.stat->setVisible(picked == 2);
+            row.amount->setVisible(picked == 2);
+        };
+        connect(row.kind, &QComboBox::currentIndexChanged, box, show);
+        rows->insertWidget(rows->count() - 1, box);
+        show();
+        effects.push_back(row);
+    }
+
+    QVBoxLayout* rows = nullptr;
+    std::vector<Row> effects;
+};
+
+// The fields of an item of your own: what every item has, then what this category has.
+// Adding and editing use the same ones. 'current' is null for a new item.
+class OwnItemFields
+{
+public:
+    OwnItemFields(QFormLayout* form, ItemType type, const Item* current, const QIcon& typeIcon)
+        : form(form), type(type)
+    {
+        const auto* weapon = dynamic_cast<const Weapon*>(current);
+        const auto* armor = dynamic_cast<const Armor*>(current);
+        const auto* consumable = dynamic_cast<const Consumable*>(current);
+        const auto* equipment = dynamic_cast<const Equipment*>(current);
+        const auto* material = dynamic_cast<const Material*>(current);
+
+        name = Add("Name", new QLineEdit(current != nullptr ? ToQt(current->GetName()) : ""));
+        icon = Add("Icon", new IconField(current != nullptr ? current->GetIcon() : "",
+                                         current != nullptr ? IconFor(*current) : typeIcon));
+        description = Add("Description", new QLineEdit(current != nullptr ? ToQt(current->GetDesc()) : ""));
+        weight = Add("Weight", new QDoubleSpinBox);   // some default items weigh 0.5
+        weight->setRange(0, 1000);
+        weight->setValue(current != nullptr ? current->GetWeight() : 1);
+        value = Add("Value", new QDoubleSpinBox);
+        value->setRange(0, 1000000);
+        value->setValue(current != nullptr ? current->GetValue() : 1);
+
+        switch (type)
+        {
+        case ItemType::WEAPON:
+        {
+            const DiceRoll damage = weapon != nullptr ? weapon->GetDamage() : DiceRoll(1, DiceTypes::D4);
+            diceCount = Add("Number of dice", MakeNumberField(1, 100, damage.GetCount()));
+            die = Add("Dice", MakeDieBox(damage.GetDie()));
+            bonus = Add("Bonus", MakeNumberField(-100, 1000, damage.GetBonus()));
+            damageType = Add("Damage type", MakeChosenBox(DamageTypes::TRUE_DAMAGE,
+                             weapon != nullptr ? weapon->GetDamageType() : DamageTypes::BLUDGEONING));
+            category = Add("Category", MakeChosenBox(WeaponCategory::MAGIC,
+                           weapon != nullptr ? weapon->GetCategory() : WeaponCategory::MELEE));
+            range = Add("Range in feet", MakeNumberField(0, 10000, weapon != nullptr ? weapon->GetRange() : 5));
+            twoHands = Add("Two-handed", new QCheckBox);
+            twoHands->setChecked(weapon != nullptr && weapon->TwoHandsRequired());
+            dualWield = Add("Can hold two of them", new QCheckBox);
+            dualWield->setChecked(weapon != nullptr && weapon->CanDualWield());
+            break;
+        }
+        case ItemType::ARMOR:
+            armorClass = Add("Armor class bonus", MakeNumberField(-30, 100, armor != nullptr ? armor->GetArmorClassBonus() : 1));
+            slot = Add("Worn on", MakeChosenBox(ArmorSlot::SHIELD, armor != nullptr ? armor->GetSlot() : ArmorSlot::CHEST));
+            category = Add("Category", MakeChosenBox(ArmorCategory::HEAVY,
+                           armor != nullptr && armor->GetCategory() != ArmorCategory::SHIELD ? armor->GetCategory()
+                                                                                             : ArmorCategory::LIGHT));
+            for (int i = 0; i <= static_cast<int>(StatType::CHARISMA); i++)
+            {
+                const StatType stat = static_cast<StatType>(i);
+                needed.push_back(Add(ToQt(ToString(stat)) + " needed",
+                                     MakeNumberField(0, 30, armor != nullptr ? armor->GetRequirement(stat) : 0)));
+            }
+            for (int i = 0; i <= static_cast<int>(DamageTypes::TRUE_DAMAGE); i++)
+            {
+                const float share = armor != nullptr ? armor->GetResistance(static_cast<DamageTypes>(i)) : 0;
+                resistances.push_back(Add("Stops this much " + ToQt(ToString(static_cast<DamageTypes>(i))).toLower() + " damage",
+                                          MakeNumberField(0, 100, qRound(share * 100))));
+                resistances.back()->setSuffix("%");
+            }
+            break;
+        case ItemType::CONSUMABLE:
+            effects = Add("What it does", new EffectsField(consumable));
+            uses = Add("Times you can use it", MakeNumberField(1, 1000, consumable != nullptr ? consumable->GetUses() : 1));
+            break;
+        case ItemType::EQUIPMENT:
+            category = Add("Category", MakeChosenBox(EquipmentCategory::OTHER,
+                           equipment != nullptr ? equipment->GetCategory() : EquipmentCategory{}));
+            slot = Add("Worn on", MakeChosenBox(EquipmentSlot::NONE, equipment != nullptr ? equipment->GetSlot() : EquipmentSlot{}));
+            hands = Add("Hands needed", MakeNumberField(0, 2, equipment != nullptr ? equipment->GetRequiredHands() : 0));
+            break;
+        case ItemType::MATERIAL:
+            category = Add("Category", MakeChosenBox(MaterialCategory::OTHER,
+                           material != nullptr ? material->GetCategory() : MaterialCategory{}));
+            rarity = Add("Rarity", MakeChosenBox(MaterialRarity::LEGENDARY,
+                         material != nullptr ? material->GetRarity() : MaterialRarity{}));
+            break;
+        default:   // quest items and other things only have what every item has
+            break;
+        }
+    }
+
+    void Show(bool visible)
+    {
+        for (QWidget* field : fields)
+            form->setRowVisible(field, visible);
+    }
+
+    std::string Name() const
+    {
+        return ReadName(name);
+    }
+
+    // 'item' has to be of the type that these fields were made for
+    void Apply(Item& item) const
+    {
+        item.SetName(Name());
+        item.SetIcon(icon->GetIconName());
+        item.SetDesc(description->text().toStdString());
+        item.SetWeight(static_cast<float>(weight->value()));
+        item.SetValue(static_cast<float>(value->value()));
+        switch (type)
+        {
+        case ItemType::WEAPON:
+        {
+            Weapon& weapon = static_cast<Weapon&>(item);
+            weapon.SetDamage(DiceRoll(diceCount->value(), static_cast<DiceTypes>(die->currentData().toInt()), bonus->value()));
+            weapon.SetDamageType(PickedEnum<DamageTypes>(damageType));
+            weapon.SetCategory(PickedEnum<WeaponCategory>(category));
+            weapon.SetRange(range->value());
+            weapon.SetHandRequirement(twoHands->isChecked());
+            weapon.SetCanDualWield(dualWield->isChecked());
+            break;
+        }
+        case ItemType::ARMOR:
+        {
+            Armor& armor = static_cast<Armor&>(item);
+            armor.SetArmorClassBonus(armorClass->value());
+            armor.SetSlot(PickedEnum<ArmorSlot>(slot));
+            armor.SetCategory(armor.GetSlot() == ArmorSlot::SHIELD ? ArmorCategory::SHIELD
+                                                                   : PickedEnum<ArmorCategory>(category));
+            for (std::size_t i = 0; i < needed.size(); i++)
+            {
+                const StatType stat = static_cast<StatType>(i);
+                armor.RemoveRequirement(stat);
+                if (needed[i]->value() > 0)
+                    armor.SetRequirement(stat, needed[i]->value());
+            }
+            for (std::size_t i = 0; i < resistances.size(); i++)
+            {
+                const DamageTypes damage = static_cast<DamageTypes>(i);
+                armor.RemoveResistance(damage);
+                if (resistances[i]->value() > 0)
+                    armor.SetResistance(damage, resistances[i]->value() / 100.0f);
+            }
+            break;
+        }
+        case ItemType::CONSUMABLE:
+            effects->Fill(static_cast<Consumable&>(item));
+            static_cast<Consumable&>(item).SetUses(uses->value());
+            break;
+        case ItemType::EQUIPMENT:
+        {
+            Equipment& equipment = static_cast<Equipment&>(item);
+            equipment.SetCategory(PickedEnum<EquipmentCategory>(category));
+            equipment.SetSlot(PickedEnum<EquipmentSlot>(slot));
+            equipment.SetRequiredHands(hands->value());
+            break;
+        }
+        case ItemType::MATERIAL:
+            static_cast<Material&>(item).SetCategory(PickedEnum<MaterialCategory>(category));
+            static_cast<Material&>(item).SetRarity(PickedEnum<MaterialRarity>(rarity));
+            break;
+        default:
+            break;
+        }
+    }
+
+private:
+    template <typename T>
+    T* Add(const QString& label, T* field)
+    {
+        form->addRow(label, field);
+        fields.push_back(field);
+        return field;
+    }
+
+    QFormLayout* form;
+    ItemType type;
+    std::vector<QWidget*> fields;
+    QLineEdit* name = nullptr;
+    IconField* icon = nullptr;
+    QLineEdit* description = nullptr;
+    QDoubleSpinBox* weight = nullptr;
+    QDoubleSpinBox* value = nullptr;
+    QSpinBox* diceCount = nullptr;   // the fields below stay null when the category doesn't have them
+    QComboBox* die = nullptr;
+    QSpinBox* bonus = nullptr;
+    QComboBox* damageType = nullptr;
+    QComboBox* category = nullptr;
+    QSpinBox* range = nullptr;
+    QCheckBox* twoHands = nullptr;
+    QCheckBox* dualWield = nullptr;
+    QSpinBox* armorClass = nullptr;
+    QComboBox* slot = nullptr;
+    std::vector<QSpinBox*> needed;
+    std::vector<QSpinBox*> resistances;
+    EffectsField* effects = nullptr;
+    QSpinBox* uses = nullptr;
+    QSpinBox* hands = nullptr;
+    QComboBox* rarity = nullptr;
+};
+
 static const std::vector<ItemType> ITEM_CATEGORIES = {ItemType::WEAPON, ItemType::ARMOR, ItemType::CONSUMABLE,
                                                       ItemType::EQUIPMENT, ItemType::MATERIAL};
 
@@ -1575,217 +2026,79 @@ bool AddItemForm(QWidget* parent, Campaign& campaign)
     if (campaign.IsCustom())
         item->addItem(typeIcon, "My own");
 
-    QFormLayout* form = new QFormLayout(new QWidget);
-    form->addRow("Item", item);
-
-    // Only for your own item: first what every item has, then what this category has
-    std::vector<QWidget*> ownFields;
-    auto addField = [&](const QString& label, auto* field)
-    {
-        form->addRow(label, field);
-        ownFields.push_back(field);
-        return field;
-    };
-    QLineEdit* name = addField("Name", new QLineEdit);
-    IconField* icon = addField("Icon", new IconField("", typeIcon));
-    QLineEdit* description = addField("Description", new QLineEdit);
-    QSpinBox* weight = addField("Weight", MakeNumberField(0, 1000, 1));
-    QSpinBox* value = addField("Value", MakeNumberField(0, 1000000, 1));
-
-    QComboBox* effect = nullptr;   // the other fields stay null when the category doesn't have them
-    QSpinBox* diceCount = nullptr;
-    QComboBox* die = nullptr;
-    QSpinBox* bonus = nullptr;
-    QComboBox* stat = nullptr;
-    QSpinBox* amount = nullptr;
-    QSpinBox* uses = nullptr;
-    QComboBox* damageType = nullptr;
-    QComboBox* category = nullptr;
-    QSpinBox* range = nullptr;
-    QCheckBox* twoHands = nullptr;
-    QCheckBox* dualWield = nullptr;
-    QSpinBox* armorClass = nullptr;
-    QSpinBox* neededStrength = nullptr;
-    QComboBox* slot = nullptr;
-    QSpinBox* hands = nullptr;
-    QComboBox* rarity = nullptr;
-
-    auto addDice = [&]()
-    {
-        diceCount = addField("Number of dice", MakeNumberField(1, 20, 1));
-        die = addField("Dice", new QComboBox);
-        for (DiceTypes d : {DiceTypes::D4, DiceTypes::D6, DiceTypes::D8, DiceTypes::D10, DiceTypes::D12, DiceTypes::D20})
-            die->addItem("d" + QString::number(static_cast<int>(d)), static_cast<int>(d));
-        bonus = addField("Bonus", MakeNumberField(0, 20, 0));
-    };
-    switch (type)
-    {
-    case ItemType::WEAPON:
-        addDice();
-        damageType = addField("Damage type", MakeEnumBox(DamageTypes::TRUE_DAMAGE));
-        category = addField("Category", MakeEnumBox(WeaponCategory::MAGIC));
-        range = addField("Range in feet", MakeNumberField(0, 1000, 5));
-        twoHands = addField("Two-handed", new QCheckBox);
-        dualWield = addField("Can hold two of them", new QCheckBox);
-        break;
-    case ItemType::ARMOR:
-        armorClass = addField("Armor class bonus", MakeNumberField(0, 20, 1));
-        slot = addField("Worn on", MakeEnumBox(ArmorSlot::SHIELD));
-        category = addField("Category", MakeEnumBox(ArmorCategory::HEAVY));
-        neededStrength = addField("Strength needed", MakeNumberField(0, 20, 0));
-        break;
-    case ItemType::CONSUMABLE:
-        effect = addField("What it does", new QComboBox);
-        effect->addItems({"Heals", "Changes a stat"});
-        addDice();
-        stat = addField("Stat", MakeEnumBox(StatType::CHARISMA));
-        amount = addField("Change", MakeNumberField(-10, 10, 1));
-        uses = addField("Times you can use it", MakeNumberField(1, 100, 1));
-        break;
-    case ItemType::EQUIPMENT:
-        category = addField("Category", MakeEnumBox(EquipmentCategory::OTHER));
-        slot = addField("Worn on", MakeEnumBox(EquipmentSlot::NONE));
-        hands = addField("Hands needed", MakeNumberField(0, 2, 0));
-        break;
-    default:
-        category = addField("Category", MakeEnumBox(MaterialCategory::OTHER));
-        rarity = addField("Rarity", MakeEnumBox(MaterialRarity::LEGENDARY));
-        break;
-    }
-
+    QFormLayout* fields = new QFormLayout(new QWidget);
+    fields->addRow("Item", item);
+    std::unique_ptr<OwnItemFields> own;   // only a custom campaign has items of its own
+    if (campaign.IsCustom())
+        own = std::make_unique<OwnItemFields>(fields, type, nullptr, typeIcon);
     auto showFields = [&]()
     {
-        const bool own = item->currentIndex() == ownRow;
-        for (QWidget* field : ownFields)
-            form->setRowVisible(field, own);
-        if (own && effect != nullptr)
-        {
-            const bool heals = effect->currentIndex() == 0;
-            for (QWidget* field : std::vector<QWidget*>{diceCount, die, bonus})
-                form->setRowVisible(field, heals);
-            for (QWidget* field : std::vector<QWidget*>{stat, amount})
-                form->setRowVisible(field, !heals);
-        }
+        if (own)
+            own->Show(item->currentIndex() == ownRow);
     };
-    QObject::connect(item, &QComboBox::currentIndexChanged, form, showFields);
-    if (effect != nullptr)
-        QObject::connect(effect, &QComboBox::currentIndexChanged, form, showFields);
+    QObject::connect(item, &QComboBox::currentIndexChanged, fields, showFields);
     showFields();
-
-    auto readDice = [&]()
-    {
-        return DiceRoll(diceCount->value(), static_cast<DiceTypes>(die->currentData().toInt()), bonus->value());
-    };
-    auto makeOwnItem = [&](ItemID id) -> std::unique_ptr<Item>
-    {
-        switch (type)
-        {
-        case ItemType::WEAPON:
-        {
-            auto weapon = std::make_unique<Weapon>(id);
-            weapon->SetDamage(readDice());
-            weapon->SetDamageType(PickedEnum<DamageTypes>(damageType));
-            weapon->SetCategory(PickedEnum<WeaponCategory>(category));
-            weapon->SetRange(range->value());
-            weapon->SetHandRequirement(twoHands->isChecked());
-            weapon->SetCanDualWield(dualWield->isChecked());
-            return weapon;
-        }
-        case ItemType::ARMOR:
-        {
-            auto armor = std::make_unique<Armor>(id);
-            armor->SetArmorClassBonus(armorClass->value());
-            armor->SetSlot(PickedEnum<ArmorSlot>(slot));
-            armor->SetCategory(armor->GetSlot() == ArmorSlot::SHIELD ? ArmorCategory::SHIELD
-                                                                     : PickedEnum<ArmorCategory>(category));
-            if (neededStrength->value() > 0)
-                armor->SetRequirement(StatType::STRENGTH, neededStrength->value());
-            return armor;
-        }
-        case ItemType::CONSUMABLE:
-        {
-            auto potion = std::make_unique<Consumable>(id);
-            if (effect->currentIndex() == 0)
-                potion->AddEffect(std::make_unique<HealEffect>(readDice()));
-            else
-                potion->AddEffect(std::make_unique<StatModifierEffect>(PickedEnum<StatType>(stat), amount->value()));
-            potion->SetUses(uses->value());
-            return potion;
-        }
-        case ItemType::EQUIPMENT:
-        {
-            auto equipment = std::make_unique<Equipment>(id);
-            equipment->SetCategory(PickedEnum<EquipmentCategory>(category));
-            equipment->SetSlot(PickedEnum<EquipmentSlot>(slot));
-            equipment->SetRequiredHands(hands->value());
-            return equipment;
-        }
-        default:
-        {
-            auto material = std::make_unique<Material>(id);
-            material->SetCategory(PickedEnum<MaterialCategory>(category));
-            material->SetRarity(PickedEnum<MaterialRarity>(rarity));
-            return material;
-        }
-        }
-    };
+    QFormLayout* form = campaign.IsCustom() ? Scrolling(fields) : fields;
 
     return RunForm(parent, "Add " + ToQt(ToString(type)).toLower(), form, [&]()
     {
-        const bool own = item->currentIndex() == ownRow;
-        const std::string itemName = own ? ReadName(name) : item->currentText().toStdString();
+        const bool isOwn = own && item->currentIndex() == ownRow;
+        const std::string itemName = isOwn ? own->Name() : item->currentText().toStdString();
         CheckItemName(campaign, itemName, nullptr);
 
         const ItemID id = campaign.NextItemID();
-        if (!own)
+        if (!isOwn)
         {
             // The icon is saved with it, so it stays when the name changes
             campaign.AddItem(CreateDefaultItem(itemName, id)).SetIcon(IconNameFor(item->currentText()).toStdString());
             return;
         }
-        std::unique_ptr<Item> ownItem = makeOwnItem(id);
-        ownItem->SetName(itemName);
-        ownItem->SetIcon(icon->GetIconName());
-        ownItem->SetDesc(description->text().toStdString());
-        ownItem->SetWeight(static_cast<float>(weight->value()));
-        ownItem->SetValue(static_cast<float>(value->value()));
+        std::unique_ptr<Item> ownItem;
+        switch (type)
+        {
+        case ItemType::WEAPON: ownItem = std::make_unique<Weapon>(id); break;
+        case ItemType::ARMOR: ownItem = std::make_unique<Armor>(id); break;
+        case ItemType::CONSUMABLE: ownItem = std::make_unique<Consumable>(id); break;
+        case ItemType::EQUIPMENT: ownItem = std::make_unique<Equipment>(id); break;
+        default: ownItem = std::make_unique<Material>(id); break;
+        }
+        own->Apply(*ownItem);
         campaign.AddItem(std::move(ownItem));
     });
 }
 
 void ItemDetailsForm(QWidget* parent, Campaign& campaign, Item& item)
 {
+    const QString title = "Details of " + ToQt(item.GetName());
+    QFormLayout* fields = new QFormLayout(new QWidget);
+
+    if (campaign.IsCustom())
+    {
+        // Everything about the item can be changed
+        OwnItemFields own(fields, item.GetType(), &item, IconFor(item));
+        RunForm(parent, title, Scrolling(fields), [&]()
+        {
+            CheckItemName(campaign, own.Name(), &item);
+            own.Apply(item);
+        }, "Save details");
+        return;
+    }
+
+    // A standard campaign only changes how it is called and looks
     QLineEdit* name = new QLineEdit(ToQt(item.GetName()));
     IconField* icon = new IconField(item.GetIcon(), IconFor(item));
     QLineEdit* description = new QLineEdit(ToQt(item.GetDesc()));
-    QDoubleSpinBox* weight = new QDoubleSpinBox;   // some default items weigh 0.5
-    weight->setRange(0, 1000);
-    weight->setValue(item.GetWeight());
-    QDoubleSpinBox* value = new QDoubleSpinBox;
-    value->setRange(0, 1000000);
-    value->setValue(item.GetValue());
+    fields->addRow("Name", name);
+    fields->addRow("Icon", icon);
+    fields->addRow("Description", description);
 
-    QFormLayout* form = new QFormLayout(new QWidget);
-    form->addRow("Name", name);
-    form->addRow("Icon", icon);
-    form->addRow("Description", description);
-    form->addRow("Weight", weight);
-    form->addRow("Value", value);
-    form->setRowVisible(weight, campaign.IsCustom());   // only a custom campaign changes how items work
-    form->setRowVisible(value, campaign.IsCustom());
-
-    RunForm(parent, "Details of " + ToQt(item.GetName()), form, [&]()
+    RunForm(parent, title, fields, [&]()
     {
         const std::string text = ReadName(name);
         CheckItemName(campaign, text, &item);
         item.SetName(text);
         item.SetIcon(icon->GetIconName());
         item.SetDesc(description->text().toStdString());
-        if (campaign.IsCustom())
-        {
-            item.SetWeight(static_cast<float>(weight->value()));
-            item.SetValue(static_cast<float>(value->value()));
-        }
     }, "Save details");
 }
 
@@ -2163,7 +2476,7 @@ bool RulesForm(QWidget* parent, Campaign& campaign)
 
     return RunForm(parent, "Rules of the game", form, [&]()
     {
-        CustomRules rules;
+        CustomRules rules = old;   // keeps the own abilities
         rules.name = ReadName(name);
         rules.maxStat = maxStat->value();
         rules.averageStat = average->value();
@@ -2188,6 +2501,123 @@ bool RulesForm(QWidget* parent, Campaign& campaign)
         rules.enemyXpPercent = enemyXp->value();
         for (std::size_t i = 0; i < hitDice.size(); i++)
             rules.hitDie[static_cast<CharacterClass>(i)] = hitDice[i]->value();
+        campaign.SetRuleset(std::make_unique<CustomRuleset>(rules));
+    });
+}
+
+// One own ability. Returns false if it was cancelled.
+static bool AbilityForm(QWidget* parent, CharacterClass& characterClass, Ability& ability)
+{
+    QFormLayout* fields = new QFormLayout(new QWidget);
+    auto add = [&](const QString& label, auto* field)
+    {
+        fields->addRow(label, field);
+        return field;
+    };
+    QComboBox* owner = add("Class", MakeChosenBox(CharacterClass::WIZARD, characterClass));
+    QLineEdit* name = add("Name", new QLineEdit(ToQt(ability.name)));
+    name->setPlaceholderText("The name of a standard ability replaces it");
+    QLineEdit* description = add("Description", new QLineEdit(ToQt(ability.description)));
+    QSpinBox* level = add("From level", MakeNumberField(1, 100, ability.level));
+    QSpinBox* uses = add("Times until rest (0 = no limit)", MakeNumberField(0, 100, ability.uses));
+    QCheckBox* bonusAction = add("Bonus action", new QCheckBox);
+    bonusAction->setChecked(ability.isBonus);
+    QComboBox* kind = add("How it works", MakeChosenBox(AbilityKind::EXTRA_ACTION, ability.kind));
+    QComboBox* target = add("Who it is for", MakeChosenBox(AbilityTarget::SELF, ability.target));
+    QSpinBox* diceCount = add("Number of dice", MakeNumberField(1, 100, ability.dice.GetCount()));
+    QComboBox* die = add("Dice", MakeDieBox(ability.dice.GetDie()));
+    QSpinBox* bonus = add("Bonus on the dice", MakeNumberField(-100, 1000, ability.dice.GetBonus()));
+    QComboBox* damage = add("Damage type", MakeChosenBox(DamageTypes::TRUE_DAMAGE, ability.damageType));
+    QComboBox* stat = add("Stat of the user", MakeChosenBox(StatType::CHARISMA, ability.stat));
+    QComboBox* saveStat = add("Stat to resist it", MakeChosenBox(StatType::CHARISMA, ability.saveStat));
+    QComboBox* condition = add("Condition it gives", MakeChosenBox(Condition::RECKLESS, ability.condition));
+    condition->setItemText(0, "None");
+    QSpinBox* hits = add("Number of hits", MakeNumberField(1, 20, ability.hits));
+
+    return RunForm(parent, "Class ability", Scrolling(fields), [&]()
+    {
+        Ability made;
+        made.name = ReadName(name);
+        made.description = description->text().toStdString();
+        made.level = level->value();
+        made.uses = uses->value();
+        made.isBonus = bonusAction->isChecked();
+        made.kind = PickedEnum<AbilityKind>(kind);
+        made.target = PickedEnum<AbilityTarget>(target);
+        made.dice = DiceRoll(diceCount->value(), static_cast<DiceTypes>(die->currentData().toInt()), bonus->value());
+        made.damageType = PickedEnum<DamageTypes>(damage);
+        made.stat = PickedEnum<StatType>(stat);
+        made.saveStat = PickedEnum<StatType>(saveStat);
+        made.condition = PickedEnum<Condition>(condition);
+        made.hits = hits->value();
+        ability = made;
+        characterClass = PickedEnum<CharacterClass>(owner);
+    });
+}
+
+bool AbilitiesForm(QWidget* parent, Campaign& campaign)
+{
+    const auto* current = dynamic_cast<const CustomRuleset*>(&campaign.GetRuleset());
+    CustomRules rules = current != nullptr ? current->GetRules() : CustomRules();
+
+    std::vector<std::pair<CharacterClass, Ability>> own;
+    for (const auto& [characterClass, abilities] : rules.abilities)
+    {
+        for (const Ability& a : abilities)
+            own.push_back({characterClass, a});
+    }
+
+    QListWidget* list = new QListWidget;
+    auto refresh = [&]()
+    {
+        list->clear();
+        for (const auto& [characterClass, a] : own)
+            list->addItem(ToQt(ToString(characterClass)) + ": " + ToQt(a.name) + " (level " + QString::number(a.level) + ")");
+    };
+    refresh();
+
+    QWidget* buttons = new QWidget;
+    QHBoxLayout* line = new QHBoxLayout(buttons);
+    line->setContentsMargins(0, 0, 0, 0);
+    auto addButton = [&](const QString& text, std::function<void()> action)
+    {
+        QPushButton* button = new QPushButton(text);
+        button->setAutoDefault(false);
+        QObject::connect(button, &QPushButton::clicked, button, [action, &refresh]()
+        {
+            action();
+            refresh();
+        });
+        line->addWidget(button);
+    };
+    addButton("New ability", [&]()
+    {
+        CharacterClass characterClass = CharacterClass{};
+        Ability ability;
+        if (AbilityForm(list, characterClass, ability))
+            own.push_back({characterClass, ability});
+    });
+    addButton("Change", [&]()
+    {
+        const int row = list->currentRow();
+        if (row >= 0)
+            AbilityForm(list, own[row].first, own[row].second);
+    });
+    addButton("Remove", [&]()
+    {
+        if (list->currentRow() >= 0)
+            own.erase(own.begin() + list->currentRow());
+    });
+
+    QFormLayout* form = new QFormLayout(new QWidget);
+    form->addRow(list);
+    form->addRow(buttons);
+
+    return RunForm(parent, "Class abilities", form, [&]()
+    {
+        rules.abilities.clear();
+        for (const auto& [characterClass, ability] : own)
+            rules.abilities[characterClass].push_back(ability);
         campaign.SetRuleset(std::make_unique<CustomRuleset>(rules));
     });
 }

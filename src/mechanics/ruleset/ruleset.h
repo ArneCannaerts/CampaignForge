@@ -1,6 +1,9 @@
 #ifndef RULESET_H
 #define RULESET_H
 
+#include <vector>
+
+#include "combat/ability.h"
 #include <string>
 
 #include "character/characterstat.h"
@@ -34,6 +37,8 @@ public:
     // Stats
     virtual int  StatModifier(int score) const = 0;
     virtual bool IsValidStat(int score) const = 0;
+    // What a class can do in a fight at this level
+    virtual std::vector<Ability> Abilities(CharacterClass characterClass, int level) const;
     virtual int StatCap() const { return 20; }   // how high a player can raise a stat
 
     // Levelling

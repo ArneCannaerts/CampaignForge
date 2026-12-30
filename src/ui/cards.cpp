@@ -99,7 +99,7 @@ Card CharacterCard(const Character& c, const Campaign& campaign)
     }
     if (enemy->GetChallangeRating() >= 1)   // the same rule as in Encounter
     {
-        for (const Ability& a : ClassAbilities(c.GetCharacterClass(), c.GetLevel()))
+        for (const Ability& a : rules.Abilities(c.GetCharacterClass(), c.GetLevel()))
             html += "<div><b><i>" + ToQt(a.name) + ".</i></b> " + ToQt(a.description) + "</div>";
     }
     if (!enemy->GetDrops().GetDrops().empty())

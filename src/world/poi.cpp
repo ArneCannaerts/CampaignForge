@@ -259,4 +259,37 @@ bool POI::IsHinted() const
     return hinted;
 }
 
+void POI::SetOwnKind(const std::string& kindName, std::optional<bool> safeToRest)
+{
+    ownKindName = kindName;
+    ownSafeToRest = safeToRest;
+}
+
+const std::string& POI::GetOwnKindName() const
+{
+    return ownKindName;
+}
+
+std::optional<bool> POI::GetOwnSafeToRest() const
+{
+    return ownSafeToRest;
+}
+
+bool POI::CanRestHere() const
+{
+    if (ownSafeToRest)
+        return *ownSafeToRest && CountEnemies() == 0;
+    return IsSafeToRest();
+}
+
+std::string POI::Summary() const
+{
+    if (ownKindName.empty())
+        return Describe();
+    std::string text = GetName() + ": " + ownKindName;
+    if (GetParent() != nullptr)
+        text += " in " + GetParent()->GetName();
+    return text + ".";
+}
+
 } // namespace cforge

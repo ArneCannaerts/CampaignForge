@@ -118,14 +118,17 @@ std::vector<Ability> ClassAbilities(CharacterClass characterClass, int level)
                                    [level](const Ability& a) { return a.level > level; }),
                     abilities.end());
 
+    for (Ability& a : abilities)
+        ScaleWithLevel(a, level);
+    return abilities;
+}
+
+void ScaleWithLevel(Ability& ability, int level)
+{
     // 5e: what you can do without a limit gets one die stronger at level 5, 11 and 17
     const int extraDice = level < 5 ? 0 : level < 11 ? 1 : level < 17 ? 2 : 3;
-    for (Ability& a : abilities)
-    {
-        if (a.uses == 0)
-            a.dice = DiceRoll(a.dice.GetCount() + extraDice, a.dice.GetDie(), a.dice.GetBonus());
-    }
-    return abilities;
+    if (ability.uses == 0)
+        ability.dice = DiceRoll(ability.dice.GetCount() + extraDice, ability.dice.GetDie(), ability.dice.GetBonus());
 }
 
 int MaxUses(const Ability& ability, int level)

@@ -32,6 +32,8 @@ struct CustomRules
     int missUpTo = 1;           // this roll or lower always misses
     DiceTypes initiativeDie = DiceTypes::D20;
     int enemyXpPercent = 100;   // of the XP that 5e gives for a challenge rating
+    // Own abilities. One with the same name as a standard ability of that class replaces it.
+    std::map<CharacterClass, std::vector<Ability>> abilities;
 };
 
 int DefaultHitDie(CharacterClass characterClass);
@@ -47,6 +49,7 @@ public:
     int StatModifier(int score) const override;
     bool IsValidStat(int score) const override;
     int StatCap() const override;
+    std::vector<Ability> Abilities(CharacterClass characterClass, int level) const override;
     int MaxLevel() const override;
     int XpForLevel(int level) const override;
     int ProficiencyBonus(int level) const override;

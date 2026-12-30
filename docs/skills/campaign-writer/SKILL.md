@@ -148,7 +148,7 @@ The three lists hold NPCs, enemies and (in templates) no player characters. Each
 
 **Stat rules**: `statMethod` is "Roll dice", "Divide points" or "Type in". `statPoints` (default 27) is what players divide, `pointsPerLevel` (default 0) is what they get with every level.
 
-**Custom rules**: give `ruleset` your own name and add `rules`, with any of `maxStat` (20-30), `averageStat`, `pointsPerModifier`, `levelXp` (list, starts at 0), `proficiency`, `proficiencyEvery`, `hitDie` ({"Fighter": 10}), `baseArmorClass`, `meleeStat`/`rangedStat`/`magicStat`, `criticalFrom`, `missUpTo`, `initiativeDie` and `enemyXpPercent`. What is left out stays 5e. Set `custom` to true.
+**Custom rules**: give `ruleset` your own name and add `rules`, with any of `maxStat` (20-30), `averageStat`, `pointsPerModifier`, `levelXp` (list, starts at 0), `proficiency`, `proficiencyEvery`, `hitDie` ({"Fighter": 10}), `baseArmorClass`, `meleeStat`/`rangedStat`/`magicStat`, `criticalFrom`, `missUpTo`, `initiativeDie` and `enemyXpPercent`. What is left out stays 5e. Set `custom` to true. `rules.abilities` is a list of own class abilities: `{"class": "Wizard", "name": "Frost Nova", "description": "", "level": 1, "uses": 0, "bonusAction": false, "kind": "Saving throw", "target": "All enemies", "dice": ..., "damageType": "Cold", "stat": "Intelligence", "saveStat": "Dexterity", "condition": "", "hits": 1}` (`dice` as for weapons). In a custom campaign a biome may also have `ownKind`, `travelCost` (1 = normal) and `danger` (0-1), and a place `ownKind` and `safeToRest`.
 
 **Travel events** (`travelEvents`, a list next to `characters`, may be left out) are things that can happen while the players travel off the main road, on top of the built-in ones:
 

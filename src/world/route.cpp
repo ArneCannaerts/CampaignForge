@@ -25,7 +25,7 @@ static void AddStep(Route& route, const Map& map, Coordinate from, Coordinate to
 {
     const double distance = Distance(from, to);
     const Biome* biome = map.GetBiomeAt({(from.x + to.x) / 2, (from.y + to.y) / 2});
-    const double slow = biome != nullptr ? biome->TravelCostMultiplier() : 1;
+    const double slow = biome != nullptr ? biome->TravelCost() : 1;
     switch (way)
     {
     case Way::MAIN_ROAD:
@@ -37,7 +37,7 @@ static void AddStep(Route& route, const Map& map, Coordinate from, Coordinate to
         break;
     case Way::WILDERNESS:
         route.hours += distance / 30 * slow;
-        route.danger += distance / 100 * (0.15 + (biome != nullptr ? biome->EncounterChance() : 0.05));
+        route.danger += distance / 100 * (0.15 + (biome != nullptr ? biome->Danger() : 0.05));
         break;
     }
     route.steps.push_back({to, way});

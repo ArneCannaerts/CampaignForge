@@ -401,7 +401,7 @@ void PlayPage::ShowPlace()
     shopButton->setEnabled(isHere && !danger);
     craftButton->setVisible(!isPlanning && !campaign->GetRecipes().empty());
     craftButton->setEnabled(isHere && !danger);
-    restButton->setText(place != nullptr && place->IsSafeToRest() ? "Rest" : "Camp in the open");
+    restButton->setText(place != nullptr && place->CanRestHere() ? "Rest" : "Camp in the open");
     searchButton->setText(place != nullptr ? "Search for items" : "Explore this area");
 
     // The description of the creator, and then what happens there now. The texts can have any character, so they are escaped.
@@ -413,10 +413,10 @@ void PlayPage::ShowPlace()
         text = "<b>There is a puzzle here.</b><br>" + text;
     if (danger)
         text = "<b style='color:#7a1f12'>Someone here wants to fight you!</b><br>" + text;
-    else if (place == nullptr || !place->IsSafeToRest())
+    else if (place == nullptr || !place->CanRestHere())
         text += "<br>It is not safe to rest here.";
     placeDetails->setText(text);
-    placeName->setText(place != nullptr ? ToQt(place->GetName()) : biome != nullptr ? ToQt(ToString(biome->GetKind())) : QString("The open road"));
+    placeName->setText(place != nullptr ? ToQt(place->GetName()) : biome != nullptr ? ToQt(biome->KindName()) : QString("The open road"));
     placeIcon->setPixmap(place != nullptr ? IconFor(*place).pixmap(72, 72) : StandardIcon("map").pixmap(72, 72));
 
     ShowFaces(isHere && !isPlanning);
@@ -938,7 +938,7 @@ void PlayPage::AskTurn()
         html += "You are alone here. ";
     html += "<b>What do you do?</b>";
 
-    const QString rest = place != nullptr && place->IsSafeToRest() ? "Rest until the morning" : "Camp in the open, that is not safe";
+    const QString rest = place != nullptr && place->CanRestHere() ? "Rest until the morning" : "Camp in the open, that is not safe";
     std::vector<Option> options;
     std::vector<std::function<void()>> actions;
     auto add = [&](const QString& text, const char* icon, std::function<void()> action)
@@ -2067,7 +2067,7 @@ void PlayPage::CelebrateLevels(const std::vector<int>& before)
         const QString name = ToQt(all[i]->GetInfo().name);
         const QString level = QString::number(all[i]->GetLevel());
         QString text = name + " is stronger now, with " + QString::number(all[i]->GetMaxHealth()) + " hit points.";
-        for (const Ability& a : ClassAbilities(all[i]->GetCharacterClass(), all[i]->GetLevel()))
+        for (const Ability& a : campaign->GetRuleset().Abilities(all[i]->GetCharacterClass(), all[i]->GetLevel()))
         {
             if (a.level > before[i])
                 text += "\n\nNew ability: " + ToQt(a.name) + ". " + ToQt(a.description);
@@ -2119,12 +2119,12 @@ void PlayPage::RestTogether()
 void PlayPage::Sleep(const std::vector<Player*>& who)
 {
     const POI* place = who.front()->GetPlace();
-    const bool isSafe = place != nullptr && place->IsSafeToRest();
+    const bool isSafe = place != nullptr && place->CanRestHere();
     if (!isSafe)
     {
         // In the open somebody has to stay awake, and sometimes that isn't for nothing
         const Biome* biome = campaign->GetMap().GetBiomeAt(who.front()->GetPosition());
-        const double danger = 0.1 + (biome != nullptr ? biome->EncounterChance() : 0.1);
+        const double danger = 0.1 + (biome != nullptr ? biome->Danger() : 0.1);
         if (Dice::RollDice(DiceTypes::D100) <= 100 * danger)
         {
             group = GetPlayersWith(*who.front());   // everybody who is there wakes up from it
