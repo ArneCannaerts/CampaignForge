@@ -2,6 +2,8 @@
 
 #include <QDir>
 #include <QFile>
+#include <QFileDialog>
+#include <QFileInfo>
 #include <QHBoxLayout>
 #include <QListWidget>
 #include <QPushButton>
@@ -11,6 +13,8 @@
 #include "campaign/campaign.h"
 #include "mechanics/ruleset/dnd5eruleset.h"
 #include "persistence/cforgestorage.h"
+#include "persistence/transfer.h"
+#include "ui/panel.h"
 #include "ui/characterform.h"
 #include "ui/portrait.h"
 #include "ui/uihelpers.h"
@@ -30,15 +34,21 @@ CharactersPage::CharactersPage(QWidget* parent)
     QPushButton* createButton = new QPushButton("Create character");
     QPushButton* renameButton = new QPushButton("Rename");
     QPushButton* deleteButton = new QPushButton("Delete");
+    QPushButton* importButton = new QPushButton("Import");
+    QPushButton* exportButton = new QPushButton("Export");
     QPushButton* backButton = new QPushButton("Back to menu");
     connect(createButton, &QPushButton::clicked, this, &CharactersPage::Create);
     connect(renameButton, &QPushButton::clicked, this, &CharactersPage::Rename);
     connect(deleteButton, &QPushButton::clicked, this, &CharactersPage::Delete);
+    connect(importButton, &QPushButton::clicked, this, &CharactersPage::Import);
+    connect(exportButton, &QPushButton::clicked, this, &CharactersPage::Export);
     connect(backButton, &QPushButton::clicked, this, &CharactersPage::BackClicked);
 
     QHBoxLayout* buttons = new QHBoxLayout;
     buttons->addWidget(createButton);
+    buttons->addWidget(importButton);
     buttons->addStretch();
+    buttons->addWidget(exportButton);
     buttons->addWidget(renameButton);
     buttons->addWidget(deleteButton);
 
@@ -131,6 +141,35 @@ void CharactersPage::Delete()
     if (!QFile::moveToTrash(file))
         ShowError(this, "The file could not be deleted: " + file);
     Refresh();
+}
+
+void CharactersPage::Import()
+{
+    if (!ImportCharacterFile(this).isEmpty())
+        Refresh();
+}
+
+void CharactersPage::Export()
+{
+    const QString file = SelectedFile();
+    if (file.isEmpty())
+    {
+        ShowError(this, "Select a character first.");
+        return;
+    }
+    const QString target = QFileDialog::getSaveFileName(this, "Export character", QDir::homePath() + "/" + QFileInfo(file).completeBaseName() + ".zip",
+                                                        "Zip (*.zip)");
+    if (target.isEmpty())
+        return;
+    try
+    {
+        ExportFile(file, target, ProjectFolder() + "/assets");
+        ShowMessage(this, "Exported", "Saved to " + target);
+    }
+    catch (const std::runtime_error& error)
+    {
+        ShowError(this, ToQt(error.what()));
+    }
 }
 
 } // namespace cforge

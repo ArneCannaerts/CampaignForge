@@ -69,7 +69,7 @@ MainWindow::MainWindow(QWidget *parent)
 
     menuPage = BuildMenuPage();
     charactersPage = new CharactersPage;
-    continuePage = new CampaignListPage("Continue campaign", campaigns, "Continue");
+    continuePage = new CampaignListPage("Continue campaign", campaigns, "Continue", true);
     startPage = new CampaignListPage("Start new campaign", templates, "Play");
     editPage = new CampaignListPage("Edit campaign", templates, "Edit");
     playersPage = new PlayersPage(campaigns, SavesFolder() + "/characters");

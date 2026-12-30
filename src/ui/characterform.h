@@ -43,6 +43,9 @@ QString CharactersFolder();
 // Saves the character in that folder, asks first if it would replace one. True if it was saved.
 bool SaveToMyCharacters(QWidget* parent, const PlayerCharacter& character);
 
+// Asks for an exported character (or a .cfchar file) and copies it into that folder. Returns the copy, empty if nothing was imported.
+QString ImportCharacterFile(QWidget* parent);
+
 } // namespace cforge
 
 #endif // CHARACTERFORM_H

@@ -3,6 +3,7 @@
 #include <QComboBox>
 #include <QDialogButtonBox>
 #include <QFile>
+#include <QFileDialog>
 #include <QFormLayout>
 #include <QGridLayout>
 #include <QLineEdit>
@@ -10,6 +11,7 @@
 #include <QPushButton>
 #include <QRandomGenerator>
 #include <QSpinBox>
+#include <QTemporaryDir>
 #include <QVBoxLayout>
 #include <algorithm>
 #include <functional>
@@ -20,7 +22,9 @@
 #include "combat/ability.h"
 #include "inventory/weapon.h"
 #include "mechanics/dice/dice.h"
+#include "mechanics/ruleset/dnd5eruleset.h"
 #include "persistence/cforgestorage.h"
+#include "persistence/transfer.h"
 #include "ui/panel.h"
 #include "ui/portrait.h"
 #include "ui/storydialogs.h"
@@ -475,6 +479,25 @@ bool SaveToMyCharacters(QWidget* parent, const PlayerCharacter& character)
         return false;
     }
     return true;
+}
+
+QString ImportCharacterFile(QWidget* parent)
+{
+    const QString file = QFileDialog::getOpenFileName(parent, "Import character", QDir::homePath(), "Characters (*.zip *.cfchar)");
+    if (file.isEmpty())
+        return "";
+    try
+    {
+        const DnD5eRuleset rules;
+        const QTemporaryDir temp;
+        CForgeStorage().LoadCharacter(ToPath(ReadExport(file, temp.path())), rules);   // throws if it can't be used
+        return ImportFile(file, CharactersFolder(), ProjectFolder() + "/assets", false);
+    }
+    catch (const std::runtime_error& error)
+    {
+        ShowError(parent, ToQt(error.what()));
+        return "";
+    }
 }
 
 } // namespace cforge

@@ -303,6 +303,12 @@ In the game, **Go shopping** appears at a shop or at a place with shops inside i
 
 The tab **Crafting** in the editor holds the recipes: which item they make and how many of each material they need. Any item can be a material, and there are default ones such as iron ingot, wood, leather and wild herbs. Let the players find them (items to find, drops) or sell them in a shop. In the game, **Craft** appears when the campaign has recipes. It works wherever there are no enemies. The materials come out of the bags of everybody who is there, and what is made goes to whoever's turn it is.
 
+### My characters, import and export
+
+**My characters** in the main menu creates, renames and deletes characters without starting a campaign. A character made there has no items yet; it gets the starting items of the campaign it joins. During a game you can rename a character in its window, and **Save to my characters** keeps it for another campaign.
+
+**Export** makes a zip of a character, campaign or playthrough with every picture and video you added to it. The zip has the same folders as the project (`saves/...`, `assets/...`), so you can also unzip it straight into the project folder. **Import** takes such a zip and never replaces what you have. Characters are imported under **My characters** or when adding a player, campaigns under **Start new campaign** or **Edit campaign**, playthroughs under **Continue campaign**.
+
 ### Travelling
 
 When you travel, the program shows the way over the main road, a dirt path, or the wilderness, and how long it takes. If there is more than one way you choose:

@@ -4,6 +4,8 @@ cmake_minimum_required(VERSION 3.19)
 project(dnd LANGUAGES CXX)
 
 find_package(Qt6 6.5 REQUIRED COMPONENTS Core Widgets)
+# Export makes a zip with Qt's own zip classes, which are in the private part of Qt Gui
+find_package(Qt6 OPTIONAL_COMPONENTS GuiPrivate)
 
 qt_standard_project_setup()
 
@@ -104,6 +106,7 @@ qt_add_executable(dnd
     src/mechanics/check.h src/mechanics/check.cpp
     src/persistence/campaignstorage.h src/persistence/campaignstorage.cpp
     src/persistence/cforgestorage.h src/persistence/cforgestorage.cpp
+    src/persistence/transfer.h src/persistence/transfer.cpp
 
     # Screens
     src/ui/campaignlistpage.h src/ui/campaignlistpage.cpp
@@ -178,6 +181,7 @@ target_compile_definitions(dnd PRIVATE PROJECT_FOLDER="${CMAKE_CURRENT_SOURCE_DI
 target_link_libraries(dnd
     PRIVATE
         Qt::Core
+        Qt::GuiPrivate
         Qt::Widgets
 )
 
@@ -199,7 +203,7 @@ qt_add_executable(dnd_tests tests/tst_dnd.cpp ${GAME_SOURCES})
 set_target_properties(dnd_tests PROPERTIES WIN32_EXECUTABLE FALSE MACOSX_BUNDLE FALSE)
 target_include_directories(dnd_tests PRIVATE src third_party)
 target_compile_definitions(dnd_tests PRIVATE PROJECT_FOLDER="${CMAKE_CURRENT_SOURCE_DIR}")
-target_link_libraries(dnd_tests PRIVATE Qt::Core Qt::Test)
+target_link_libraries(dnd_tests PRIVATE Qt::Core Qt::GuiPrivate Qt::Test)
 add_test(NAME dnd_tests COMMAND dnd_tests)
 
 # Installation

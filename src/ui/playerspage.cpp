@@ -61,9 +61,13 @@ PlayersPage::PlayersPage(const QString& campaignsFolder, const QString& characte
     playerButtons->addWidget(generateButton);
     playerButtons->addWidget(importButton);
     playerButtons->addStretch();
-    playerButtons->addWidget(renameButton);
-    playerButtons->addWidget(saveButton);
-    playerButtons->addWidget(removeButton);
+
+    // What you can do with the selected player, on its own row so the page fits in the window
+    QHBoxLayout* selectedButtons = new QHBoxLayout;
+    selectedButtons->addStretch();
+    selectedButtons->addWidget(renameButton);
+    selectedButtons->addWidget(saveButton);
+    selectedButtons->addWidget(removeButton);
 
     QHBoxLayout* pageButtons = new QHBoxLayout;
     pageButtons->addWidget(backButton);
@@ -76,6 +80,7 @@ PlayersPage::PlayersPage(const QString& campaignsFolder, const QString& characte
     layout->addWidget(count);
     layout->addWidget(list);
     layout->addLayout(playerButtons);
+    layout->addLayout(selectedButtons);
     layout->addStretch();
     layout->addLayout(pageButtons);
 }
@@ -172,11 +177,6 @@ void PlayersPage::GenerateCharacters()
 void PlayersPage::ImportCharacter()
 {
     const QStringList files = QDir(charactersFolder).entryList({"*" + CHARACTER_EXTENSION}, QDir::Files, QDir::Name);
-    if (files.isEmpty())
-    {
-        ShowError(this, "There are no saved characters yet.");
-        return;
-    }
 
     std::vector<Option> options;
     for (const QString& file : files)
@@ -194,13 +194,16 @@ void PlayersPage::ImportCharacter()
         }
         options.push_back(option);
     }
+    options.push_back({"From a file...", QIcon()});
     const int choice = AskChoice(this, "Import character", "Who joins the party?", options);
     if (choice < 0)
+        return;
+    const QString file = choice < files.size() ? charactersFolder + "/" + files[choice] : ImportCharacterFile(this);
+    if (file.isEmpty())
         return;
 
     try
     {
-        const QString file = charactersFolder + "/" + files[choice];
         auto c = CForgeStorage().LoadCharacter(ToPath(file), campaign->GetRuleset());
         if (!c->HasStats())   // made outside a campaign
         {

@@ -20,6 +20,8 @@
 #include "inventory/weapon.h"
 #include "mechanics/dice/diceroll.h"
 #include "mechanics/ruleset/dnd5eruleset.h"
+#include "persistence/transfer.h"
+#include <private/qzipreader_p.h>
 #include "persistence/cforgestorage.h"
 #include "world/city.h"
 #include "world/map.h"
@@ -263,6 +265,45 @@ private slots:
         QCOMPARE(loaded->GetRecipes().front().result, bow);
         QCOMPARE(loaded->GetRecipes().front().ingredients.front().item, wood);
         QCOMPARE(loaded->GetRecipes().front().ingredients.front().amount, 3);
+    }
+
+    void exportedZipKeepsItsPictures()
+    {
+        const QTemporaryDir folder;
+        const QDir root(folder.path());
+        for (const char* name : {"mine/uploads", "mine/maps", "saves/characters", "theirs/uploads", "got", "temp"})
+            root.mkpath(name);
+        const auto write = [&folder](const QString& name, const QByteArray& bytes)
+        {
+            QFile file(folder.filePath(name));
+            QVERIFY(file.open(QIODevice::WriteOnly));
+            file.write(bytes);
+        };
+        write("mine/uploads/face.png", "picture");
+        write("mine/maps/dc-hearth.jpg", "comes with the game");
+        write("saves/characters/hero.cfchar", R"({"icon": "uploads/face.png", "mapImage": "maps/dc-hearth.jpg"})");
+        const QString zip = folder.filePath("sent.zip");
+        ExportFile(folder.filePath("saves/characters/hero.cfchar"), zip, folder.filePath("mine"));
+
+        // the same folders as the project, without what the game already has
+        QStringList entries;
+        for (const QZipReader::FileInfo& entry : QZipReader(zip).fileInfoList())
+            entries.append(entry.filePath);
+        entries.sort();
+        QCOMPARE(entries, QStringList({"assets/uploads/face.png", "saves/characters/hero.cfchar"}));
+        QCOMPARE(QFileInfo(ReadExport(zip, folder.filePath("temp"))).fileName(), QString("hero.cfchar"));
+
+        // on the other computer there is already another face.png, and a file with the same name
+        write("theirs/uploads/face.png", "somebody else");
+        write("got/hero.cfchar", "{}");
+        const QString result = ImportFile(zip, folder.filePath("got"), folder.filePath("theirs"), false);
+        QCOMPARE(QFileInfo(result).fileName(), QString("hero (2).cfchar"));
+        QFile imported(result);
+        QVERIFY(imported.open(QIODevice::ReadOnly));
+        QVERIFY(imported.readAll().contains("uploads/face (2).png"));
+        QFile picture(folder.filePath("theirs/uploads/face (2).png"));
+        QVERIFY(picture.open(QIODevice::ReadOnly));
+        QCOMPARE(picture.readAll(), QByteArray("picture"));
     }
 
     void statRulesAreSaved()

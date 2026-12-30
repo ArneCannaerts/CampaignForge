@@ -2,24 +2,30 @@
 
 #include <QDir>
 #include <QFile>
+#include <QFileDialog>
+#include <QFileInfo>
 #include <QFrame>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QPushButton>
 #include <QScrollArea>
+#include <QTemporaryDir>
 #include <QVBoxLayout>
 #include <filesystem>
 #include <stdexcept>
 
 #include "campaign/campaign.h"
 #include "persistence/cforgestorage.h"
+#include "persistence/transfer.h"
+#include "ui/panel.h"
 #include "ui/uihelpers.h"
 
 namespace cforge
 {
 
-CampaignListPage::CampaignListPage(const QString& title, const QString& folder, const QString& buttonText, QWidget* parent)
-    : QWidget(parent), folder(folder), buttonText(buttonText)
+CampaignListPage::CampaignListPage(const QString& title, const QString& folder, const QString& buttonText,
+                                   bool playthroughs, QWidget* parent)
+    : QWidget(parent), folder(folder), buttonText(buttonText), playthroughs(playthroughs)
 {
     setObjectName("inn");   // the theme gives it the inn as background
     setAttribute(Qt::WA_StyledBackground);
@@ -40,10 +46,17 @@ CampaignListPage::CampaignListPage(const QString& title, const QString& folder, 
     QPushButton* back = new QPushButton("Back to menu");
     connect(back, &QPushButton::clicked, this, &CampaignListPage::BackClicked);
 
+    QPushButton* importButton = new QPushButton(playthroughs ? "Import playthrough" : "Import campaign");
+    connect(importButton, &QPushButton::clicked, this, &CampaignListPage::Import);
+    QHBoxLayout* pageButtons = new QHBoxLayout;
+    pageButtons->addWidget(back);
+    pageButtons->addStretch();
+    pageButtons->addWidget(importButton);
+
     QVBoxLayout* layout = new QVBoxLayout(this);
     layout->addWidget(titleLabel);
     layout->addWidget(scroll);
-    layout->addWidget(back, 0, Qt::AlignLeft);
+    layout->addLayout(pageButtons);
 }
 
 void CampaignListPage::Refresh()
@@ -102,6 +115,10 @@ void CampaignListPage::AddRow(const QString& path)
     button->setEnabled(canOpen);
     connect(button, &QPushButton::clicked, this, [this, path]() { emit CampaignChosen(path); });
 
+    QPushButton* exportButton = new QPushButton("Export");
+    exportButton->setEnabled(canOpen);
+    connect(exportButton, &QPushButton::clicked, this, [this, path]() { Export(path); });
+
     QPushButton* deleteButton = new QPushButton("Delete");
     connect(deleteButton, &QPushButton::clicked, this, [this, path, name]() { Delete(path, name); });
 
@@ -110,6 +127,7 @@ void CampaignListPage::AddRow(const QString& path)
     QHBoxLayout* rowLayout = new QHBoxLayout(row);
     rowLayout->addLayout(texts, 1);
     rowLayout->addWidget(button);
+    rowLayout->addWidget(exportButton);
     rowLayout->addWidget(deleteButton);
     rowsLayout->addWidget(row);
 }
@@ -125,6 +143,48 @@ void CampaignListPage::Delete(const QString& path, const QString& name)
     }
     // Later, because Refresh also deletes the button that was just clicked
     QMetaObject::invokeMethod(this, &CampaignListPage::Refresh, Qt::QueuedConnection);
+}
+
+void CampaignListPage::Export(const QString& path)
+{
+    const QString target = QFileDialog::getSaveFileName(this, "Export", QDir::homePath() + "/" + QFileInfo(path).completeBaseName() + ".zip",
+                                                        "Zip (*.zip)");
+    if (target.isEmpty())
+        return;
+    try
+    {
+        ExportFile(path, target, ProjectFolder() + "/assets");
+        ShowMessage(this, "Exported", "Saved to " + target);
+    }
+    catch (const std::runtime_error& error)
+    {
+        ShowError(this, ToQt(error.what()));
+    }
+}
+
+void CampaignListPage::Import()
+{
+    const QString file = QFileDialog::getOpenFileName(this, "Import", QDir::homePath(), "CampaignForge (*.zip *.cforge)");
+    if (file.isEmpty())
+        return;
+    try
+    {
+        // Loading it first: a damaged file is not copied
+        const QTemporaryDir temp;
+        const bool started = !CForgeStorage().Load(ToPath(ReadExport(file, temp.path())))->GetPlayers().empty();
+        if (started != playthroughs)
+        {
+            ShowError(this, started ? "This is a playthrough. Import it under Continue campaign."
+                                    : "This campaign was not started yet. Import it under Start new campaign.");
+            return;
+        }
+        ImportFile(file, folder, ProjectFolder() + "/assets", true);
+        Refresh();
+    }
+    catch (const std::runtime_error& error)
+    {
+        ShowError(this, ToQt(error.what()));
+    }
 }
 
 } // namespace cforge
