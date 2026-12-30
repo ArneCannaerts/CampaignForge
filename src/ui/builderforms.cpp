@@ -290,11 +290,13 @@ private:
     std::vector<Row> rows;
 };
 
-// What a shop sells: tick an item of the campaign and say what it costs
-class WaresField : public QWidget
+// Tick items of the campaign and give each a number: the price in a shop, or the amount in a recipe
+class ItemNumberField : public QWidget
 {
 public:
-    WaresField(Campaign& campaign, const std::vector<Ware>& current)
+    ItemNumberField(Campaign& campaign, const std::vector<std::pair<ItemID, int>>& current, int minimum, int maximum,
+                    const QString& suffix, std::function<int(const Item&)> proposed)
+        : minimum(minimum), maximum(maximum), suffix(suffix), proposed(proposed)
     {
         QWidget* content = new QWidget;
         QVBoxLayout* contentLayout = new QVBoxLayout(content);
@@ -303,14 +305,14 @@ public:
         contentLayout->addStretch();
         for (const Item* item : GetSortedItems(campaign))
             AddRow(*item);
-        for (const Ware& ware : current)
+        for (const auto& [id, amount] : current)
         {
             for (const Row& row : rows)
             {
-                if (row.id == ware.item)
+                if (row.id == id)
                 {
-                    row.sells->setChecked(true);
-                    row.price->setValue(ware.price);
+                    row.ticked->setChecked(true);
+                    row.number->setValue(amount);
                 }
             }
         }
@@ -327,7 +329,7 @@ public:
             if (!AddItemForm(this, campaign))
                 return;
             AddRow(*campaign.GetItems().back());
-            rows.back().sells->setChecked(true);
+            rows.back().ticked->setChecked(true);
         });
 
         QVBoxLayout* layout = new QVBoxLayout(this);
@@ -336,44 +338,49 @@ public:
         layout->addWidget(button);
     }
 
-    std::vector<Ware> GetWares() const
+    // The ticked items with their numbers
+    std::vector<std::pair<ItemID, int>> Get() const
     {
-        std::vector<Ware> wares;
+        std::vector<std::pair<ItemID, int>> result;
         for (const Row& row : rows)
         {
-            if (row.sells->isChecked())
-                wares.push_back({row.id, row.price->value()});
+            if (row.ticked->isChecked())
+                result.push_back({row.id, row.number->value()});
         }
-        return wares;
+        return result;
     }
 
 private:
     struct Row
     {
         ItemID id;
-        QCheckBox* sells;
-        QSpinBox* price;
+        QCheckBox* ticked;
+        QSpinBox* number;
     };
 
     void AddRow(const Item& item)
     {
         Row row;
         row.id = item.GetID();
-        row.sells = new QCheckBox(ToQt(item.GetName()));
-        row.sells->setIcon(IconFor(item));
-        row.sells->setIconSize({24, 24});
-        row.price = MakeNumberField(0, 1000000, BuyPrice(item));
-        row.price->setSuffix(" gold");
-        row.price->setEnabled(false);
-        connect(row.sells, &QCheckBox::toggled, row.price, &QWidget::setEnabled);
+        row.ticked = new QCheckBox(ToQt(item.GetName()));
+        row.ticked->setIcon(IconFor(item));
+        row.ticked->setIconSize({24, 24});
+        row.number = MakeNumberField(minimum, maximum, proposed(item));
+        row.number->setSuffix(suffix);
+        row.number->setEnabled(false);
+        connect(row.ticked, &QCheckBox::toggled, row.number, &QWidget::setEnabled);
 
         QHBoxLayout* line = new QHBoxLayout;
-        line->addWidget(row.sells, 1);
-        line->addWidget(row.price);
+        line->addWidget(row.ticked, 1);
+        line->addWidget(row.number);
         lines->addLayout(line);
         rows.push_back(row);
     }
 
+    int minimum;
+    int maximum;
+    QString suffix;
+    std::function<int(const Item&)> proposed;
     QVBoxLayout* lines = nullptr;
     std::vector<Row> rows;
 };
@@ -880,7 +887,7 @@ void PoiDetailsForm(QWidget* parent, Campaign& campaign, POI& poi)
     // Each kind of place has its own fields, the others stay null
     QSpinBox* number = nullptr;   // population, guards or difficulty
     QComboBox* ruler = nullptr;
-    WaresField* wares = nullptr;   // what a shop sells
+    ItemNumberField* wares = nullptr;   // what a shop sells
 
     switch (poi.GetKind())
     {
@@ -912,9 +919,14 @@ void PoiDetailsForm(QWidget* parent, Campaign& campaign, POI& poi)
         break;
     }
     case POIKind::SHOP:
-        wares = new WaresField(campaign, static_cast<Shop&>(poi).GetWares());
+    {
+        std::vector<std::pair<ItemID, int>> current;
+        for (const Ware& w : static_cast<Shop&>(poi).GetWares())
+            current.push_back({w.item, w.price});
+        wares = new ItemNumberField(campaign, current, 0, 1000000, " gold", &BuyPrice);
         form->addRow("For sale", wares);
         break;
+    }
     case POIKind::INTERIOR:
     case POIKind::ENEMIES:
         break;   // no fields of their own
@@ -1001,7 +1013,12 @@ void PoiDetailsForm(QWidget* parent, Campaign& campaign, POI& poi)
             break;
         }
         case POIKind::SHOP:
-            static_cast<Shop&>(poi).SetWares(wares->GetWares());
+            {
+            std::vector<Ware> sold;
+            for (const auto& [id, price] : wares->Get())
+                sold.push_back({id, price});
+            static_cast<Shop&>(poi).SetWares(sold);
+        }
             break;
         case POIKind::INTERIOR:
         case POIKind::ENEMIES:
@@ -2001,6 +2018,71 @@ bool AddTravelEventForm(QWidget* parent, Campaign& campaign)
 void TravelEventDetailsForm(QWidget* parent, Campaign& campaign, int number)
 {
     TravelEventForm(parent, campaign, number);
+}
+
+// ---- Crafting recipes ----
+
+// number = the recipe that is changed, -1 = a new one
+static bool RecipeForm(QWidget* parent, Campaign& campaign, int number)
+{
+    std::vector<Recipe> recipes = campaign.GetRecipes();
+    const Recipe recipe = number >= 0 ? recipes[number] : Recipe{0, {}};
+
+    QComboBox* result = new QComboBox;
+    auto fillResults = [&campaign, result](ItemID chosen)
+    {
+        result->clear();
+        for (const Item* item : GetSortedItems(campaign))
+        {
+            result->addItem(IconFor(*item), ToQt(item->GetName()), item->GetID());
+            if (item->GetID() == chosen)
+                result->setCurrentIndex(result->count() - 1);
+        }
+    };
+    fillResults(recipe.result);
+    QPushButton* newResult = new QPushButton("New item");
+    newResult->setAutoDefault(false);
+    QObject::connect(newResult, &QPushButton::clicked, result, [&campaign, newResult, fillResults]()
+    {
+        if (AddItemForm(newResult, campaign))
+            fillResults(campaign.GetItems().back()->GetID());
+    });
+    QWidget* resultRow = new QWidget;
+    QHBoxLayout* resultLayout = new QHBoxLayout(resultRow);
+    resultLayout->setContentsMargins(0, 0, 0, 0);
+    resultLayout->addWidget(result, 1);
+    resultLayout->addWidget(newResult);
+
+    std::vector<std::pair<ItemID, int>> current;
+    for (const Ingredient& i : recipe.ingredients)
+        current.push_back({i.item, i.amount});
+    ItemNumberField* materials = new ItemNumberField(campaign, current, 1, 99, " x", [](const Item&) { return 1; });
+
+    QFormLayout* form = new QFormLayout(new QWidget);
+    form->addRow("Makes", resultRow);
+    form->addRow("Needs", materials);
+
+    return RunForm(parent, "Crafting recipe", form, [&]()
+    {
+        Recipe filled{result->currentData().toInt(), {}};
+        for (const auto& [id, amount] : materials->Get())
+            filled.ingredients.push_back({id, amount});
+        if (number >= 0)
+            recipes[number] = filled;
+        else
+            recipes.push_back(filled);
+        campaign.SetRecipes(recipes);
+    });
+}
+
+bool AddRecipeForm(QWidget* parent, Campaign& campaign)
+{
+    return RecipeForm(parent, campaign, -1);
+}
+
+void RecipeDetailsForm(QWidget* parent, Campaign& campaign, int number)
+{
+    RecipeForm(parent, campaign, number);
 }
 
 } // namespace cforge

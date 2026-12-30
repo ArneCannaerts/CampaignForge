@@ -250,7 +250,7 @@ The progression foundation must let a character retain their progression state w
 - [ ] Let the creator write their own travel events
 - [ ] Spend and earn gold in shops (now it is only for the toll)
 - [x] Spell and ability systems (a simple version, 3 per class)
-- [ ] Crafting recipes and material requirements
+- [x] Crafting recipes and material requirements
 - [ ] Campaign sharing and export
 - [ ] Additional rulesets and customization tools
 

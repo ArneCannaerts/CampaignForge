@@ -12,6 +12,7 @@
 #include "character/characterfactory.h"
 #include "character/enemygroup.h"
 #include "content/travelevents.h"
+#include "campaign/recipe.h"
 #include "inventory/item.h"
 
 namespace cforge
@@ -105,12 +106,16 @@ public:
     const std::vector<TravelEvent>& GetTravelEvents() const;
     void SetTravelEvents(const std::vector<TravelEvent>& events);   // throws if a text is empty or needed is not 1-30
 
+    // What the players can make, see campaign/recipe.h
+    const std::vector<Recipe>& GetRecipes() const;
+    void SetRecipes(const std::vector<Recipe>& list);   // throws if a recipe is not complete or an item doesn't exist
+
     //items (every item that exists in this campaign, drops refer to them by ID)
     Item& AddItem(std::unique_ptr<Item> i);   // the ID must be new
     const std::vector<std::unique_ptr<Item>>& GetItems() const;
     const Item* GetItem(ItemID id) const;     // null if it doesn't exist
     ItemID NextItemID() const;                // an ID that is still free
-    void RemoveItem(ItemID id);               // throws if a drop, a quest or the starting items still use it
+    void RemoveItem(ItemID id);               // throws if a drop, a shop, a recipe, a quest or the starting items still use it
 
     //characters (the campaign owns every character, created through the CharacterFactory
     //with this campaign's ruleset so they start with valid health)
@@ -181,6 +186,7 @@ private:
     std::vector<std::unique_ptr<Item>> items;
     std::vector<std::unique_ptr<EnemyGroup>> groups;
     std::vector<TravelEvent> travelEvents;
+    std::vector<Recipe> recipes;
 
 signals:
 

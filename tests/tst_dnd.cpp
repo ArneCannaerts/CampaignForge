@@ -242,6 +242,29 @@ private slots:
         QCOMPARE(shop.GetWares().front().price, 7);
     }
 
+    void recipesAreSaved()
+    {
+        Campaign campaign;
+        campaign.SetName("Crafting");
+        campaign.SetRuleset(std::make_unique<DnD5eRuleset>());
+        const ItemID wood = campaign.AddItem(CreateDefaultItem("Wood", campaign.NextItemID())).GetID();
+        const ItemID bow = campaign.AddItem(CreateDefaultItem("Shortbow", campaign.NextItemID())).GetID();
+        campaign.SetRecipes({{bow, {{wood, 3}}}});
+        QVERIFY_THROWS_EXCEPTION(std::invalid_argument, campaign.SetRecipes({{bow, {}}}));
+        QVERIFY_THROWS_EXCEPTION(std::invalid_argument, campaign.SetRecipes({{bow, {{wood, 0}}}}));
+        QVERIFY_THROWS_EXCEPTION(std::logic_error, campaign.RemoveItem(wood));   // a recipe needs it
+
+        const QTemporaryDir folder;
+        const std::filesystem::path file = folder.filePath("craft.cforge").toStdWString();
+        const CForgeStorage storage;
+        QVERIFY(storage.Save(campaign, file));
+        const std::unique_ptr<Campaign> loaded = storage.Load(file);
+        QCOMPARE(loaded->GetRecipes().size(), 1u);
+        QCOMPARE(loaded->GetRecipes().front().result, bow);
+        QCOMPARE(loaded->GetRecipes().front().ingredients.front().item, wood);
+        QCOMPARE(loaded->GetRecipes().front().ingredients.front().amount, 3);
+    }
+
     void savedCampaignLoadsAgain()
     {
         Campaign campaign;

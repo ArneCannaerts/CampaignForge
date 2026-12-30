@@ -390,6 +390,12 @@ void Campaign::RemoveItem(ItemID id)
         if (c->IsEnemy() && static_cast<const Enemy&>(*c).GetDrops().Contains(id))
             throw std::logic_error(c->GetInfo().name + " still drops this item");
     }
+    for (const Recipe& r : recipes)
+    {
+        if (r.result == id
+            || std::any_of(r.ingredients.begin(), r.ingredients.end(), [id](const Ingredient& i) { return i.item == id; }))
+            throw std::logic_error("A crafting recipe uses this item");
+    }
     for (const std::unique_ptr<Quest>& q : quests)
     {
         if (q->GetGoal() == QuestGoal::OBTAIN_ITEM && q->GetItem() == id)
@@ -619,6 +625,31 @@ void Campaign::AddGold(int amount)
     if (gold + amount < 0)
         throw std::invalid_argument("There is not enough gold");
     gold += amount;
+}
+
+// ---- Crafting ----
+
+const std::vector<Recipe>& Campaign::GetRecipes() const
+{
+    return recipes;
+}
+
+void Campaign::SetRecipes(const std::vector<Recipe>& list)
+{
+    for (const Recipe& recipe : list)
+    {
+        if (GetItem(recipe.result) == nullptr)
+            throw std::invalid_argument("Choose what the recipe makes");
+        if (recipe.ingredients.empty())
+            throw std::invalid_argument("A recipe needs at least one material");
+        std::map<ItemID, int> seen;
+        for (const Ingredient& i : recipe.ingredients)
+        {
+            if (GetItem(i.item) == nullptr || i.amount < 1 || ++seen[i.item] > 1)
+                throw std::invalid_argument("Every material is an item of the campaign, listed once, with an amount of 1 or more");
+        }
+    }
+    recipes = list;
 }
 
 // ---- Travel events ----

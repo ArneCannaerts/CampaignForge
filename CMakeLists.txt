@@ -34,6 +34,7 @@ qt_add_executable(dnd
     src/campaign/campaign.h
     src/campaign/quest.cpp
     src/campaign/quest.h
+    src/campaign/recipe.h
     src/campaign/player.cpp
     src/campaign/player.h
 

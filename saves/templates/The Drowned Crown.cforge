@@ -7528,6 +7528,42 @@
             "type": "Armor",
             "value": 800.0,
             "weight": 10.0
+        },
+        {
+            "category": "Wood",
+            "craftingValue": 0,
+            "description": "",
+            "icon": "",
+            "id": 75,
+            "name": "Wood",
+            "rarity": "Common",
+            "type": "Material",
+            "value": 5.0,
+            "weight": 2.0
+        },
+        {
+            "category": "Leather",
+            "craftingValue": 0,
+            "description": "",
+            "icon": "",
+            "id": 76,
+            "name": "Leather",
+            "rarity": "Common",
+            "type": "Material",
+            "value": 10.0,
+            "weight": 2.0
+        },
+        {
+            "category": "Herb",
+            "craftingValue": 0,
+            "description": "",
+            "icon": "",
+            "id": 77,
+            "name": "Wild herbs",
+            "rarity": "Common",
+            "type": "Material",
+            "value": 15.0,
+            "weight": 0.5
         }
     ],
     "mainQuest": 0,
@@ -11058,6 +11094,14 @@
                     {
                         "item": 20,
                         "price": 1
+                    },
+                    {
+                        "item": 75,
+                        "price": 5
+                    },
+                    {
+                        "item": 76,
+                        "price": 12
                     }
                 ]
             },
@@ -12386,6 +12430,22 @@
                     {
                         "item": 15,
                         "price": 50
+                    },
+                    {
+                        "item": 77,
+                        "price": 15
+                    },
+                    {
+                        "item": 20,
+                        "price": 5
+                    },
+                    {
+                        "item": 75,
+                        "price": 5
+                    },
+                    {
+                        "item": 76,
+                        "price": 12
                     }
                 ]
             },
@@ -13154,6 +13214,10 @@
                     {
                         "item": 65,
                         "price": 450
+                    },
+                    {
+                        "item": 77,
+                        "price": 15
                     }
                 ]
             },
@@ -13197,6 +13261,14 @@
                     {
                         "item": 8,
                         "price": 50
+                    },
+                    {
+                        "item": 75,
+                        "price": 5
+                    },
+                    {
+                        "item": 76,
+                        "price": 12
                     }
                 ]
             },
@@ -13773,6 +13845,18 @@
                     {
                         "item": 4,
                         "price": 50
+                    },
+                    {
+                        "item": 20,
+                        "price": 5
+                    },
+                    {
+                        "item": 75,
+                        "price": 5
+                    },
+                    {
+                        "item": 76,
+                        "price": 12
                     }
                 ]
             },
@@ -14391,6 +14475,10 @@
                     {
                         "item": 65,
                         "price": 450
+                    },
+                    {
+                        "item": 77,
+                        "price": 15
                     }
                 ]
             },
@@ -14779,6 +14867,18 @@
                     {
                         "item": 4,
                         "price": 50
+                    },
+                    {
+                        "item": 20,
+                        "price": 5
+                    },
+                    {
+                        "item": 75,
+                        "price": 5
+                    },
+                    {
+                        "item": 76,
+                        "price": 12
                     }
                 ]
             },
@@ -16306,6 +16406,22 @@
                     {
                         "item": 15,
                         "price": 50
+                    },
+                    {
+                        "item": 77,
+                        "price": 15
+                    },
+                    {
+                        "item": 20,
+                        "price": 5
+                    },
+                    {
+                        "item": 75,
+                        "price": 5
+                    },
+                    {
+                        "item": 76,
+                        "price": 12
                     }
                 ]
             },
@@ -16900,6 +17016,10 @@
                     {
                         "item": 65,
                         "price": 450
+                    },
+                    {
+                        "item": 77,
+                        "price": 15
                     }
                 ]
             },
@@ -18260,6 +18380,14 @@
                     {
                         "item": 20,
                         "price": 1
+                    },
+                    {
+                        "item": 75,
+                        "price": 5
+                    },
+                    {
+                        "item": 76,
+                        "price": 12
                     }
                 ]
             },
@@ -20485,6 +20613,69 @@
             "targetGroup": -1,
             "targetNpcs": [],
             "title": "The last dragon"
+        }
+    ],
+    "recipes": [
+        {
+            "ingredients": [
+                {
+                    "amount": 2,
+                    "item": 77
+                }
+            ],
+            "result": 15
+        },
+        {
+            "ingredients": [
+                {
+                    "amount": 2,
+                    "item": 20
+                },
+                {
+                    "amount": 1,
+                    "item": 75
+                }
+            ],
+            "result": 3
+        },
+        {
+            "ingredients": [
+                {
+                    "amount": 2,
+                    "item": 75
+                },
+                {
+                    "amount": 1,
+                    "item": 20
+                }
+            ],
+            "result": 14
+        },
+        {
+            "ingredients": [
+                {
+                    "amount": 2,
+                    "item": 76
+                },
+                {
+                    "amount": 1,
+                    "item": 20
+                }
+            ],
+            "result": 61
+        },
+        {
+            "ingredients": [
+                {
+                    "amount": 3,
+                    "item": 75
+                },
+                {
+                    "amount": 2,
+                    "item": 76
+                }
+            ],
+            "result": 8
         }
     ],
     "ruleset": "D&D 5e",

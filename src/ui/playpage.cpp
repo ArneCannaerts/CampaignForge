@@ -96,6 +96,7 @@ PlayPage::PlayPage(QWidget* parent)
     puzzleButton = new QPushButton("Solve the puzzle");
     talkButton = new QPushButton("Talk");
     shopButton = new QPushButton("Go shopping");
+    craftButton = new QPushButton("Craft");
     restButton = new QPushButton("Rest");
     waitButton = new QPushButton("Do nothing");
     endRoundButton = new QPushButton("End the round");
@@ -105,6 +106,7 @@ PlayPage::PlayPage(QWidget* parent)
     puzzleButton->setIcon(StandardIcon("key"));
     talkButton->setIcon(StandardIcon("book"));
     shopButton->setIcon(StandardIcon("coins"));
+    craftButton->setIcon(StandardIcon("anvil"));
     restButton->setIcon(StandardIcon("camp"));
 
     splitButton->setIcon(StandardIcon("map"));
@@ -149,13 +151,14 @@ PlayPage::PlayPage(QWidget* parent)
     connect(puzzleButton, &QPushButton::clicked, this, &PlayPage::SolvePuzzle);
     connect(talkButton, &QPushButton::clicked, this, &PlayPage::TalkToSomeone);
     connect(shopButton, &QPushButton::clicked, this, &PlayPage::GoShopping);
+    connect(craftButton, &QPushButton::clicked, this, &PlayPage::Craft);
     connect(restButton, &QPushButton::clicked, this, &PlayPage::Rest);
     connect(back, &QPushButton::clicked, this, &PlayPage::BackClicked);
 
     QHBoxLayout* placeButtons = new QHBoxLayout;
     // The first three while planning, the others during the turns
     for (QPushButton* button : {splitButton, restTogetherButton, startTurnsButton,
-                                fightButton, puzzleButton, searchButton, talkButton, shopButton, restButton, waitButton})
+                                fightButton, puzzleButton, searchButton, talkButton, shopButton, craftButton, restButton, waitButton})
         placeButtons->addWidget(button);
 
     QGridLayout* grid = new QGridLayout;
@@ -396,6 +399,8 @@ void PlayPage::ShowPlace()
     restButton->setEnabled(isHere && !danger);
     shopButton->setVisible(!isPlanning && !GetShops().empty());
     shopButton->setEnabled(isHere && !danger);
+    craftButton->setVisible(!isPlanning && !campaign->GetRecipes().empty());
+    craftButton->setEnabled(isHere && !danger);
     restButton->setText(place != nullptr && place->IsSafeToRest() ? "Rest" : "Camp in the open");
     searchButton->setText(place != nullptr ? "Search for items" : "Explore this area");
 
@@ -949,6 +954,8 @@ void PlayPage::AskTurn()
         add("Talk to somebody", "book", [this]() { TalkToSomeone(); });
     if (shopButton->isEnabled() && !GetShops().empty())
         add("Go shopping", "coins", [this]() { GoShopping(); });
+    if (craftButton->isEnabled() && !campaign->GetRecipes().empty())
+        add("Craft something", "anvil", [this]() { Craft(); });
     if (!danger)
     {
         if (searched.count({&character, place}) == 0)
@@ -1685,6 +1692,75 @@ bool PlayPage::IsNeeded(const Item& item) const
            { return q->GetGoal() == QuestGoal::OBTAIN_ITEM && q->GetStatus() != QuestStatus::COMPLETED && isSame(q->GetItem()); })
         || std::any_of(places.begin(), places.end(), [&isSame](const std::unique_ptr<POI>& p)
            { return p->GetHiddenUntil() == HiddenUntil::ITEM && isSame(p->GetRevealItem()); });
+}
+
+// ---- Crafting ----
+
+std::vector<std::pair<PlayerCharacter*, ItemID>> PlayPage::FindMaterials(const std::string& name, const std::vector<PlayerCharacter*>& who) const
+{
+    std::vector<std::pair<PlayerCharacter*, ItemID>> found;
+    for (PlayerCharacter* c : who)
+    {
+        for (const auto& [id, item] : c->GetInventory().GetItems())
+        {
+            // not what they wear or hold, and not what a quest or a hidden place still asks for
+            if (item->GetName() == name && !c->GetLoadout().IsEquipped(id) && !IsNeeded(*item))
+                found.push_back({c, id});
+        }
+    }
+    return found;
+}
+
+void PlayPage::Craft()
+{
+    Player& player = *GetParty()[current];
+    group = GetPlayersWith(player);
+    PlayerCharacter& maker = *player.GetCharacter();
+    bool made = false;   // only looking at the recipes doesn't take your turn
+    while (true)
+    {
+        std::vector<Option> options;
+        std::vector<bool> possible;
+        for (const Recipe& recipe : campaign->GetRecipes())
+        {
+            const Item& result = *campaign->GetItem(recipe.result);
+            QStringList needs;
+            bool enough = true;
+            for (const Ingredient& i : recipe.ingredients)
+            {
+                const std::string& name = campaign->GetItem(i.item)->GetName();
+                const int have = static_cast<int>(FindMaterials(name, GetGroup()).size());
+                enough = enough && have >= i.amount;
+                needs.append(ToQt(name) + " " + QString::number(have) + "/" + QString::number(i.amount));
+            }
+            possible.push_back(enough);
+            options.push_back({ToQt(result.GetName()) + (enough ? "" : " (materials missing)") + "\n" + needs.join(", "), IconFor(result)});
+        }
+        options.push_back({"Done", QIcon()});
+        const int choice = AskChoice(this, "Crafting", "What do you want to make? The materials come out of the bags of everybody who is here.", options);
+        if (choice < 0 || choice >= static_cast<int>(possible.size()))
+            break;
+        if (!possible[choice])
+        {
+            ShowMessage(this, "Not enough materials", "Find or buy the missing materials first.");
+            continue;
+        }
+
+        const Recipe& recipe = campaign->GetRecipes()[choice];
+        for (const Ingredient& i : recipe.ingredients)
+        {
+            const auto found = FindMaterials(campaign->GetItem(i.item)->GetName(), GetGroup());
+            for (int n = 0; n < i.amount; n++)
+                found[n].first->RemoveItem(found[n].second);
+        }
+        const Item& result = *campaign->GetItem(recipe.result);
+        maker.AddCopy(result);
+        Tell(ToQt(maker.GetInfo().name) + " makes: " + ToQt(result.GetName()) + ".");
+        made = true;
+        SaveAndRefresh();
+    }
+    if (made)
+        EndTurn({&player}, "You did some crafting", 1);
 }
 
 // ---- Travelling and resting ----

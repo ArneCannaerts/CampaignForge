@@ -112,6 +112,9 @@ static const std::vector<MaterialOption> MATERIALS = {
     {"Iron ingot", MaterialCategory::METAL,    MaterialRarity::COMMON,   1, 0.1f},
     {"Gold ingot", MaterialCategory::METAL,    MaterialRarity::RARE,     1, 50},
     {"Ruby",       MaterialCategory::GEMSTONE, MaterialRarity::EPIC,     0, 500},
+    {"Wood",       MaterialCategory::WOOD,     MaterialRarity::COMMON,   2, 5},
+    {"Leather",    MaterialCategory::LEATHER,  MaterialRarity::COMMON,   2, 10},
+    {"Wild herbs", MaterialCategory::HERB,     MaterialRarity::COMMON,   0.5f, 15},
 };
 
 std::vector<std::string> DefaultItemNames(ItemType type)

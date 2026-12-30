@@ -306,6 +306,28 @@ void CampaignBuilderPage::AddListTabs()
     items->SetIcons([this](int row) { return IconFor(*GetSortedItems(*campaign)[row]); });
     items->SetCards([this](int row) { return ItemCard(*GetSortedItems(*campaign)[row]); });
 
+    addTab("Crafting", "What the players can make. A recipe says which item they get and which materials it needs. They find or buy the materials, and craft wherever there are no enemies.",
+        [this]()
+        {
+            QStringList rows;
+            for (const Recipe& r : campaign->GetRecipes())
+            {
+                QStringList needs;
+                for (const Ingredient& i : r.ingredients)
+                    needs.append(QString::number(i.amount) + " x " + ToQt(campaign->GetItem(i.item)->GetName()));
+                rows.append(ToQt(campaign->GetItem(r.result)->GetName()) + ": " + needs.join(", "));
+            }
+            return rows;
+        },
+        [this]() { return AddRecipeForm(this, *campaign); },
+        [this](int row)
+        {
+            std::vector<Recipe> recipes = campaign->GetRecipes();
+            recipes.erase(recipes.begin() + row);
+            campaign->SetRecipes(recipes);
+        },
+        [this](int row) { RecipeDetailsForm(this, *campaign, row); });
+
     addTab("On the road", "Your own events that can happen while the players travel off the main road: somebody rolls a skill check, and it goes well or badly. They come on top of the built-in events.",
         [this]()
         {

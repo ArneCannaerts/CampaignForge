@@ -144,6 +144,8 @@ The three lists hold NPCs, enemies and (in templates) no player characters. Each
 
 **Groups** (`groups`) are `{"name": "Hungry wolves", "members": [{"enemy": 0, "amount": 3}]}`. They become separate enemies when a game starts.
 
+**Crafting recipes** (`recipes`, may be left out) are `[{"result": id, "ingredients": [{"item": id, "amount": 2}]}]`, with item ids from `items`. Make sure the players can find or buy every material.
+
 **Travel events** (`travelEvents`, a list next to `characters`, may be left out) are things that can happen while the players travel off the main road, on top of the built-in ones:
 
 ```json

@@ -745,6 +745,19 @@ static json SaveTravelEvents(const Campaign& campaign)
     return events;
 }
 
+static json SaveRecipes(const Campaign& campaign)
+{
+    json recipes = json::array();
+    for (const Recipe& recipe : campaign.GetRecipes())
+    {
+        json ingredients = json::array();
+        for (const Ingredient& i : recipe.ingredients)
+            ingredients.push_back({{"item", i.item}, {"amount", i.amount}});
+        recipes.push_back({{"result", recipe.result}, {"ingredients", ingredients}});
+    }
+    return recipes;
+}
+
 static json BuildSaveData(const Campaign& campaign)
 {
     json root = SaveCampaignData(campaign);
@@ -756,6 +769,7 @@ static json BuildSaveData(const Campaign& campaign)
     root["players"] = SavePlayers(campaign);
     root["map"] = SaveMap(campaign);
     root["travelEvents"] = SaveTravelEvents(campaign);
+    root["recipes"] = SaveRecipes(campaign);
     return root;
 }
 
@@ -1051,6 +1065,19 @@ static void LoadGroups(Campaign& campaign, const json& data, const LoadedCharact
         for (const json& m : g.at("members"))
             group.SetAmount(PickFromList(loaded.enemies, m.at("enemy").get<int>(), "enemy"), m.at("amount").get<int>());
     }
+}
+
+static void LoadRecipes(Campaign& campaign, const json& data)
+{
+    std::vector<Recipe> recipes;
+    for (const json& r : data)
+    {
+        Recipe recipe{r.at("result").get<ItemID>(), {}};
+        for (const json& i : r.at("ingredients"))
+            recipe.ingredients.push_back({i.at("item").get<ItemID>(), i.at("amount").get<int>()});
+        recipes.push_back(recipe);
+    }
+    campaign.SetRecipes(recipes);
 }
 
 static void LoadTravelEvents(Campaign& campaign, const json& data)
@@ -1482,6 +1509,7 @@ std::unique_ptr<Campaign> CForgeStorage::Load(const std::filesystem::path& path)
         LoadTopics(*campaign, root.at("characters").at("npcs"), loaded);
         LoadPlayerPositions(*campaign, root.at("players"));
         LoadTravelEvents(*campaign, root.value("travelEvents", json::array()));
+        LoadRecipes(*campaign, root.value("recipes", json::array()));
         campaign->PassTime(std::max(0, root.value("hours", campaign->GetHours()) - campaign->GetHours()));
         campaign->AddGold(std::max(0, root.value("gold", campaign->GetGold())) - campaign->GetGold());
         if (root.contains("party"))

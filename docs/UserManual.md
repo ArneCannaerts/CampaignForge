@@ -83,7 +83,9 @@ The editor is a row of numbered tabs. You can click any tab, or use the **Previo
 7. Groups
 8. Quests
 9. Treasure
-10. Heroes
+10. Crafting
+11. On the road
+12. Heroes
 
 At the bottom you also find **Back to menu** and the save button (**Create campaign**, or **Save changes** when you are editing). If you go back with unsaved changes, the program asks first. Nothing is saved until you click the save button.
 
@@ -206,7 +208,15 @@ Quests that don't start by themselves are given by NPCs: open the NPC's details 
 
 Items come in five categories: **weapons, armor, consumables, equipment and materials**. Click **Add**, pick a category, then a ready-made item (or **My own** in a custom campaign, with weight, value and the numbers that go with the category). You can upload your own icon for an item. Items can be dropped by places and enemies, found while searching, or given to new characters.
 
-### 10. Heroes
+### 10. Crafting
+
+The recipes, see Crafting further on.
+
+### 11. On the road
+
+Your own travel events, see Travelling further on.
+
+### 12. Heroes
 
 The last tab sets the rules for the group:
 
@@ -286,6 +296,10 @@ A round lasts as long as the longest action in it, and at least one hour. Then a
 A shop is its own place, like a town. In the editor, add it on the map with the kind **Shop**. In its details you choose the **icon** (general store, blacksmith, weaponsmith, bow maker, herbalist, magic shop, or a picture that you upload) and what is **For sale**: tick items of your campaign and give each its price, or make one with **New item**. Click inside a town (**Go inside**) to give the town several shops, or put one on the world map as a travelling merchant. Like any place it can be hidden until the players explore there, accept a quest, have an item, solve a puzzle or are told about it (**On the map** in its details).
 
 In the game, **Go shopping** appears at a shop or at a place with shops inside it. The gold is of the whole group, what you buy goes in the bag of whoever's turn it is. You can sell things for half their value (or half the lowest price a shop asks, if that is less), but not what you wear or hold, or what a quest still needs.
+
+### Crafting
+
+The tab **Crafting** in the editor holds the recipes: which item they make and how many of each material they need. Any item can be a material, and there are default ones such as iron ingot, wood, leather and wild herbs. Let the players find them (items to find, drops) or sell them in a shop. In the game, **Craft** appears when the campaign has recipes. It works wherever there are no enemies. The materials come out of the bags of everybody who is there, and what is made goes to whoever's turn it is.
 
 ### Travelling
 

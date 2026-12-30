@@ -1012,6 +1012,61 @@
             "type": "Material",
             "value": 0.10000000149011612,
             "weight": 1.0
+        },
+        {
+            "category": "Wood",
+            "craftingValue": 0,
+            "description": "",
+            "icon": "",
+            "id": 20,
+            "name": "Wood",
+            "rarity": "Common",
+            "type": "Material",
+            "value": 5.0,
+            "weight": 2.0
+        },
+        {
+            "category": "Leather",
+            "craftingValue": 0,
+            "description": "",
+            "icon": "",
+            "id": 21,
+            "name": "Leather",
+            "rarity": "Common",
+            "type": "Material",
+            "value": 10.0,
+            "weight": 2.0
+        },
+        {
+            "category": "Herb",
+            "craftingValue": 0,
+            "description": "",
+            "icon": "",
+            "id": 22,
+            "name": "Wild herbs",
+            "rarity": "Common",
+            "type": "Material",
+            "value": 15.0,
+            "weight": 0.5
+        },
+        {
+            "canDualWield": false,
+            "category": "Ranged",
+            "damage": {
+                "bonus": 0,
+                "count": 1,
+                "die": 8
+            },
+            "damageType": "Piercing",
+            "description": "",
+            "icon": "",
+            "id": 23,
+            "name": "Longbow",
+            "range": 150,
+            "twoHands": true,
+            "type": "Weapon",
+            "value": 50.0,
+            "weight": 2.0
         }
     ],
     "mainQuest": 0,
@@ -2290,6 +2345,14 @@
                     {
                         "item": 19,
                         "price": 1
+                    },
+                    {
+                        "item": 20,
+                        "price": 5
+                    },
+                    {
+                        "item": 21,
+                        "price": 12
                     }
                 ]
             },
@@ -3267,6 +3330,69 @@
             "targetGroup": -1,
             "targetNpcs": [],
             "title": "The first bell ringer"
+        }
+    ],
+    "recipes": [
+        {
+            "ingredients": [
+                {
+                    "amount": 2,
+                    "item": 22
+                }
+            ],
+            "result": 3
+        },
+        {
+            "ingredients": [
+                {
+                    "amount": 2,
+                    "item": 19
+                },
+                {
+                    "amount": 1,
+                    "item": 20
+                }
+            ],
+            "result": 1
+        },
+        {
+            "ingredients": [
+                {
+                    "amount": 2,
+                    "item": 20
+                },
+                {
+                    "amount": 1,
+                    "item": 19
+                }
+            ],
+            "result": 7
+        },
+        {
+            "ingredients": [
+                {
+                    "amount": 2,
+                    "item": 21
+                },
+                {
+                    "amount": 1,
+                    "item": 19
+                }
+            ],
+            "result": 17
+        },
+        {
+            "ingredients": [
+                {
+                    "amount": 3,
+                    "item": 20
+                },
+                {
+                    "amount": 2,
+                    "item": 21
+                }
+            ],
+            "result": 23
         }
     ],
     "ruleset": "D&D 5e",

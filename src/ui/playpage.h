@@ -116,6 +116,9 @@ private:
     // The selected place if it is a shop, and the shops inside it
     std::vector<const Shop*> GetShops() const;
     void GoShopping();
+    void Craft();
+    // The bags and item numbers of the materials with this name that these characters can use up
+    std::vector<std::pair<PlayerCharacter*, ItemID>> FindMaterials(const std::string& name, const std::vector<PlayerCharacter*>& who) const;
     bool Buy(PlayerCharacter& buyer, const Shop& shop);   // true if something was bought
     bool Sell(PlayerCharacter& seller);                // true if something was sold
     int OfferFor(const Item& item) const;              // what a shop pays for it
@@ -214,6 +217,7 @@ private:
     QPushButton* puzzleButton = nullptr;
     QPushButton* talkButton = nullptr;
     QPushButton* shopButton = nullptr;
+    QPushButton* craftButton = nullptr;
     QPushButton* restButton = nullptr;
 };
 
